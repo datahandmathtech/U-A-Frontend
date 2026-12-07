@@ -323,7 +323,7 @@ export const apiSlice = createApi({
         method: 'POST',
         body: data
       }),
-      invalidatesTags: ['Production']
+      invalidatesTags: ['Production', 'Project', 'ProductChat']
     }),
     getAllPieces: builder.query<any[], void>({
       query: () => `/slabs/pieces`,
@@ -331,35 +331,35 @@ export const apiSlice = createApi({
     }),
     createSlab: builder.mutation<any, any>({
       query: (body) => ({ url: '/slabs', method: 'POST', body }),
-      invalidatesTags: ['Production', 'Project']
+      invalidatesTags: ['Production', 'Project', 'ProductChat']
     }),
     bulkCreateSlabs: builder.mutation<any, { projectId: string; slabs: any[] }>({
       query: (body) => ({ url: '/slabs/bulk-create', method: 'POST', body }),
-      invalidatesTags: ['Production', 'Project']
+      invalidatesTags: ['Production', 'Project', 'ProductChat']
     }),
     updateSlab: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `/slabs/${id}`, method: 'PUT', body: data }),
-      invalidatesTags: ['Production', 'Project']
+      invalidatesTags: ['Production', 'Project', 'ProductChat']
     }),
     deleteSlab: builder.mutation<any, string>({
       query: (id) => ({ url: `/slabs/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Production', 'Project']
+      invalidatesTags: ['Production', 'Project', 'ProductChat']
     }),
     syncSlabs: builder.mutation<any, string>({
       query: (projectId) => ({ url: `/projects/${projectId}/sync-slabs`, method: 'POST' }),
-      invalidatesTags: ['Production', 'Project']
+      invalidatesTags: ['Production', 'Project', 'ProductChat']
     }),
     updatePiece: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `/slabs/piece/${id}`, method: 'PUT', body: data }),
-      invalidatesTags: ['Production']
+      invalidatesTags: ['Production', 'Project', 'ProductChat']
     }),
     deletePiece: builder.mutation<any, string>({
       query: (id) => ({ url: `/slabs/piece/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Production']
+      invalidatesTags: ['Production', 'Project', 'ProductChat']
     }),
     createPieceLog: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `/slabs/piece/${id}/log`, method: 'POST', body: data }),
-      invalidatesTags: ['Production']
+      invalidatesTags: ['Production', 'Project', 'ProductChat']
     }),
     createMaterialLog: builder.mutation<any, Partial<any>>({
       query: (body) => ({ url: '/production/material-log', method: 'POST', body }),
@@ -375,7 +375,7 @@ export const apiSlice = createApi({
         method: 'PATCH',
         body: data,
       }),
-      invalidatesTags: ['Production', 'Project']
+      invalidatesTags: ['Production', 'Project', 'ProductChat']
     }),
     getApprovedLogs: builder.query<any[], void>({
       query: () => '/production/approved-logs',
@@ -399,7 +399,7 @@ export const apiSlice = createApi({
     }),
     createDispatch: builder.mutation<any, Partial<any>>({
       query: (body) => ({ url: '/dispatch', method: 'POST', body }),
-      invalidatesTags: ['Dispatch']
+      invalidatesTags: ['Dispatch', 'Project', 'ProductChat']
     }),
     getAttendance: builder.query<any[], void>({
       query: () => '/hr/attendance',
@@ -516,7 +516,7 @@ export const apiSlice = createApi({
     }),
     savePackingItems: builder.mutation<any, { projectId: string, items: any[] }>({
       query: ({ projectId, items }) => ({ url: `/packing-items/${projectId}`, method: 'POST', body: { items } }),
-      invalidatesTags: ['Dispatch']
+      invalidatesTags: ['Dispatch', 'Project', 'ProductChat']
     }),
     bulkUpdateSlabStages: builder.mutation<any, { slabIds: string[], requiredStages: string[] }>({
       query: (data) => ({
@@ -524,7 +524,7 @@ export const apiSlice = createApi({
         method: 'PATCH',
         body: data
       }),
-      invalidatesTags: ['Project', 'Production']
+      invalidatesTags: ['Project', 'Production', 'ProductChat']
     }),
     bulkDeleteSlabs: builder.mutation<any, { ids: string[] }>({
       query: (data) => ({
@@ -532,7 +532,7 @@ export const apiSlice = createApi({
         method: 'POST',
         body: data
       }),
-      invalidatesTags: ['Project', 'Production']
+      invalidatesTags: ['Project', 'Production', 'ProductChat']
     }),
     manualApprovePieces: builder.mutation<any, { projectId?: string, slabId?: string, pieceIds?: string[], stage?: string, approvals?: { pieceId: string, stage: string }[], remarks?: string }>({
       query: (data) => ({
@@ -540,7 +540,7 @@ export const apiSlice = createApi({
         method: 'POST',
         body: data
       }),
-      invalidatesTags: ['Production', 'Project', 'Dispatch']
+      invalidatesTags: ['Production', 'Project', 'Dispatch', 'ProductChat']
     }),
     packBoxes: builder.mutation<any, { projectId?: string, slabId?: string, boxes: any[] }>({
       query: (data) => ({
@@ -564,7 +564,7 @@ export const apiSlice = createApi({
         method: 'POST',
         body: data
       }),
-      invalidatesTags: ['Project', 'Production']
+      invalidatesTags: ['Project', 'Production', 'ProductChat']
     }),
     getProjectProductionLogs: builder.query<any[], string>({
       query: (projectId) => `/production/project/${projectId}`,

@@ -178,8 +178,8 @@ const Dashboard: React.FC = () => {
     { fy: selectedFY, month: selectedMonth },
     { refetchOnFocus: false }
   );
-  const { data: projects = [], isLoading: isProjectsLoading } = useGetProjectsQuery();
-  const { data: chatRoomsData, isLoading: isChatRoomsLoading } = useGetChatRoomsSummaryQuery(undefined, {
+  const { data: projects = [], isLoading: isProjectsLoading, refetch: refetchProjects } = useGetProjectsQuery();
+  const { data: chatRoomsData, isLoading: isChatRoomsLoading, refetch: refetchChatRooms } = useGetChatRoomsSummaryQuery(undefined, {
     pollingInterval: 10000
   });
   const navigate = useNavigate();
@@ -216,8 +216,18 @@ const Dashboard: React.FC = () => {
   }, [chatRoomsData, completedProjectIds]);
 
   const completedChatRooms = useMemo(() => {
-    return chatRoomsData?.completedRooms || [];
-  }, [chatRoomsData]);
+    const baseCompleted = chatRoomsData?.completedRooms || [];
+    const seenIds = new Set(baseCompleted.map((r: any) => String(r.projectId)));
+    const movedFromActive = (chatRoomsData?.rooms || [])
+      .filter((r: any) => {
+        const pId = String(r.projectId);
+        if (!completedProjectIds.has(pId) || seenIds.has(pId)) return false;
+        const proj = (projects as any[]).find((p: any) => String(p.id) === pId);
+        return !proj || proj.hasChatRoom !== false;
+      })
+      .map((r: any) => ({ ...r, isCompleted: true, unreadCount: 0 }));
+    return movedFromActive.length > 0 ? [...movedFromActive, ...baseCompleted] : baseCompleted;
+  }, [chatRoomsData, completedProjectIds, projects]);
 
   const matchesRoomSearch = (room: any, q: string) => {
     if (!q) return true;
@@ -487,7 +497,11 @@ const Dashboard: React.FC = () => {
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
-            onClick={() => setIsUnnatiChatOpen(true)}
+            onClick={() => {
+              setIsUnnatiChatOpen(true);
+              refetchChatRooms();
+              refetchProjects();
+            }}
             sx={{
               p: 2.5,
               borderRadius: 3.5,
@@ -599,8 +613,8 @@ const Dashboard: React.FC = () => {
               borderRadius: { xs: 0, sm: 4 },
               overflow: 'hidden',
               bgcolor: '#FFFFFF',
-              height: { xs: '100dvh', sm: 'auto' },
-              maxHeight: { xs: '100dvh', sm: '92dvh', md: '90vh' },
+              height: { xs: '100dvh', sm: 'min(680px, 90dvh)', md: 'min(700px, 88vh)' },
+              maxHeight: { xs: '100dvh', sm: '92dvh', md: '88vh' },
               display: 'flex',
               flexDirection: 'column',
               boxShadow: '0 24px 60px rgba(15, 23, 42, 0.25)'
@@ -784,8 +798,6 @@ const Dashboard: React.FC = () => {
             flexDirection: { xs: 'column', md: 'row' },
             flex: 1,
             minHeight: 0,
-            height: { xs: 'auto', md: 580 },
-            maxHeight: { xs: 'none', md: '80vh' },
             width: '100%',
             overflow: 'hidden'
           }}
@@ -796,7 +808,7 @@ const Dashboard: React.FC = () => {
               width: { xs: '100%', md: 350, lg: 380 },
               flex: { xs: '1 1 0%', md: '0 0 auto' },
               minHeight: 0,
-              height: { xs: 'auto', md: '100%' },
+              height: '100%',
               overflow: 'hidden',
               borderRight: { md: '1px solid #E2E8F0' },
               borderBottom: { xs: 'none', md: 'none' },

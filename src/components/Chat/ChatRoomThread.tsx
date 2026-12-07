@@ -118,7 +118,8 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [messageSearch, setMessageSearch] = useState('');
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const lastScrolledRoomRef = useRef<string>('');
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const lastMarkedRef = useRef<string>('');
@@ -139,11 +140,16 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
   const messages = chatData?.messages || [];
   const unreadCount = chatData?.unreadCount || 0;
 
-  // Scroll to bottom when active room changes or new message arrives
+  // Scroll ONLY the internal messages body container (never use scrollIntoView which scrolls overflow:hidden ancestors)
   useEffect(() => {
-    if (isActive && messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
+    const container = messagesContainerRef.current;
+    if (!isActive || !container) return;
+    const isRoomSwitch = lastScrolledRoomRef.current !== String(slabId);
+    lastScrolledRoomRef.current = String(slabId);
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior: isRoomSwitch ? 'auto' : 'smooth'
+    });
   }, [messages.length, isActive, slabId]);
 
   // Reset mark-read key and message search when switching rooms
@@ -422,6 +428,7 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
 
       {/* Scrollable WhatsApp Chat Wallpaper Body */}
       <Box
+        ref={messagesContainerRef}
         sx={{
           flex: 1,
           minHeight: 0,
@@ -718,7 +725,6 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
             );
           })
         )}
-        <div ref={messagesEndRef} />
       </Box>
 
       {/* Pending Attachments Strip */}
