@@ -1187,6 +1187,11 @@ const ProjectDetails: React.FC = () => {
   }, [selectedSlabIds, projectSlabs]);
   const [slabSearchQuery, setSlabSearchQuery] = useState<string>('');
   const [slabCategoryFilter, setSlabCategoryFilter] = useState<string>('All');
+  const [visibleSlabsLimit, setVisibleSlabsLimit] = useState<number>(40);
+
+  useEffect(() => {
+    setVisibleSlabsLimit(40);
+  }, [id, slabSearchQuery, slabCategoryFilter]);
   const [bulkUpdateSlabStages, { isLoading: isBulkUpdating }] = useBulkUpdateSlabStagesMutation();
   const [bulkDeleteSlabs, { isLoading: isBulkDeleting }] = useBulkDeleteSlabsMutation();
 
@@ -4161,9 +4166,12 @@ const ProjectDetails: React.FC = () => {
                 return matchesSearch && matchesCategory;
               }) || [];
 
-              const selectedInFilterCount = selectedSlabIds.filter(id => filteredSlabs.some(s => s.id === id)).length;
+              const filteredIdSet = new Set(filteredSlabs.map((s: any) => s.id));
+              const selectedInFilterCount = selectedSlabIds.filter(sid => filteredIdSet.has(sid)).length;
               const isAllFilteredSelected = filteredSlabs.length > 0 && selectedInFilterCount === filteredSlabs.length;
               const isSomeFilteredSelected = selectedInFilterCount > 0 && !isAllFilteredSelected;
+              const displayedSlabs = filteredSlabs.slice(0, visibleSlabsLimit);
+              const remainingSlabsCount = Math.max(0, filteredSlabs.length - displayedSlabs.length);
 
               return (
                 <Paper
@@ -4797,7 +4805,7 @@ const ProjectDetails: React.FC = () => {
                             </TableRow>
                           </TableHead>
                           <TableBody>
-                            {filteredSlabs.map((slab: any, idx: number) => (
+                            {displayedSlabs.map((slab: any, idx: number) => (
                               <SlabRow
                                 key={slab.id}
                                 slab={slab}
@@ -4837,6 +4845,32 @@ const ProjectDetails: React.FC = () => {
                       </TableBody>
                     </Table>
                   </TableContainer>
+
+                  {filteredSlabs.length > displayedSlabs.length && (
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 3, px: 1 }}>
+                      <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700 }}>
+                        Showing {displayedSlabs.length} of {filteredSlabs.length} Slabs
+                      </Typography>
+                      <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={() => setVisibleSlabsLimit((prev) => prev + 50)}
+                          sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 700 }}
+                        >
+                          Show Next {Math.min(50, remainingSlabsCount)} Slabs ({remainingSlabsCount} more)
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="text"
+                          onClick={() => setVisibleSlabsLimit(filteredSlabs.length)}
+                          sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 700, color: '#475569' }}
+                        >
+                          Show All ({filteredSlabs.length})
+                        </Button>
+                      </Box>
+                    </Box>
+                  )}
 
                   {/* Next Stage (Common for All Slabs) Docked Banner Card (Conditional on Required Stages) */}
                   {(hasPackingStage || hasDispatchStage) && (

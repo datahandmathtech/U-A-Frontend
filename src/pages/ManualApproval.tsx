@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useDeferredValue } from 'react';
 import { 
   Box, Typography, Paper, Grid, Button, Chip, TextField, 
   CircularProgress, Alert, Snackbar, Checkbox, 
@@ -80,6 +80,264 @@ const getSlabAllowedStages = (slab: any): string[] => {
   return list.sort((a, b) => (STAGE_ORDER_MAP[a] || 99) - (STAGE_ORDER_MAP[b] || 99));
 };
 
+interface SlabApprovalCardProps {
+  slab: any;
+  slabPieces: any[];
+  selectedStageFilter: string;
+  isCollapsed: boolean;
+  pieceSerialMap: Map<string, number>;
+  isStageDoneFast: (pieceId: string, stageName: string) => boolean;
+  selectedKeySig: string;
+  toggleCollapseSlab: (slabId: string) => void;
+  toggleSlabForCurrentStage: (slab: any) => void;
+  toggleKey: (pieceId: string, stage: string) => void;
+}
+
+const SlabApprovalCard: React.FC<SlabApprovalCardProps> = React.memo(({
+  slab,
+  slabPieces,
+  selectedStageFilter,
+  isCollapsed,
+  pieceSerialMap,
+  isStageDoneFast,
+  selectedKeySig,
+  toggleCollapseSlab,
+  toggleSlabForCurrentStage,
+  toggleKey
+}) => {
+  const totalPiecesCount = slab.pieces?.length || 0;
+  const selectedIdsInSlab = useMemo(
+    () => new Set(selectedKeySig ? selectedKeySig.split('|') : []),
+    [selectedKeySig]
+  );
+
+  const pendingInSlabForCurrentStage = useMemo(
+    () => (slab.pieces || []).filter((p: any) => !isStageDoneFast(p.id, selectedStageFilter)),
+    [slab.pieces, isStageDoneFast, selectedStageFilter]
+  );
+
+  const isAllSlabStageSelected =
+    pendingInSlabForCurrentStage.length > 0 &&
+    pendingInSlabForCurrentStage.every((p: any) => selectedIdsInSlab.has(p.id));
+
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        borderRadius: 4,
+        border: '1.5px solid #E2E8F0',
+        overflow: 'hidden',
+        bgcolor: '#FFFFFF',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.03)'
+      }}
+    >
+      {/* SLAB HEADER */}
+      <Box
+        sx={{
+          p: { xs: 2, sm: 2.5 },
+          bgcolor: isCollapsed ? '#FFFFFF' : '#F8FAFC',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 1.5,
+          borderBottom: isCollapsed ? 'none' : '1.5px solid #E2E8F0'
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <IconButton
+            onClick={() => toggleCollapseSlab(slab.id)}
+            sx={{ color: '#64748B', p: 0.5 }}
+          >
+            {isCollapsed ? <KeyboardArrowDownIcon sx={{ fontSize: 28 }} /> : <KeyboardArrowUpIcon sx={{ fontSize: 28 }} />}
+          </IconButton>
+
+          <LayersIcon sx={{ color: '#0284C7', fontSize: 28 }} />
+
+          <Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+              <Typography variant="h6" sx={{ fontWeight: 900, color: '#0F172A', fontSize: '1.25rem' }}>
+                {slab.name || 'Unnamed Slab'}
+              </Typography>
+              <Chip
+                label={`${totalPiecesCount} Pieces`}
+                size="small"
+                sx={{ fontWeight: 800, fontSize: '0.8rem', height: 26, bgcolor: '#EFF6FF', color: '#1D4ED8' }}
+              />
+              {pendingInSlabForCurrentStage.length === 0 ? (
+                <Chip
+                  label={`✓ ${selectedStageFilter} Done`}
+                  size="small"
+                  sx={{ fontWeight: 800, fontSize: '0.78rem', height: 26, bgcolor: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0' }}
+                />
+              ) : (
+                <Chip
+                  label={`${pendingInSlabForCurrentStage.length} Pending ${selectedStageFilter}`}
+                  size="small"
+                  sx={{ fontWeight: 800, fontSize: '0.78rem', height: 26, bgcolor: '#FEF3C7', color: '#B45309' }}
+                />
+              )}
+            </Box>
+            {slab.size && (
+              <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600, mt: 0.3 }}>
+                Specification: {slab.size}
+              </Typography>
+            )}
+          </Box>
+        </Box>
+
+        {/* Slab Action: Select All Pending Pieces in this Slab */}
+        {pendingInSlabForCurrentStage.length > 0 && (
+          <Button
+            variant={isAllSlabStageSelected ? 'contained' : 'outlined'}
+            size="small"
+            onClick={() => toggleSlabForCurrentStage(slab)}
+            sx={{
+              borderRadius: 2.5,
+              textTransform: 'none',
+              fontWeight: 800,
+              fontSize: '0.85rem',
+              px: 2,
+              py: 0.7,
+              bgcolor: isAllSlabStageSelected ? '#059669' : '#FFFFFF',
+              color: isAllSlabStageSelected ? '#FFFFFF' : '#059669',
+              borderColor: '#059669',
+              '&:hover': {
+                bgcolor: isAllSlabStageSelected ? '#047857' : '#ECFDF5'
+              }
+            }}
+          >
+            {isAllSlabStageSelected ? `Deselect All in Slab` : `+ Select All ${pendingInSlabForCurrentStage.length} in Slab`}
+          </Button>
+        )}
+      </Box>
+
+      {/* PIECES MCQ OPTIONS GRID */}
+      <Collapse in={!isCollapsed} timeout="auto" unmountOnExit>
+        {slabPieces.length === 0 ? (
+          <Box sx={{ p: 4, textAlign: 'center' }}>
+            <Typography variant="body1" sx={{ color: '#94A3B8', fontWeight: 700 }}>
+              No pieces matching search query.
+            </Typography>
+          </Box>
+        ) : (
+          <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
+            <Grid container spacing={2}>
+              {slabPieces.map((piece: any, pIdx: number) => {
+                const isDone = isStageDoneFast(piece.id, selectedStageFilter);
+                const isSelected = selectedIdsInSlab.has(piece.id);
+                const globalSerial = pieceSerialMap.get(piece.id) || (piece.pieceNumber || pIdx + 1);
+
+                return (
+                  <Grid size={{ xs: 12, md: 6 }} key={piece.id || pIdx}>
+                    <Card
+                      onClick={() => {
+                        if (!isDone) toggleKey(piece.id, selectedStageFilter);
+                      }}
+                      sx={{
+                        cursor: isDone ? 'default' : 'pointer',
+                        borderRadius: 3.5,
+                        border: '2px solid',
+                        borderColor: isDone ? '#E2E8F0' : isSelected ? '#059669' : '#CBD5E1',
+                        bgcolor: isDone ? '#F8FAFC' : isSelected ? '#F0FDF4' : '#FFFFFF',
+                        boxShadow: isSelected ? '0 6px 18px rgba(5, 150, 105, 0.18)' : '0 2px 6px rgba(0,0,0,0.02)',
+                        transition: 'border-color 0.15s ease, background-color 0.15s ease',
+                        opacity: isDone ? 0.75 : 1,
+                        '&:hover': {
+                          borderColor: isDone ? '#E2E8F0' : '#059669',
+                          boxShadow: isDone ? 'none' : '0 4px 12px rgba(5, 150, 105, 0.15)'
+                        }
+                      }}
+                    >
+                      <CardContent sx={{ p: 2.5, pb: '20px !important' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.75 }}>
+                            <Box sx={{ mt: 0.25 }}>
+                              {isDone ? (
+                                <CheckCircleRoundedIcon sx={{ fontSize: 28, color: '#059669' }} />
+                              ) : isSelected ? (
+                                <Box
+                                  sx={{
+                                    width: 28,
+                                    height: 28,
+                                    borderRadius: '50%',
+                                    bgcolor: '#059669',
+                                    color: '#FFF',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    boxShadow: '0 2px 6px rgba(5, 150, 105, 0.4)'
+                                  }}
+                                >
+                                  <CheckRoundedIcon sx={{ fontSize: 20 }} />
+                                </Box>
+                              ) : (
+                                <RadioButtonUncheckedRoundedIcon sx={{ fontSize: 28, color: '#94A3B8' }} />
+                              )}
+                            </Box>
+
+                            <Box>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                                <Chip
+                                  label={`#${globalSerial}`}
+                                  size="small"
+                                  sx={{ fontWeight: 900, fontSize: '0.8rem', bgcolor: '#F1F5F9', color: '#0F172A', border: '1px solid #CBD5E1', height: 24 }}
+                                />
+                                {totalPiecesCount > 1 && (
+                                  <Chip
+                                    label={`Pc ${piece.pieceNumber || (pIdx + 1)}`}
+                                    size="small"
+                                    sx={{ fontWeight: 700, fontSize: '0.72rem', bgcolor: '#EFF6FF', color: '#1D4ED8', height: 22 }}
+                                  />
+                                )}
+                                <Typography variant="h6" sx={{ fontWeight: 900, color: '#0F172A', fontSize: '1.1rem', lineHeight: 1.2 }}>
+                                  {piece.productName || `Piece #${piece.pieceNumber || (pIdx + 1)}`}
+                                </Typography>
+                              </Box>
+
+                              {piece.size && (
+                                <Typography variant="body2" sx={{ color: '#475569', fontWeight: 700, mt: 0.5, fontSize: '0.92rem' }}>
+                                  Dimensions: <span style={{ color: '#0F172A' }}>{piece.size}</span>
+                                </Typography>
+                              )}
+                            </Box>
+                          </Box>
+
+                          <Box sx={{ textAlign: 'right' }}>
+                            {isDone ? (
+                              <Chip
+                                label={`✓ ${selectedStageFilter} Done`}
+                                size="small"
+                                sx={{ fontWeight: 800, fontSize: '0.78rem', bgcolor: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0', height: 26 }}
+                              />
+                            ) : isSelected ? (
+                              <Chip
+                                label={`✓ Selected for ${selectedStageFilter}`}
+                                size="small"
+                                sx={{ fontWeight: 900, fontSize: '0.8rem', bgcolor: '#059669', color: '#FFFFFF', height: 26 }}
+                              />
+                            ) : (
+                              <Chip
+                                label={`Tap to Approve`}
+                                size="small"
+                                sx={{ fontWeight: 800, fontSize: '0.78rem', bgcolor: '#F8FAFC', color: '#64748B', border: '1px dashed #CBD5E1', height: 26 }}
+                              />
+                            )}
+                          </Box>
+                        </Box>
+                      </CardContent>
+                    </Card>
+                  </Grid>
+                );
+              })}
+            </Grid>
+          </Box>
+        )}
+      </Collapse>
+    </Paper>
+  );
+});
+
 interface ManualApprovalProps {
   initialProjectId?: string;
   isDialog?: boolean;
@@ -91,15 +349,28 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
   const [selectedProjectId, setSelectedProjectId] = useState<string>(initialProjectId || '');
   const [remarks, setRemarks] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [viewFrom, setViewFrom] = useState<string>('');
+  const [viewTo, setViewTo] = useState<string>('');
+  const [selectFrom, setSelectFrom] = useState<string>('');
+  const [selectTo, setSelectTo] = useState<string>('');
+  const [visibleSlabsLimit, setVisibleSlabsLimit] = useState<number>(25);
   const [selectedStageFilter, setSelectedStageFilter] = useState<string>('');
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
   const [collapsedSlabIds, setCollapsedSlabIds] = useState<Set<string>>(new Set());
+
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const deferredViewFrom = useDeferredValue(viewFrom);
+  const deferredViewTo = useDeferredValue(viewTo);
 
   useEffect(() => {
     if (initialProjectId) {
       setSelectedProjectId(initialProjectId);
     }
   }, [initialProjectId]);
+
+  useEffect(() => {
+    setVisibleSlabsLimit(25);
+  }, [selectedProjectId, selectedStageFilter, deferredSearchQuery, deferredViewFrom, deferredViewTo]);
 
   // Key format: "${pieceId}__${stageName}"
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
@@ -280,6 +551,169 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
     });
   }, [selectedStageFilter, slabPendingMap, isStageDoneFast, selectedKeys]);
 
+  // Precompute global sequential serial numbers (#1 .. #totalPieces) across all slabs & pieces
+  const { orderedPieces, pieceSerialMap, pieceSlabIdMap } = useMemo(() => {
+    const list: { piece: any; slab: any; serial: number; allowedStages: string[] }[] = [];
+    const serialMap = new Map<string, number>();
+    const slabIdMap = new Map<string, string>();
+    let counter = 1;
+    if (projectSlabs) {
+      for (const slab of projectSlabs) {
+        const allowedStages = getSlabAllowedStages(slab);
+        for (const piece of (slab.pieces || [])) {
+          const serial = counter++;
+          serialMap.set(piece.id, serial);
+          slabIdMap.set(piece.id, slab.id);
+          list.push({ piece, slab, serial, allowedStages });
+        }
+      }
+    }
+    return { orderedPieces: list, pieceSerialMap: serialMap, pieceSlabIdMap: slabIdMap };
+  }, [projectSlabs]);
+
+  // Group selected keys per slab so tapping/selecting only re-renders affected SlabApprovalCards
+  const selectedKeySigBySlab = useMemo(() => {
+    const map = new Map<string, string[]>();
+    if (!selectedStageFilter) return new Map<string, string>();
+    const suffix = '__' + selectedStageFilter;
+    selectedKeys.forEach((k) => {
+      if (!k.endsWith(suffix)) return;
+      const pId = k.slice(0, k.length - suffix.length);
+      const sId = pieceSlabIdMap.get(pId);
+      if (!sId) return;
+      let arr = map.get(sId);
+      if (!arr) {
+        arr = [];
+        map.set(sId, arr);
+      }
+      arr.push(pId);
+    });
+    const sigMap = new Map<string, string>();
+    map.forEach((arr, sId) => {
+      sigMap.set(sId, arr.join('|'));
+    });
+    return sigMap;
+  }, [selectedKeys, selectedStageFilter, pieceSlabIdMap]);
+
+  // Memoized filtered slab list using deferred filter values so typing never stalls the UI
+  const { filteredSlabEntries, hasViewFilter, minViewSerial, maxViewSerial } = useMemo(() => {
+    if (!projectSlabs) {
+      return { filteredSlabEntries: [], hasViewFilter: false, minViewSerial: 1, maxViewSerial: Number.MAX_SAFE_INTEGER };
+    }
+    const parsedViewFrom = parseInt(deferredViewFrom, 10);
+    const parsedViewTo = parseInt(deferredViewTo, 10);
+    const viewActive = !isNaN(parsedViewFrom) || !isNaN(parsedViewTo);
+    const minS = !isNaN(parsedViewFrom) && !isNaN(parsedViewTo)
+      ? Math.min(parsedViewFrom, parsedViewTo)
+      : (!isNaN(parsedViewFrom) ? parsedViewFrom : 1);
+    const maxS = !isNaN(parsedViewFrom) && !isNaN(parsedViewTo)
+      ? Math.max(parsedViewFrom, parsedViewTo)
+      : (!isNaN(parsedViewTo) ? parsedViewTo : Number.MAX_SAFE_INTEGER);
+    const searchActive = Boolean(deferredSearchQuery.trim());
+    const normalizedQuery = deferredSearchQuery.toLowerCase();
+
+    const entries = projectSlabs
+      .map((slab: any) => {
+        const slabPieces = (!viewActive && !searchActive)
+          ? (slab.pieces || [])
+          : (slab.pieces || []).filter((p: any) => {
+              const globalSerial = pieceSerialMap.get(p.id) || 0;
+              if (viewActive && (globalSerial < minS || globalSerial > maxS)) {
+                return false;
+              }
+              if (!searchActive) return true;
+              return (
+                (p.productName && p.productName.toLowerCase().includes(normalizedQuery)) ||
+                (p.pieceNumber && String(p.pieceNumber).includes(normalizedQuery)) ||
+                (globalSerial && String(globalSerial).includes(normalizedQuery)) ||
+                (slab.name && slab.name.toLowerCase().includes(normalizedQuery))
+              );
+            });
+        return { slab, slabPieces };
+      })
+      .filter(({ slabPieces }) => !(viewActive || searchActive) || slabPieces.length > 0);
+
+    return { filteredSlabEntries: entries, hasViewFilter: viewActive, minViewSerial: minS, maxViewSerial: maxS };
+  }, [projectSlabs, pieceSerialMap, deferredViewFrom, deferredViewTo, deferredSearchQuery]);
+
+  // Select all eligible pending pieces within a serial range (From .. To) for the active stage
+  const applySelectRange = useCallback((mode: 'select' | 'deselect') => {
+    if (!selectedStageFilter) return;
+    const rawFrom = parseInt(selectFrom, 10);
+    const rawTo = parseInt(selectTo, 10);
+    if (isNaN(rawFrom) && isNaN(rawTo)) {
+      setToast({ open: true, message: 'Enter From and To numbers (e.g. 250 to 500)', severity: 'error' });
+      return;
+    }
+    const maxSerial = orderedPieces.length;
+    const boundedFrom = isNaN(rawFrom) ? 1 : Math.max(1, Math.min(maxSerial, rawFrom));
+    const boundedTo = isNaN(rawTo) ? maxSerial : Math.max(1, Math.min(maxSerial, rawTo));
+    const start = Math.min(boundedFrom, boundedTo);
+    const end = Math.max(boundedFrom, boundedTo);
+
+    const eligibleKeys: string[] = [];
+    let skippedDone = 0;
+    let skippedPrereq = 0;
+    let skippedStageNotRequired = 0;
+
+    for (const item of orderedPieces) {
+      if (item.serial < start || item.serial > end) continue;
+      const targetStage = selectedStageFilter === 'all'
+        ? (item.allowedStages.find(stg => !isStageDoneFast(item.piece.id, stg)) || '')
+        : selectedStageFilter;
+
+      if (!targetStage || !item.allowedStages.includes(targetStage)) {
+        skippedStageNotRequired++;
+        continue;
+      }
+      if (isStageDoneFast(item.piece.id, targetStage)) {
+        skippedDone++;
+        continue;
+      }
+      if (targetStage !== 'Production' && !isStageDoneFast(item.piece.id, 'Production')) {
+        skippedPrereq++;
+        continue;
+      }
+      eligibleKeys.push(item.piece.id + '__' + targetStage);
+    }
+
+    if (eligibleKeys.length === 0) {
+      if (skippedPrereq > 0) {
+        setToast({ open: true, message: `Range #${start}–#${end}: complete Production first before approving ${selectedStageFilter.replace(' - Honed', '')}!`, severity: 'error' });
+      } else if (skippedDone > 0) {
+        setToast({ open: true, message: `Range #${start}–#${end}: all ${skippedDone} piece(s) are already completed for ${selectedStageFilter.replace(' - Honed', '')}.`, severity: 'success' });
+      } else if (skippedStageNotRequired > 0) {
+        setToast({ open: true, message: `Range #${start}–#${end} does not require ${selectedStageFilter.replace(' - Honed', '')}.`, severity: 'error' });
+      } else {
+        setToast({ open: true, message: `No matching pieces found in range #${start}–#${end}.`, severity: 'error' });
+      }
+      return;
+    }
+
+    setSelectedKeys(prev => {
+      const next = new Set(prev);
+      if (mode === 'select') {
+        eligibleKeys.forEach(k => next.add(k));
+      } else {
+        eligibleKeys.forEach(k => next.delete(k));
+      }
+      return next;
+    });
+
+    const skippedParts: string[] = [];
+    if (skippedDone > 0) skippedParts.push(`${skippedDone} already done`);
+    if (skippedPrereq > 0) skippedParts.push(`${skippedPrereq} need Production first`);
+    const note = skippedParts.length > 0 ? ` (${skippedParts.join(', ')} skipped)` : '';
+
+    setToast({
+      open: true,
+      message: mode === 'select'
+        ? `Selected ${eligibleKeys.length} pending piece(s) from #${start} to #${end}${note}`
+        : `Deselected ${eligibleKeys.length} piece(s) from #${start} to #${end}`,
+      severity: 'success'
+    });
+  }, [selectedStageFilter, selectFrom, selectTo, orderedPieces, isStageDoneFast]);
+
   // Select all pending pieces in current active stage across the whole project
   const toggleSelectAllCurrentStage = useCallback(() => {
     let targetKeys: string[] = [];
@@ -431,6 +865,10 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
                 setSelectedProjectId(newValue ? newValue.id : '');
                 setSelectedKeys(new Set());
                 setSelectedStageFilter('');
+                setViewFrom('');
+                setViewTo('');
+                setSelectFrom('');
+                setSelectTo('');
               }}
               renderOption={(props: any, option: any) => {
                 const { key, ...restProps } = props;
@@ -461,7 +899,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
             />
           </Grid>
 
-          {/* Quick Search Pieces */}
+          {/* Quick Search */}
           {selectedProjectId && (
             <Grid size={{ xs: 12, md: 5 }}>
               <TextField
@@ -480,6 +918,74 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
                   }
                 }}
               />
+            </Grid>
+          )}
+
+          {/* Top View Serial Range Bar (Inspect e.g. 340 to 350 directly) */}
+          {selectedProjectId && (
+            <Grid size={{ xs: 12 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 1.5,
+                  flexWrap: 'wrap',
+                  bgcolor: '#F8FAFC',
+                  px: { xs: 1.5, sm: 2 },
+                  py: 1.1,
+                  borderRadius: 3,
+                  border: '1px solid #E2E8F0'
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#334155', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                    View Pieces Range #:
+                  </Typography>
+                  <TextField
+                    size="small"
+                    type="number"
+                    placeholder="From (e.g. 340)"
+                    value={viewFrom}
+                    onChange={(e) => setViewFrom(e.target.value)}
+                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInProject) } }}
+                    sx={{
+                      width: { xs: 112, sm: 135 },
+                      bgcolor: '#FFFFFF',
+                      '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.85rem', fontWeight: 700 }
+                    }}
+                  />
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#64748B' }}>to</Typography>
+                  <TextField
+                    size="small"
+                    type="number"
+                    placeholder="To (e.g. 350)"
+                    value={viewTo}
+                    onChange={(e) => setViewTo(e.target.value)}
+                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInProject) } }}
+                    sx={{
+                      width: { xs: 112, sm: 135 },
+                      bgcolor: '#FFFFFF',
+                      '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.85rem', fontWeight: 700 }
+                    }}
+                  />
+                  {(viewFrom || viewTo) && (
+                    <Button
+                      size="small"
+                      onClick={() => {
+                        setViewFrom('');
+                        setViewTo('');
+                      }}
+                      sx={{ textTransform: 'none', fontWeight: 800, fontSize: '0.8rem', color: '#DC2626', minWidth: 'auto', px: 1 }}
+                    >
+                      Show All
+                    </Button>
+                  )}
+                </Box>
+                <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
+                  Total Pieces: <strong style={{ color: '#0F172A' }}>{totalPiecesInProject}</strong>
+                </Typography>
+              </Box>
             </Grid>
           )}
         </Grid>
@@ -609,32 +1115,122 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
               Tap Pieces to Approve for {selectedStageFilter}:
             </Typography>
 
-            {/* Quick Action: Select All in Stage */}
+            {/* Quick Action: Select Range + Select All in Stage */}
             {currentStagePendingCount > 0 && (
-              <Button
-                variant={isCurrentStageAllSelected ? "contained" : "outlined"}
-                onClick={toggleSelectAllCurrentStage}
-                startIcon={<DoneAllIcon />}
-                sx={{
-                  borderRadius: 2.5,
-                  px: 2.5,
-                  py: 0.8,
-                  fontWeight: 800,
-                  fontSize: '0.88rem',
-                  textTransform: 'none',
-                  bgcolor: isCurrentStageAllSelected ? '#059669' : '#FFFFFF',
-                  color: isCurrentStageAllSelected ? '#FFFFFF' : '#059669',
-                  borderColor: '#059669',
-                  '&:hover': {
-                    bgcolor: isCurrentStageAllSelected ? '#047857' : '#ECFDF5',
-                    borderColor: '#047857'
-                  }
-                }}
-              >
-                {isCurrentStageAllSelected 
-                  ? `Deselect All ${selectedStageFilter}` 
-                  : `✓ Select All ${selectedStageFilter} (${currentStagePendingCount})`}
-              </Button>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1,
+                    flexWrap: 'wrap',
+                    bgcolor: '#FFFFFF',
+                    px: 1.5,
+                    py: 0.75,
+                    borderRadius: 2.5,
+                    border: '1.5px solid #CBD5E1'
+                  }}
+                >
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap' }}>
+                    Select Range #:
+                  </Typography>
+                  <TextField
+                    size="small"
+                    type="number"
+                    placeholder="From (250)"
+                    value={selectFrom}
+                    onChange={(e) => setSelectFrom(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') applySelectRange('select');
+                    }}
+                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInProject) } }}
+                    sx={{
+                      width: { xs: 96, sm: 108 },
+                      '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.84rem', fontWeight: 700, bgcolor: '#F8FAFC' }
+                    }}
+                  />
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#64748B' }}>to</Typography>
+                  <TextField
+                    size="small"
+                    type="number"
+                    placeholder="To (500)"
+                    value={selectTo}
+                    onChange={(e) => setSelectTo(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') applySelectRange('select');
+                    }}
+                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInProject) } }}
+                    sx={{
+                      width: { xs: 96, sm: 108 },
+                      '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.84rem', fontWeight: 700, bgcolor: '#F8FAFC' }
+                    }}
+                  />
+                  <Button
+                    size="small"
+                    variant="contained"
+                    onClick={() => applySelectRange('select')}
+                    sx={{
+                      borderRadius: 2,
+                      textTransform: 'none',
+                      fontWeight: 800,
+                      fontSize: '0.82rem',
+                      bgcolor: '#059669',
+                      px: 1.75,
+                      '&:hover': { bgcolor: '#047857' }
+                    }}
+                  >
+                    Select Range
+                  </Button>
+                  {(selectFrom || selectTo) && (
+                    <>
+                      <Button
+                        size="small"
+                        variant="text"
+                        onClick={() => applySelectRange('deselect')}
+                        sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.78rem', color: '#DC2626', minWidth: 'auto', px: 0.75 }}
+                      >
+                        Unselect
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="text"
+                        onClick={() => {
+                          setViewFrom(selectFrom);
+                          setViewTo(selectTo);
+                        }}
+                        sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.78rem', color: '#0284C7', minWidth: 'auto', px: 0.75 }}
+                      >
+                        View
+                      </Button>
+                    </>
+                  )}
+                </Box>
+
+                <Button
+                  variant={isCurrentStageAllSelected ? "contained" : "outlined"}
+                  onClick={toggleSelectAllCurrentStage}
+                  startIcon={<DoneAllIcon />}
+                  sx={{
+                    borderRadius: 2.5,
+                    px: 2.5,
+                    py: 0.8,
+                    fontWeight: 800,
+                    fontSize: '0.88rem',
+                    textTransform: 'none',
+                    bgcolor: isCurrentStageAllSelected ? '#059669' : '#FFFFFF',
+                    color: isCurrentStageAllSelected ? '#FFFFFF' : '#059669',
+                    borderColor: '#059669',
+                    '&:hover': {
+                      bgcolor: isCurrentStageAllSelected ? '#047857' : '#ECFDF5',
+                      borderColor: '#047857'
+                    }
+                  }}
+                >
+                  {isCurrentStageAllSelected 
+                    ? `Deselect All ${selectedStageFilter}` 
+                    : `✓ Select All ${selectedStageFilter} (${currentStagePendingCount})`}
+                </Button>
+              </Box>
             )}
           </Box>
 
@@ -755,252 +1351,94 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
             Upar diye gaye <b>Production</b> ya <b>Polishing</b> card par click karke pieces load karein.
           </Typography>
         </Paper>
-      ) : (
+      ) : (() => {
+        const displayedEntries = filteredSlabEntries.slice(0, visibleSlabsLimit);
+        const remainingSlabsCount = Math.max(0, filteredSlabEntries.length - displayedEntries.length);
+
+        return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {projectSlabs.map((slab: any) => {
-            const isCollapsed = collapsedSlabIds.has(slab.id);
-            const totalPiecesCount = slab.pieces?.length || 0;
-
-            // Filter pieces based on search query and current stage
-            const slabPieces = (slab.pieces || []).filter((p: any) => {
-              if (!searchQuery.trim()) return true;
-              const query = searchQuery.toLowerCase();
-              return (
-                (p.productName && p.productName.toLowerCase().includes(query)) ||
-                (p.pieceNumber && String(p.pieceNumber).includes(query)) ||
-                (slab.name && slab.name.toLowerCase().includes(query))
-              );
-            });
-
-            // Count pending for this slab in the selected stage
-            const pendingInSlabForCurrentStage = (slab.pieces || []).filter((p: any) => !isStageDoneFast(p.id, selectedStageFilter));
-            const isAllSlabStageSelected = pendingInSlabForCurrentStage.length > 0 && pendingInSlabForCurrentStage.every((p: any) => selectedKeys.has(p.id + '__' + selectedStageFilter));
-
-            return (
-              <Paper 
-                key={slab.id} 
-                elevation={0} 
-                sx={{ 
-                  borderRadius: 4, 
-                  border: '1.5px solid #E2E8F0', 
-                  overflow: 'hidden',
-                  bgcolor: '#FFFFFF',
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.03)'
-                }}
-              >
-                {/* SLAB HEADER */}
-                <Box 
-                  sx={{ 
-                    p: { xs: 2, sm: 2.5 }, 
-                    bgcolor: isCollapsed ? '#FFFFFF' : '#F8FAFC', 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    alignItems: 'center', 
-                    flexWrap: 'wrap', 
-                    gap: 1.5, 
-                    borderBottom: isCollapsed ? 'none' : '1.5px solid #E2E8F0'
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <IconButton 
-                      onClick={() => toggleCollapseSlab(slab.id)}
-                      sx={{ color: '#64748B', p: 0.5 }}
-                    >
-                      {isCollapsed ? <KeyboardArrowDownIcon sx={{ fontSize: 28 }} /> : <KeyboardArrowUpIcon sx={{ fontSize: 28 }} />}
-                    </IconButton>
-
-                    <LayersIcon sx={{ color: '#0284C7', fontSize: 28 }} />
-
-                    <Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-                        <Typography variant="h6" sx={{ fontWeight: 900, color: '#0F172A', fontSize: '1.25rem' }}>
-                          {slab.name || 'Unnamed Slab'}
-                        </Typography>
-                        <Chip 
-                          label={`${totalPiecesCount} Pieces`} 
-                          size="small" 
-                          sx={{ fontWeight: 800, fontSize: '0.8rem', height: 26, bgcolor: '#EFF6FF', color: '#1D4ED8' }} 
-                        />
-                        {pendingInSlabForCurrentStage.length === 0 ? (
-                          <Chip 
-                            label={`✓ ${selectedStageFilter} Done`} 
-                            size="small" 
-                            sx={{ fontWeight: 800, fontSize: '0.78rem', height: 26, bgcolor: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0' }} 
-                          />
-                        ) : (
-                          <Chip 
-                            label={`${pendingInSlabForCurrentStage.length} Pending ${selectedStageFilter}`} 
-                            size="small" 
-                            sx={{ fontWeight: 800, fontSize: '0.78rem', height: 26, bgcolor: '#FEF3C7', color: '#B45309' }} 
-                          />
-                        )}
-                      </Box>
-                      {slab.size && (
-                        <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600, mt: 0.3 }}>
-                          Specification: {slab.size}
-                        </Typography>
-                      )}
-                    </Box>
-                  </Box>
-
-                  {/* Slab Action: Select All Pending Pieces in this Slab */}
-                  {pendingInSlabForCurrentStage.length > 0 && (
-                    <Button
-                      variant={isAllSlabStageSelected ? "contained" : "outlined"}
-                      size="small"
-                      onClick={() => toggleSlabForCurrentStage(slab)}
-                      sx={{
-                        borderRadius: 2.5,
-                        textTransform: 'none',
-                        fontWeight: 800,
-                        fontSize: '0.85rem',
-                        px: 2,
-                        py: 0.7,
-                        bgcolor: isAllSlabStageSelected ? '#059669' : '#FFFFFF',
-                        color: isAllSlabStageSelected ? '#FFFFFF' : '#059669',
-                        borderColor: '#059669',
-                        '&:hover': {
-                          bgcolor: isAllSlabStageSelected ? '#047857' : '#ECFDF5'
-                        }
-                      }}
-                    >
-                      {isAllSlabStageSelected ? `Deselect All in Slab` : `+ Select All ${pendingInSlabForCurrentStage.length} in Slab`}
-                    </Button>
-                  )}
+          {filteredSlabEntries.length > 0 && (
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+              <Typography variant="caption" sx={{ color: '#475569', fontWeight: 800 }}>
+                Showing {displayedEntries.length} of {filteredSlabEntries.length} Slab(s)
+                {hasViewFilter ? ` (Piece Range #${minViewSerial}–#${maxViewSerial === Number.MAX_SAFE_INTEGER ? totalPiecesInProject : maxViewSerial})` : ''}
+              </Typography>
+              {filteredSlabEntries.length > 10 && (
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  <Button
+                    size="small"
+                    onClick={() => setCollapsedSlabIds(new Set(filteredSlabEntries.map(({ slab }) => slab.id)))}
+                    sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.78rem' }}
+                  >
+                    Collapse All
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() => setCollapsedSlabIds(new Set())}
+                    sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.78rem' }}
+                  >
+                    Expand All
+                  </Button>
                 </Box>
+              )}
+            </Box>
+          )}
 
-                {/* PIECES MCQ OPTIONS GRID */}
-                <Collapse in={!isCollapsed} timeout="auto" unmountOnExit>
-                  {slabPieces.length === 0 ? (
-                    <Box sx={{ p: 4, textAlign: 'center' }}>
-                      <Typography variant="body1" sx={{ color: '#94A3B8', fontWeight: 700 }}>
-                        No pieces matching search query.
-                      </Typography>
-                    </Box>
-                  ) : (
-                    <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
-                      <Grid container spacing={2}>
-                        {slabPieces.map((piece: any, pIdx: number) => {
-                          const key = piece.id + '__' + selectedStageFilter;
-                          const isDone = isStageDoneFast(piece.id, selectedStageFilter);
-                          const isSelected = selectedKeys.has(key);
-
-                          return (
-                            <Grid size={{ xs: 12, md: 6 }} key={piece.id || pIdx}>
-                              <Card
-                                onClick={() => {
-                                  if (!isDone) toggleKey(piece.id, selectedStageFilter);
-                                }}
-                                sx={{
-                                  cursor: isDone ? 'default' : 'pointer',
-                                  borderRadius: 3.5,
-                                  border: '2px solid',
-                                  borderColor: isDone 
-                                    ? '#E2E8F0' 
-                                    : isSelected 
-                                      ? '#059669' 
-                                      : '#CBD5E1',
-                                  bgcolor: isDone 
-                                    ? '#F8FAFC' 
-                                    : isSelected 
-                                      ? '#F0FDF4' 
-                                      : '#FFFFFF',
-                                  boxShadow: isSelected 
-                                    ? '0 6px 18px rgba(5, 150, 105, 0.18)' 
-                                    : '0 2px 6px rgba(0,0,0,0.02)',
-                                  transition: 'all 0.15s ease',
-                                  transform: isSelected ? 'scale(1.01)' : 'none',
-                                  opacity: isDone ? 0.75 : 1,
-                                  '&:hover': {
-                                    borderColor: isDone ? '#E2E8F0' : '#059669',
-                                    boxShadow: isDone ? 'none' : '0 4px 12px rgba(5, 150, 105, 0.15)'
-                                  }
-                                }}
-                              >
-                                <CardContent sx={{ p: 2.5, pb: '20px !important' }}>
-                                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5 }}>
-                                    {/* Left: Checkbox + Piece details */}
-                                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.75 }}>
-                                      {/* MCQ Option Checkbox Circle */}
-                                      <Box sx={{ mt: 0.25 }}>
-                                        {isDone ? (
-                                          <CheckCircleRoundedIcon sx={{ fontSize: 28, color: '#059669' }} />
-                                        ) : isSelected ? (
-                                          <Box sx={{ 
-                                            width: 28, 
-                                            height: 28, 
-                                            borderRadius: '50%', 
-                                            bgcolor: '#059669', 
-                                            color: '#FFF', 
-                                            display: 'flex', 
-                                            alignItems: 'center', 
-                                            justifyContent: 'center',
-                                            boxShadow: '0 2px 6px rgba(5, 150, 105, 0.4)'
-                                          }}>
-                                            <CheckRoundedIcon sx={{ fontSize: 20 }} />
-                                          </Box>
-                                        ) : (
-                                          <RadioButtonUncheckedRoundedIcon sx={{ fontSize: 28, color: '#94A3B8' }} />
-                                        )}
-                                      </Box>
-
-                                      <Box>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                                          <Chip 
-                                            label={`#${piece.pieceNumber || (pIdx + 1)}`} 
-                                            size="small" 
-                                            sx={{ fontWeight: 900, fontSize: '0.8rem', bgcolor: '#F1F5F9', color: '#0F172A', border: '1px solid #CBD5E1', height: 24 }} 
-                                          />
-                                          <Typography variant="h6" sx={{ fontWeight: 900, color: '#0F172A', fontSize: '1.1rem', lineHeight: 1.2 }}>
-                                            {piece.productName || `Piece #${piece.pieceNumber || (pIdx + 1)}`}
-                                          </Typography>
-                                        </Box>
-
-                                        {piece.size && (
-                                          <Typography variant="body2" sx={{ color: '#475569', fontWeight: 700, mt: 0.5, fontSize: '0.92rem' }}>
-                                            Dimensions: <span style={{ color: '#0F172A' }}>{piece.size}</span>
-                                          </Typography>
-                                        )}
-                                      </Box>
-                                    </Box>
-
-                                    {/* Right: Stage Status Badge */}
-                                    <Box sx={{ textAlign: 'right' }}>
-                                      {isDone ? (
-                                        <Chip 
-                                          label={`✓ ${selectedStageFilter} Done`} 
-                                          size="small" 
-                                          sx={{ fontWeight: 800, fontSize: '0.78rem', bgcolor: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0', height: 26 }} 
-                                        />
-                                      ) : isSelected ? (
-                                        <Chip 
-                                          label={`✓ Selected for ${selectedStageFilter}`} 
-                                          size="small" 
-                                          sx={{ fontWeight: 900, fontSize: '0.8rem', bgcolor: '#059669', color: '#FFFFFF', height: 26 }} 
-                                        />
-                                      ) : (
-                                        <Chip 
-                                          label={`Tap to Approve`} 
-                                          size="small" 
-                                          sx={{ fontWeight: 800, fontSize: '0.78rem', bgcolor: '#F8FAFC', color: '#64748B', border: '1px dashed #CBD5E1', height: 26 }} 
-                                        />
-                                      )}
-                                    </Box>
-                                  </Box>
-                                </CardContent>
-                              </Card>
-                            </Grid>
-                          );
-                        })}
-                      </Grid>
-                    </Box>
-                  )}
-                </Collapse>
-              </Paper>
-            );
-          })}
+          {filteredSlabEntries.length === 0 ? (
+            <Paper elevation={0} sx={{ p: 4, textAlign: 'center', bgcolor: '#F8FAFC', borderRadius: 4, border: '1.5px dashed #CBD5E1' }}>
+              <Typography variant="body1" sx={{ color: '#475569', fontWeight: 800 }}>
+                No pieces matched your View Range or Search filter.
+              </Typography>
+              <Button
+                size="small"
+                onClick={() => {
+                  setViewFrom('');
+                  setViewTo('');
+                  setSearchQuery('');
+                }}
+                sx={{ mt: 1, textTransform: 'none', fontWeight: 800 }}
+              >
+                Reset Filters
+              </Button>
+            </Paper>
+          ) : (
+            displayedEntries.map(({ slab, slabPieces }) => (
+              <SlabApprovalCard
+                key={slab.id}
+                slab={slab}
+                slabPieces={slabPieces}
+                selectedStageFilter={selectedStageFilter}
+                isCollapsed={collapsedSlabIds.has(slab.id)}
+                pieceSerialMap={pieceSerialMap}
+                isStageDoneFast={isStageDoneFast}
+                selectedKeySig={selectedKeySigBySlab.get(slab.id) || ''}
+                toggleCollapseSlab={toggleCollapseSlab}
+                toggleSlabForCurrentStage={toggleSlabForCurrentStage}
+                toggleKey={toggleKey}
+              />
+            ))
+          )}
+          {remainingSlabsCount > 0 && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1.5, flexWrap: 'wrap', pt: 1 }}>
+              <Button
+                variant="outlined"
+                onClick={() => setVisibleSlabsLimit((prev) => prev + 25)}
+                sx={{ borderRadius: 2.5, textTransform: 'none', fontWeight: 800, px: 3 }}
+              >
+                Show Next {Math.min(25, remainingSlabsCount)} Slabs ({remainingSlabsCount} more)
+              </Button>
+              <Button
+                variant="text"
+                onClick={() => setVisibleSlabsLimit(filteredSlabEntries.length)}
+                sx={{ borderRadius: 2.5, textTransform: 'none', fontWeight: 800, color: '#475569' }}
+              >
+                Show All ({filteredSlabEntries.length})
+              </Button>
+            </Box>
+          )}
         </Box>
-      )}
+        );
+      })()}
 
       {/* 5. BOTTOM APPROVAL BAR (Static, at the end of the page so user scrolled to the bottom doesn't need to scroll up) */}
       {selectedKeys.size > 0 && (
