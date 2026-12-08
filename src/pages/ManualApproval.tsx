@@ -933,7 +933,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
         </Box>
 
         {/* Project Selector, Category Filter & Search */}
-        <Grid container spacing={2} alignItems="center">
+        <Grid container spacing={2} sx={{ alignItems: 'center' }}>
           <Grid size={{ xs: 12, md: selectedProjectId ? 5 : 12 }}>
             <Autocomplete
               options={projects && Array.isArray(projects) ? projects.filter((p: any) => p.status !== 'cancelled') : []}
