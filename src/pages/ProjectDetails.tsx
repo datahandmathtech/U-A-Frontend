@@ -4152,8 +4152,14 @@ const ProjectDetails: React.FC = () => {
             {/* STEP 5: PRODUCTION TRACKING (ALWAYS VISIBLE ACTIVE WORK ORDER) */}
             {stepToRender >= 5 && (() => {
               const getSlabCategory = (s: any) => {
-                const prod = products?.find(p => p.category && s.name.startsWith(p.category));
-                return prod?.category || s.name.replace(/\s+\d+(\s*\(\d+\))?$/, '').trim();
+                const sName = String(s?.name || '').trim();
+                const prod = products?.find((p: any) => {
+                  const cat = String(p?.category || '').trim();
+                  const pName = String(p?.productName || p?.name || '').trim();
+                  if (!cat || (pName && cat.toLowerCase() === pName.toLowerCase())) return false;
+                  return sName.toLowerCase() === cat.toLowerCase() || sName.toLowerCase().startsWith(cat.toLowerCase() + ' ');
+                });
+                return prod?.category || sName.replace(/\s+\d+(\s*\(\d+\))?$/, '').trim();
               };
               const categories = Array.from(new Set(projectSlabs?.map(getSlabCategory).filter(Boolean))) as string[];
 
@@ -4723,16 +4729,37 @@ const ProjectDetails: React.FC = () => {
                       />
                     </Box>
 
-                    {(slabSearchQuery || slabCategoryFilter !== 'All') && (
-                      <Button 
-                        size="small" 
-                        startIcon={<CloseRoundedIcon />}
-                        onClick={() => { setSlabSearchQuery(''); setSlabCategoryFilter('All'); }}
-                        sx={{ color: '#64748B', textTransform: 'none', fontWeight: 700 }}
-                      >
-                        Clear Filters
-                      </Button>
-                    )}
+                      {(slabSearchQuery || slabCategoryFilter !== 'All') && (
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                          {slabCategoryFilter !== 'All' && (
+                            <Button
+                              size="small"
+                              variant="contained"
+                              startIcon={<FlashOnRoundedIcon />}
+                              onClick={() => setManualApprovalOpen(true)}
+                              sx={{
+                                bgcolor: '#059669',
+                                color: '#FFFFFF',
+                                textTransform: 'none',
+                                fontWeight: 800,
+                                borderRadius: 2,
+                                px: 1.75,
+                                '&:hover': { bgcolor: '#047857' }
+                              }}
+                            >
+                              Approve {slabCategoryFilter} by Range
+                            </Button>
+                          )}
+                          <Button 
+                            size="small" 
+                            startIcon={<CloseRoundedIcon />}
+                            onClick={() => { setSlabSearchQuery(''); setSlabCategoryFilter('All'); }}
+                            sx={{ color: '#64748B', textTransform: 'none', fontWeight: 700 }}
+                          >
+                            Clear Filters
+                          </Button>
+                        </Box>
+                      )}
                   </Box>
 
                   {/* Unified Modern Slabs Table (Dynamically shows ONLY active required stages) */}
@@ -7088,6 +7115,7 @@ const ProjectDetails: React.FC = () => {
       >
         <ManualApproval
           initialProjectId={id}
+          initialCategory={slabCategoryFilter}
           isDialog
           onClose={() => {
             setManualApprovalOpen(false);

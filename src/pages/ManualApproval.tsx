@@ -3,7 +3,8 @@ import {
   Box, Typography, Paper, Grid, Button, Chip, TextField, 
   CircularProgress, Alert, Snackbar, Checkbox, 
   Autocomplete, Divider, Tooltip, IconButton,
-  Collapse, LinearProgress, InputAdornment, Card, CardContent
+  Collapse, LinearProgress, InputAdornment, Card, CardContent,
+  FormControl, InputLabel, Select, MenuItem
 } from '@mui/material';
 import { useGetProjectsQuery, useGetSlabsQuery, useManualApprovePiecesMutation } from '../store/apiSlice';
 import FlashOnRoundedIcon from '@mui/icons-material/FlashOnRounded';
@@ -340,13 +341,15 @@ const SlabApprovalCard: React.FC<SlabApprovalCardProps> = React.memo(({
 
 interface ManualApprovalProps {
   initialProjectId?: string;
+  initialCategory?: string;
   isDialog?: boolean;
   onClose?: () => void;
 }
 
-const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDialog, onClose }) => {
+const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initialCategory, isDialog, onClose }) => {
   const { data: projects } = useGetProjectsQuery();
   const [selectedProjectId, setSelectedProjectId] = useState<string>(initialProjectId || '');
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'All');
   const [remarks, setRemarks] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewFrom, setViewFrom] = useState<string>('');
@@ -354,7 +357,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
   const [selectFrom, setSelectFrom] = useState<string>('');
   const [selectTo, setSelectTo] = useState<string>('');
   const [visibleSlabsLimit, setVisibleSlabsLimit] = useState<number>(25);
-  const [selectedStageFilter, setSelectedStageFilter] = useState<string>('');
+  const [selectedStageFilter, setSelectedStageFilter] = useState<string>(initialCategory && initialCategory !== 'All' ? 'Production' : '');
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
   const [collapsedSlabIds, setCollapsedSlabIds] = useState<Set<string>>(new Set());
 
@@ -365,12 +368,16 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
   useEffect(() => {
     if (initialProjectId) {
       setSelectedProjectId(initialProjectId);
+      setSelectedCategory(initialCategory || 'All');
+      if (initialCategory && initialCategory !== 'All') {
+        setSelectedStageFilter(prev => prev || 'Production');
+      }
     }
-  }, [initialProjectId]);
+  }, [initialProjectId, initialCategory]);
 
   useEffect(() => {
     setVisibleSlabsLimit(25);
-  }, [selectedProjectId, selectedStageFilter, deferredSearchQuery, deferredViewFrom, deferredViewTo]);
+  }, [selectedProjectId, selectedCategory, selectedStageFilter, deferredSearchQuery, deferredViewFrom, deferredViewTo]);
 
   // Key format: "${pieceId}__${stageName}"
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
@@ -406,6 +413,48 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
     return projects?.find((p: any) => p.id === selectedProjectId) || null;
   }, [projects, selectedProjectId]);
 
+  // Clean category extraction without false startsWith matches like "flower green 1" matching "flower green 10"
+  const getSlabCategory = useCallback((slab: any): string => {
+    const prods = selectedProject?.products || [];
+    const slabName = String(slab?.name || '').trim();
+    const matched = prods.find((p: any) => {
+      const cat = String(p?.category || '').trim();
+      const prodName = String(p?.productName || p?.name || '').trim();
+      // Ignore auto-mirrored per-slab category strings (where category === productName, e.g. "flower green 1")
+      if (!cat || (prodName && cat.toLowerCase() === prodName.toLowerCase())) return false;
+      return slabName.toLowerCase() === cat.toLowerCase() || slabName.toLowerCase().startsWith(cat.toLowerCase() + ' ');
+    });
+    const stripped = slabName.replace(/\s+\d+(\s*\(\d+\))?$/, '').trim();
+    return (matched?.category ? String(matched.category).trim() : stripped) || 'General';
+  }, [selectedProject]);
+
+  // Extract unique categories with piece counts & pending counts
+  const categoryOptions = useMemo(() => {
+    if (!projectSlabs || projectSlabs.length === 0) return [];
+    const countsMap = new Map<string, { displayName: string; slabs: number; pieces: number }>();
+    for (const slab of projectSlabs) {
+      const rawCat = getSlabCategory(slab);
+      const normKey = rawCat.toLowerCase();
+      const curr = countsMap.get(normKey) || { displayName: rawCat, slabs: 0, pieces: 0 };
+      curr.slabs += 1;
+      curr.pieces += (slab.pieces?.length || 0);
+      countsMap.set(normKey, curr);
+    }
+    return Array.from(countsMap.values()).map((entry) => ({
+      name: entry.displayName,
+      slabs: entry.slabs,
+      pieces: entry.pieces
+    }));
+  }, [projectSlabs, getSlabCategory]);
+
+  // Scope slabs cleanly by selectedCategory (case-insensitive match, All -> entire project)
+  const scopedProjectSlabs = useMemo(() => {
+    if (!projectSlabs) return undefined;
+    if (!selectedCategory || selectedCategory === 'All') return projectSlabs;
+    const targetLower = selectedCategory.toLowerCase();
+    return projectSlabs.filter((slab: any) => getSlabCategory(slab).toLowerCase() === targetLower);
+  }, [projectSlabs, selectedCategory, getSlabCategory]);
+
   // Precompute Stage Done Map for O(1) Instant Lookups
   const stageDoneMap = useMemo(() => {
     const map = new Map<string, boolean>();
@@ -426,21 +475,37 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
     return stageDoneMap.get(pieceId + '__' + stageName) || false;
   }, [stageDoneMap]);
 
-  // Precompute all pending keys per stage and across project
-  const { allPendingProjectKeys, stagePendingMap, slabPendingMap, totalPiecesInProject, totalDoneStagesCount, totalRequiredStagesCount } = useMemo(() => {
+  // Precompute all pending keys per stage and across project + active category scope
+  const {
+    allPendingProjectKeys,
+    scopedPendingProjectKeys,
+    stagePendingMap,
+    scopedStagePendingMap,
+    slabPendingMap,
+    totalPiecesInProject,
+    totalPiecesInScope,
+    totalDoneStagesCount,
+    totalRequiredStagesCount
+  } = useMemo(() => {
     const allKeys: string[] = [];
+    const scopedKeys: string[] = [];
     const stageMap = new Map<string, string[]>();
+    const scopedStageMap = new Map<string, string[]>();
     const slabMap = new Map<string, string[]>();
     let totalPieces = 0;
+    let scopePieces = 0;
     let totalDone = 0;
     let totalReq = 0;
 
     if (projectSlabs) {
+      const targetLower = selectedCategory && selectedCategory !== 'All' ? selectedCategory.toLowerCase() : '';
       for (const slab of projectSlabs) {
+        const inScope = !targetLower || getSlabCategory(slab).toLowerCase() === targetLower;
         const allowed = getSlabAllowedStages(slab);
         const slabKeys: string[] = [];
         if (slab.pieces) {
           totalPieces += slab.pieces.length;
+          if (inScope) scopePieces += slab.pieces.length;
           for (const piece of slab.pieces) {
             for (const stg of allowed) {
               totalReq++;
@@ -452,6 +517,11 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
                 slabKeys.push(key);
                 if (!stageMap.has(stg)) stageMap.set(stg, []);
                 stageMap.get(stg)!.push(key);
+                if (inScope) {
+                  scopedKeys.push(key);
+                  if (!scopedStageMap.has(stg)) scopedStageMap.set(stg, []);
+                  scopedStageMap.get(stg)!.push(key);
+                }
               }
             }
           }
@@ -462,19 +532,32 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
 
     return {
       allPendingProjectKeys: allKeys,
+      scopedPendingProjectKeys: scopedKeys,
       stagePendingMap: stageMap,
+      scopedStagePendingMap: scopedStageMap,
       slabPendingMap: slabMap,
       totalPiecesInProject: totalPieces,
+      totalPiecesInScope: scopePieces,
       totalDoneStagesCount: totalDone,
       totalRequiredStagesCount: totalReq
     };
-  }, [projectSlabs, isStageDoneFast]);
+  }, [projectSlabs, isStageDoneFast, selectedCategory, getSlabCategory]);
 
   // Project Overall Percentage
   const projectProgressPct = useMemo(() => {
     if (totalRequiredStagesCount === 0) return 0;
     return Math.round((totalDoneStagesCount / totalRequiredStagesCount) * 100);
   }, [totalDoneStagesCount, totalRequiredStagesCount]);
+
+  const handleSelectCategory = useCallback((catName: string) => {
+    setSelectedCategory(catName);
+    setViewFrom('');
+    setViewTo('');
+    setSelectFrom('');
+    setSelectTo('');
+    // Immediately open product list on active stage (or Production by default) so range approval is ready in 1 click
+    setSelectedStageFilter(prev => prev || 'Production');
+  }, []);
 
   // Toggle collapse for a slab
   const toggleCollapseSlab = useCallback((slabId: string) => {
@@ -551,14 +634,14 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
     });
   }, [selectedStageFilter, slabPendingMap, isStageDoneFast, selectedKeys]);
 
-  // Precompute global sequential serial numbers (#1 .. #totalPieces) across all slabs & pieces
+  // Precompute sequential serial numbers (#1 .. #totalPiecesInScope) across active category scope
   const { orderedPieces, pieceSerialMap, pieceSlabIdMap } = useMemo(() => {
     const list: { piece: any; slab: any; serial: number; allowedStages: string[] }[] = [];
     const serialMap = new Map<string, number>();
     const slabIdMap = new Map<string, string>();
     let counter = 1;
-    if (projectSlabs) {
-      for (const slab of projectSlabs) {
+    if (scopedProjectSlabs) {
+      for (const slab of scopedProjectSlabs) {
         const allowedStages = getSlabAllowedStages(slab);
         for (const piece of (slab.pieces || [])) {
           const serial = counter++;
@@ -569,7 +652,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
       }
     }
     return { orderedPieces: list, pieceSerialMap: serialMap, pieceSlabIdMap: slabIdMap };
-  }, [projectSlabs]);
+  }, [scopedProjectSlabs]);
 
   // Group selected keys per slab so tapping/selecting only re-renders affected SlabApprovalCards
   const selectedKeySigBySlab = useMemo(() => {
@@ -597,7 +680,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
 
   // Memoized filtered slab list using deferred filter values so typing never stalls the UI
   const { filteredSlabEntries, hasViewFilter, minViewSerial, maxViewSerial } = useMemo(() => {
-    if (!projectSlabs) {
+    if (!scopedProjectSlabs) {
       return { filteredSlabEntries: [], hasViewFilter: false, minViewSerial: 1, maxViewSerial: Number.MAX_SAFE_INTEGER };
     }
     const parsedViewFrom = parseInt(deferredViewFrom, 10);
@@ -612,7 +695,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
     const searchActive = Boolean(deferredSearchQuery.trim());
     const normalizedQuery = deferredSearchQuery.toLowerCase();
 
-    const entries = projectSlabs
+    const entries = scopedProjectSlabs
       .map((slab: any) => {
         const slabPieces = (!viewActive && !searchActive)
           ? (slab.pieces || [])
@@ -634,7 +717,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
       .filter(({ slabPieces }) => !(viewActive || searchActive) || slabPieces.length > 0);
 
     return { filteredSlabEntries: entries, hasViewFilter: viewActive, minViewSerial: minS, maxViewSerial: maxS };
-  }, [projectSlabs, pieceSerialMap, deferredViewFrom, deferredViewTo, deferredSearchQuery]);
+  }, [scopedProjectSlabs, pieceSerialMap, deferredViewFrom, deferredViewTo, deferredSearchQuery]);
 
   // Select all eligible pending pieces within a serial range (From .. To) for the active stage
   const applySelectRange = useCallback((mode: 'select' | 'deselect') => {
@@ -714,20 +797,20 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
     });
   }, [selectedStageFilter, selectFrom, selectTo, orderedPieces, isStageDoneFast]);
 
-  // Select all pending pieces in current active stage across the whole project
+  // Select all pending pieces in current active stage across the active category (or whole project if All)
   const toggleSelectAllCurrentStage = useCallback(() => {
     let targetKeys: string[] = [];
     if (selectedStageFilter === 'all') {
-      targetKeys = allPendingProjectKeys;
+      targetKeys = scopedPendingProjectKeys;
     } else {
-      targetKeys = (stagePendingMap.get(selectedStageFilter) || []).filter(k => {
+      targetKeys = (scopedStagePendingMap.get(selectedStageFilter) || []).filter(k => {
         const pId = k.split('__')[0];
         return selectedStageFilter === 'Production' || isStageDoneFast(pId, 'Production');
       });
     }
 
     if (targetKeys.length === 0) {
-      if (selectedStageFilter !== 'Production' && (stagePendingMap.get(selectedStageFilter) || []).length > 0) {
+      if (selectedStageFilter !== 'Production' && (scopedStagePendingMap.get(selectedStageFilter) || []).length > 0) {
         setToast({ open: true, message: `Please complete Production first before approving ${selectedStageFilter.replace(' - Honed', '')}!`, severity: 'error' });
       } else {
         setToast({ open: true, message: `No pending pieces for ${selectedStageFilter}!`, severity: 'success' });
@@ -745,7 +828,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
       }
       return next;
     });
-  }, [selectedStageFilter, allPendingProjectKeys, stagePendingMap, selectedKeys]);
+  }, [selectedStageFilter, scopedPendingProjectKeys, scopedStagePendingMap, isStageDoneFast, selectedKeys]);
 
   // Count unique pieces selected
   const uniquePieceCount = useMemo(() => {
@@ -789,18 +872,18 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
     }
   };
 
-  // Keys pending for current stage
+  // Keys pending for current stage + active category scope
   const currentStagePendingCount = useMemo(() => {
-    if (selectedStageFilter === 'all') return allPendingProjectKeys.length;
-    return (stagePendingMap.get(selectedStageFilter) || []).length;
-  }, [selectedStageFilter, allPendingProjectKeys, stagePendingMap]);
+    if (selectedStageFilter === 'all') return scopedPendingProjectKeys.length;
+    return (scopedStagePendingMap.get(selectedStageFilter) || []).length;
+  }, [selectedStageFilter, scopedPendingProjectKeys, scopedStagePendingMap]);
 
   const isCurrentStageAllSelected = useMemo(() => {
     const targetKeys = selectedStageFilter === 'all' 
-      ? allPendingProjectKeys 
-      : (stagePendingMap.get(selectedStageFilter) || []);
+      ? scopedPendingProjectKeys 
+      : (scopedStagePendingMap.get(selectedStageFilter) || []);
     return targetKeys.length > 0 && targetKeys.every(k => selectedKeys.has(k));
-  }, [selectedStageFilter, allPendingProjectKeys, stagePendingMap, selectedKeys]);
+  }, [selectedStageFilter, scopedPendingProjectKeys, scopedStagePendingMap, selectedKeys]);
 
   return (
     <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1400, mx: 'auto', pb: 10, width: '100%' }}>
@@ -849,9 +932,9 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
           )}
         </Box>
 
-        {/* Project Selector & Search */}
+        {/* Project Selector, Category Filter & Search */}
         <Grid container spacing={2} alignItems="center">
-          <Grid size={{ xs: 12, md: selectedProjectId ? 7 : 12 }}>
+          <Grid size={{ xs: 12, md: selectedProjectId ? 5 : 12 }}>
             <Autocomplete
               options={projects && Array.isArray(projects) ? projects.filter((p: any) => p.status !== 'cancelled') : []}
               getOptionLabel={(option: any) => {
@@ -863,6 +946,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
               value={selectedProject}
               onChange={(_, newValue) => {
                 setSelectedProjectId(newValue ? newValue.id : '');
+                setSelectedCategory('All');
                 setSelectedKeys(new Set());
                 setSelectedStageFilter('');
                 setViewFrom('');
@@ -899,9 +983,33 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
             />
           </Grid>
 
+          {/* Category Selector (Allows separate selection + range approval when project has multiple categories) */}
+          {selectedProjectId && (
+            <Grid size={{ xs: 12, sm: 6, md: 3.5 }}>
+              <FormControl fullWidth sx={{ bgcolor: '#F8FAFC', borderRadius: 3 }}>
+                <InputLabel sx={{ fontWeight: 700 }}>Slab Category</InputLabel>
+                <Select
+                  label="Slab Category"
+                  value={categoryOptions.find(c => c.name.toLowerCase() === selectedCategory.toLowerCase())?.name || 'All'}
+                  onChange={(e) => handleSelectCategory(String(e.target.value))}
+                  sx={{ borderRadius: 3, fontWeight: 700, fontSize: '0.96rem' }}
+                >
+                  <MenuItem value="All">
+                    All Categories ({totalPiecesInProject} Pieces)
+                  </MenuItem>
+                  {categoryOptions.map(cat => (
+                    <MenuItem key={cat.name} value={cat.name}>
+                      {cat.name} ({cat.pieces} pcs)
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+          )}
+
           {/* Quick Search */}
           {selectedProjectId && (
-            <Grid size={{ xs: 12, md: 5 }}>
+            <Grid size={{ xs: 12, sm: 6, md: 3.5 }}>
               <TextField
                 fullWidth
                 placeholder="Search by piece name, serial, size..."
@@ -948,7 +1056,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
                     placeholder="From (e.g. 340)"
                     value={viewFrom}
                     onChange={(e) => setViewFrom(e.target.value)}
-                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInProject) } }}
+                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInScope) } }}
                     sx={{
                       width: { xs: 112, sm: 135 },
                       bgcolor: '#FFFFFF',
@@ -962,7 +1070,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
                     placeholder="To (e.g. 350)"
                     value={viewTo}
                     onChange={(e) => setViewTo(e.target.value)}
-                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInProject) } }}
+                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInScope) } }}
                     sx={{
                       width: { xs: 112, sm: 135 },
                       bgcolor: '#FFFFFF',
@@ -983,7 +1091,15 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
                   )}
                 </Box>
                 <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
-                  Total Pieces: <strong style={{ color: '#0F172A' }}>{totalPiecesInProject}</strong>
+                  {selectedCategory !== 'All' ? (
+                    <>
+                      Category <strong style={{ color: '#0F172A' }}>{selectedCategory}</strong>: <strong style={{ color: '#0F172A' }}>{totalPiecesInScope}</strong> / {totalPiecesInProject} Pieces
+                    </>
+                  ) : (
+                    <>
+                      Total Pieces: <strong style={{ color: '#0F172A' }}>{totalPiecesInProject}</strong>
+                    </>
+                  )}
                 </Typography>
               </Box>
             </Grid>
@@ -1015,6 +1131,61 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
         )}
       </Paper>
 
+      {/* PRODUCT / CATEGORY LIST PICKER (Shown prominently when project has multiple categories so user can open any category list & select its #1..#N range immediately) */}
+      {selectedProjectId && categoryOptions.length > 1 && (
+        <Box sx={{ mb: 3 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 900, color: '#1E293B', mb: 1.25, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <LayersIcon sx={{ fontSize: 20, color: '#0284C7' }} />
+            Product Categories in this Order — Tap to Open Product List &amp; Range:
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap' }}>
+            <Chip
+              clickable
+              onClick={() => handleSelectCategory('All')}
+              label={`All Products (${totalPiecesInProject} pcs)`}
+              sx={{
+                fontWeight: 800,
+                fontSize: '0.86rem',
+                height: 36,
+                px: 1,
+                borderRadius: 2.5,
+                bgcolor: selectedCategory === 'All' ? '#0F172A' : '#FFFFFF',
+                color: selectedCategory === 'All' ? '#FFFFFF' : '#334155',
+                border: selectedCategory === 'All' ? '1.5px solid #0F172A' : '1.5px solid #CBD5E1',
+                '&:hover, &.Mui-focusVisible': {
+                  bgcolor: selectedCategory === 'All' ? '#0F172A' : '#F1F5F9'
+                }
+              }}
+            />
+            {categoryOptions.map((cat) => {
+              const isCatActive = selectedCategory.toLowerCase() === cat.name.toLowerCase();
+              return (
+                <Chip
+                  key={cat.name}
+                  clickable
+                  onClick={() => handleSelectCategory(cat.name)}
+                  label={`${cat.name} (#1–#${cat.pieces} • ${cat.pieces} pcs)`}
+                  sx={{
+                    fontWeight: 800,
+                    fontSize: '0.86rem',
+                    height: 36,
+                    px: 1,
+                    borderRadius: 2.5,
+                    bgcolor: isCatActive ? '#0284C7' : '#FFFFFF',
+                    color: isCatActive ? '#FFFFFF' : '#0F172A',
+                    border: isCatActive ? '1.5px solid #0284C7' : '1.5px solid #BAE6FD',
+                    boxShadow: isCatActive ? '0 4px 12px rgba(2, 132, 199, 0.25)' : 'none',
+                    '&:hover, &.Mui-focusVisible': {
+                      bgcolor: isCatActive ? '#0369A1' : '#F0F9FF'
+                    }
+                  }}
+                />
+              );
+            })}
+          </Box>
+        </Box>
+      )}
+
       {/* 2. MCQ STEP 1: CHOOSE TARGET STAGE (LARGE INTERACTIVE MCQ TILES) */}
       {selectedProjectId && (
         <Box sx={{ mb: 3 }}>
@@ -1028,7 +1199,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
           <Grid container spacing={2}>
             {STAGES.map(stg => {
               const isSelected = selectedStageFilter === stg.name;
-              const pendingCount = (stagePendingMap.get(stg.name) || []).length;
+              const pendingCount = (scopedStagePendingMap.get(stg.name) || []).length;
 
               return (
                 <Grid size={{ xs: 12, sm: 6, md: 3 }} key={stg.name}>
@@ -1112,7 +1283,8 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
               <Box component="span" sx={{ bgcolor: '#059669', color: '#FFF', borderRadius: '50%', width: 26, height: 26, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem' }}>
                 2
               </Box>
-              Tap Pieces to Approve for {selectedStageFilter}:
+              Tap Pieces to Approve for {selectedStageFilter}
+              {selectedCategory !== 'All' ? ` (${selectedCategory})` : ''}:
             </Typography>
 
             {/* Quick Action: Select Range + Select All in Stage */}
@@ -1143,7 +1315,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') applySelectRange('select');
                     }}
-                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInProject) } }}
+                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInScope) } }}
                     sx={{
                       width: { xs: 96, sm: 108 },
                       '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.84rem', fontWeight: 700, bgcolor: '#F8FAFC' }
@@ -1159,7 +1331,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') applySelectRange('select');
                     }}
-                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInProject) } }}
+                    slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInScope) } }}
                     sx={{
                       width: { xs: 96, sm: 108 },
                       '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.84rem', fontWeight: 700, bgcolor: '#F8FAFC' }
@@ -1361,7 +1533,8 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, isDia
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
               <Typography variant="caption" sx={{ color: '#475569', fontWeight: 800 }}>
                 Showing {displayedEntries.length} of {filteredSlabEntries.length} Slab(s)
-                {hasViewFilter ? ` (Piece Range #${minViewSerial}–#${maxViewSerial === Number.MAX_SAFE_INTEGER ? totalPiecesInProject : maxViewSerial})` : ''}
+                {selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}
+                {hasViewFilter ? ` (Piece Range #${minViewSerial}–#${maxViewSerial === Number.MAX_SAFE_INTEGER ? totalPiecesInScope : maxViewSerial})` : ''}
               </Typography>
               {filteredSlabEntries.length > 10 && (
                 <Box sx={{ display: 'flex', gap: 1 }}>
