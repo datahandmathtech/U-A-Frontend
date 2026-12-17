@@ -24,7 +24,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
       });
     }
     navigator.serviceWorker
-      .register('/sw.js', { updateViaCache: 'none' })
+      .register('/push-sw.js', { scope: '/', updateViaCache: 'none' })
       .then((reg) => {
         reg.update().catch(() => {});
       })

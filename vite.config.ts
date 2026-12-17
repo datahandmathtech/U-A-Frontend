@@ -1,9 +1,24 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'serve-push-sw-dev',
+      configureServer(server) {
+        server.middlewares.use('/push-sw.js', (_req, res) => {
+          const swPath = path.resolve(__dirname, 'public/sw.js')
+          res.setHeader('Content-Type', 'application/javascript; charset=utf-8')
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
+          res.end(fs.readFileSync(swPath, 'utf-8'))
+        })
+      },
+    },
+  ],
   server: {
     proxy: {
       '/api': {

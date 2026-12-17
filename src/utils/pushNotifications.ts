@@ -1,4 +1,5 @@
 const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || '/api';
+const PUSH_SW_URL = '/push-sw.js';
 
 const getAuthToken = (): string | null => {
   if (typeof window === 'undefined') return null;
@@ -77,7 +78,7 @@ export const updateAppBadge = async (count: number): Promise<void> => {
 
   try {
     if ('serviceWorker' in navigator && window.isSecureContext) {
-      const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+      const reg = (await navigator.serviceWorker.getRegistration('/')) || (await navigator.serviceWorker.getRegistration());
       if (reg?.active) {
         reg.active.postMessage({ type: 'SET_APP_BADGE', count: safeCount });
       }
@@ -87,18 +88,61 @@ export const updateAppBadge = async (count: number): Promise<void> => {
   }
 };
 
+const waitForActivatedPushWorker = async (
+  reg: ServiceWorkerRegistration,
+  expectedScriptPart: string
+): Promise<void> => {
+  const activeUrl = reg.active?.scriptURL || '';
+  if (activeUrl.includes(expectedScriptPart) && !reg.installing && !reg.waiting) {
+    return;
+  }
+
+  const candidate = reg.installing || reg.waiting;
+  if (!candidate) return;
+
+  await new Promise<void>((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      candidate.removeEventListener('statechange', onStateChange);
+      resolve();
+    };
+    const onStateChange = () => {
+      if (candidate.state === 'activated' || candidate.state === 'redundant') {
+        finish();
+      }
+    };
+    if (candidate.state === 'activated' || candidate.state === 'redundant') {
+      finish();
+      return;
+    }
+    candidate.addEventListener('statechange', onStateChange);
+    setTimeout(finish, 3500);
+  });
+};
+
 export const registerPushServiceWorker = async (): Promise<ServiceWorkerRegistration | null> => {
   if (!isPushNotificationSupported()) return null;
   try {
-    const existing = await navigator.serviceWorker.getRegistration('/sw.js');
-    if (existing) {
-      await existing.update().catch(() => {});
-      await navigator.serviceWorker.ready;
-      return existing;
+    let reg: ServiceWorkerRegistration;
+    try {
+      reg = await navigator.serviceWorker.register(PUSH_SW_URL, {
+        scope: '/',
+        updateViaCache: 'none'
+      });
+      await waitForActivatedPushWorker(reg, PUSH_SW_URL);
+    } catch {
+      reg = await navigator.serviceWorker.register('/sw.js', {
+        scope: '/',
+        updateViaCache: 'none'
+      });
+      await waitForActivatedPushWorker(reg, '/sw.js');
     }
-    const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+
     await reg.update().catch(() => {});
-    return await navigator.serviceWorker.ready;
+    await navigator.serviceWorker.ready;
+    return reg;
   } catch {
     return null;
   }
@@ -136,6 +180,35 @@ const fetchVapidPublicKey = async (): Promise<string> => {
   return String(data.publicKey);
 };
 
+const ensureMatchedPushSubscription = async (reg: ServiceWorkerRegistration): Promise<void> => {
+  const publicKey = await fetchVapidPublicKey();
+  const expectedKey = urlBase64ToUint8Array(publicKey);
+
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && sub.options?.applicationServerKey) {
+    const existingKey = new Uint8Array(sub.options.applicationServerKey);
+    const keysMatch =
+      existingKey.length === expectedKey.length &&
+      existingKey.every((val, idx) => val === expectedKey[idx]);
+    if (!keysMatch) {
+      await sub.unsubscribe().catch(() => {});
+      sub = null;
+    }
+  }
+
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: expectedKey as unknown as BufferSource
+    });
+  }
+
+  const data = await postSubscriptionToServer(sub);
+  if (typeof data?.totalUnread === 'number') {
+    await updateAppBadge(data.totalUnread);
+  }
+};
+
 /**
  * Silently ensures an existing granted browser permission is subscribed and synced
  * to the currently logged-in user on the backend.
@@ -148,20 +221,7 @@ export const syncExistingPushSubscription = async (): Promise<boolean> => {
   try {
     const reg = await registerPushServiceWorker();
     if (!reg) return false;
-
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      const publicKey = await fetchVapidPublicKey();
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey) as unknown as BufferSource
-      });
-    }
-
-    const res = await postSubscriptionToServer(sub);
-    if (typeof res?.totalUnread === 'number') {
-      await updateAppBadge(res.totalUnread);
-    }
+    await ensureMatchedPushSubscription(reg);
     return true;
   } catch (err) {
     console.warn('Silent push sync skipped:', err);
@@ -203,33 +263,7 @@ export const enablePushNotifications = async (): Promise<{
       return { status: 'error', message: 'Service Worker could not initialize.' };
     }
 
-    const publicKey = await fetchVapidPublicKey();
-    const expectedKey = urlBase64ToUint8Array(publicKey);
-
-    let sub = await reg.pushManager.getSubscription();
-    if (sub && sub.options?.applicationServerKey) {
-      const existingKey = new Uint8Array(sub.options.applicationServerKey);
-      const keysMatch =
-        existingKey.length === expectedKey.length &&
-        existingKey.every((val, idx) => val === expectedKey[idx]);
-      if (!keysMatch) {
-        await sub.unsubscribe().catch(() => {});
-        sub = null;
-      }
-    }
-
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: expectedKey as unknown as BufferSource
-      });
-    }
-
-    const data = await postSubscriptionToServer(sub);
-    if (typeof data?.totalUnread === 'number') {
-      await updateAppBadge(data.totalUnread);
-    }
-
+    await ensureMatchedPushSubscription(reg);
     return { status: 'enabled', message: 'Mobile Unnati Chat alerts enabled!' };
   } catch (err: any) {
     return {
@@ -250,6 +284,10 @@ export const sendTestPushNotification = async (): Promise<{
     return { success: false, message: 'Please log in first.' };
   }
 
+  if (Notification.permission === 'granted') {
+    await syncExistingPushSubscription();
+  }
+
   const res = await fetch(`${API_BASE_URL}/push/test`, {
     method: 'POST',
     headers: {
@@ -262,13 +300,14 @@ export const sendTestPushNotification = async (): Promise<{
   if (!res.ok) {
     return { success: false, message: data?.message || 'Failed to trigger test notification.' };
   }
+  const sentCount = Number(data?.sent || 0);
   return {
-    success: Boolean(data?.sent > 0),
-    sent: data?.sent || 0,
+    success: sentCount > 0,
+    sent: sentCount,
     unreadCount: data?.unreadCount ?? 0,
     message:
-      data?.sent > 0
-        ? 'Test notification sent! Check your phone/desktop notification tray & app icon badge.'
+      sentCount > 0
+        ? `Test push sent (${sentCount} device${sentCount === 1 ? '' : 's'})! Check phone/desktop notification tray & icon badge.`
         : 'No active push subscription found for this device yet. Tap Enable Mobile Alerts first.'
   };
 };
@@ -281,7 +320,7 @@ export const disablePushNotificationsOnLogout = async (): Promise<void> => {
   }
 
   try {
-    const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+    const reg = (await navigator.serviceWorker.getRegistration('/')) || (await navigator.serviceWorker.getRegistration());
     const sub = await reg?.pushManager?.getSubscription();
     await fetch(`${API_BASE_URL}/push/unsubscribe`, {
       method: 'POST',
