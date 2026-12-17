@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { Box, Typography, Button, Paper, Stepper, Step, StepLabel, TextField, Divider, Chip, Dialog, DialogTitle, DialogContent, DialogActions, IconButton, Avatar, Select, MenuItem, FormControl, InputLabel, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Autocomplete, Snackbar, createFilterOptions, InputAdornment, Grid, LinearProgress, CircularProgress, Tabs, Tab, Collapse, Checkbox, Radio, RadioGroup, FormControlLabel, Card, Tooltip, Menu, ListItemIcon, ListItemText } from '@mui/material';
+import { Box, Typography, Button, Paper, Stepper, Step, StepLabel, TextField, Divider, Chip, Dialog, DialogTitle, DialogContent, DialogActions, IconButton, Avatar, Select, MenuItem, FormControl, InputLabel, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Autocomplete, Snackbar, createFilterOptions, InputAdornment, Grid, LinearProgress, CircularProgress, Tabs, Tab, Collapse, Checkbox, Radio, RadioGroup, FormControlLabel, Card, Tooltip, Menu, ListItemIcon, ListItemText, Stack } from '@mui/material';
+import { useResponsive } from '../utils/responsive';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import FolderSpecialIcon from '@mui/icons-material/FolderSpecial';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -116,7 +117,8 @@ const SlabRow = ({
   activeStageColumns,
   onOpenQuickAction,
   onOpenChat,
-  onQuickRevert
+  onQuickRevert,
+  variant = 'table'
 }: {
   slab: any;
   index: number;
@@ -131,6 +133,7 @@ const SlabRow = ({
   onOpenQuickAction: (slab: any, mode: 'add' | 'edit') => void;
   onOpenChat: (slab: any) => void;
   onQuickRevert: (slab: any) => void;
+  variant?: 'table' | 'card';
 }) => {
   const navigate = useNavigate();
   const { id: projectId } = useParams();
@@ -424,6 +427,304 @@ const SlabRow = ({
 
   const completedPiecesVal = calculateSlabCompletedPieces();
   const overallStatus = calculateOverallStatus();
+  const displayQty = (slab.pieces && slab.pieces.length > 0) ? slab.pieces.length : 1;
+
+  const overallStatusStyle = {
+    bgcolor: (overallStatus === 'Work in Progress' || overallStatus === 'In Production') ? '#ECFDF5' : (overallStatus === 'Completed' ? '#EFF6FF' : '#F1F5F9'),
+    color: (overallStatus === 'Work in Progress' || overallStatus === 'In Production') ? '#059669' : (overallStatus === 'Completed' ? '#1D4ED8' : '#64748B'),
+    border: '1px solid',
+    borderColor: (overallStatus === 'Work in Progress' || overallStatus === 'In Production') ? '#A7F3D0' : (overallStatus === 'Completed' ? '#DBEAFE' : '#E2E8F0')
+  };
+
+  const renderStageControl = (col: { key: string; label: string; route: string }) => {
+    const isChecked = col.key.startsWith('Polishing')
+      ? requiredStages.some((s: string) => s.startsWith('Polishing'))
+      : requiredStages.includes(col.key);
+
+    if (isPlanningMode) {
+      return (
+        <Box
+          onClick={(e) => handleToggleStage(col.key, e)}
+          sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 0.75,
+            px: 1.25,
+            py: 0.5,
+            borderRadius: 1.75,
+            bgcolor: isChecked ? '#F0FDF4' : '#F8FAFC',
+            border: '1px solid',
+            borderColor: isChecked ? '#86EFAC' : '#E2E8F0',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+            '&:hover': { borderColor: '#16A34A', bgcolor: '#DCFCE7' }
+          }}
+        >
+          <Checkbox
+            size="small"
+            checked={isChecked}
+            sx={{ p: 0, '&.Mui-checked': { color: '#16A34A' } }}
+          />
+          <Typography variant="caption" sx={{ fontWeight: 700, color: isChecked ? '#166534' : '#64748B', fontSize: '0.76rem' }}>
+            {col.label}
+          </Typography>
+        </Box>
+      );
+    }
+
+    if (!isChecked) {
+      return <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 600 }}>—</Typography>;
+    }
+
+    const status = getStageStatus(col.key);
+    let bgcolor = '#F8FAFC';
+    let borderColor = '#E2E8F0';
+    let color = '#64748B';
+    let icon = <CircleIcon sx={{ fontSize: 7, color: '#94A3B8' }} />;
+
+    if (status === 'Completed') {
+      bgcolor = '#ECFDF5';
+      borderColor = '#A7F3D0';
+      color = '#065F46';
+      icon = <CheckCircleRoundedIcon sx={{ fontSize: 14, color: '#059669' }} />;
+    } else if (status === 'In Progress') {
+      bgcolor = '#FFFBEB';
+      borderColor = '#FDE68A';
+      color = '#92400E';
+      icon = <CircleIcon sx={{ fontSize: 8, color: '#D97706' }} />;
+    }
+
+    return (
+      <Tooltip title={`Open ${col.label} Workspace`}>
+        <Box
+          onClick={() => navigate(`/projects/${projectId}/slab/${slab.id}/stage/${col.route}`)}
+          sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 0.75,
+            px: 1.25,
+            py: 0.5,
+            borderRadius: 1.75,
+            bgcolor,
+            border: '1px solid',
+            borderColor,
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+            '&:hover': { borderColor: '#3B82F6', boxShadow: '0 2px 8px rgba(59, 130, 246, 0.15)', transform: 'translateY(-1px)' }
+          }}
+        >
+          {icon}
+          <Typography variant="caption" sx={{ fontWeight: 700, color, fontSize: '0.76rem' }}>
+            {col.label}
+          </Typography>
+          <OpenInNewRoundedIcon sx={{ fontSize: 11, color: '#94A3B8', opacity: 0.7 }} />
+        </Box>
+      </Tooltip>
+    );
+  };
+
+  const actionMenuElement = (
+    <Menu
+      anchorEl={menuAnchor}
+      open={isMenuOpen}
+      onClose={handleCloseMenu}
+      slotProps={{
+        paper: {
+          sx: {
+            borderRadius: 2.5,
+            boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+            minWidth: 195,
+            p: 0.5
+          }
+        }
+      }}
+    >
+      <MenuItem
+        onClick={(e) => {
+          handleCloseMenu(e);
+          onOpenQuickAction(slab, 'add');
+        }}
+        sx={{ py: 1, gap: 1.5, color: '#059669' }}
+      >
+        <ListItemIcon sx={{ minWidth: 'auto', color: '#059669' }}>
+          <AddCircleOutlineRoundedIcon sx={{ fontSize: 19 }} />
+        </ListItemIcon>
+        <Typography sx={{ fontWeight: 700, fontSize: '0.84rem' }}>
+          + Quick Complete Piece
+        </Typography>
+      </MenuItem>
+
+      <Divider sx={{ my: 0.5 }} />
+
+      <MenuItem
+        onClick={(e) => {
+          handleCloseMenu(e);
+          onEdit(slab);
+        }}
+        sx={{ py: 1, gap: 1.5, color: '#475569' }}
+      >
+        <ListItemIcon sx={{ minWidth: 'auto', color: '#64748B' }}>
+          <EditIcon sx={{ fontSize: 17 }} />
+        </ListItemIcon>
+        <Typography sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
+          Edit Slab Spec
+        </Typography>
+      </MenuItem>
+
+      <MenuItem
+        onClick={(e) => {
+          handleCloseMenu(e);
+          onDelete(slab.id);
+        }}
+        sx={{ py: 1, gap: 1.5, color: '#DC2626' }}
+      >
+        <ListItemIcon sx={{ minWidth: 'auto', color: '#DC2626' }}>
+          <DeleteIcon sx={{ fontSize: 18 }} />
+        </ListItemIcon>
+        <Typography sx={{ fontWeight: 700, fontSize: '0.82rem' }}>
+          Delete Slab
+        </Typography>
+      </MenuItem>
+    </Menu>
+  );
+
+  if (variant === 'card') {
+    return (
+      <Card
+        elevation={0}
+        sx={{
+          p: 1.75,
+          borderRadius: 3,
+          border: '1px solid',
+          borderColor: isSelected ? '#93C5FD' : '#E2E8F0',
+          bgcolor: isSelected ? '#F0F9FF' : '#FFFFFF',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 1.25
+        }}
+      >
+        {/* Top Row: Checkbox + Slab Name + Overall Status + Quick Menu */}
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+          <Checkbox
+            checked={isSelected}
+            onChange={onToggleSelect}
+            sx={{ p: 0.5, mt: -0.25, '&.Mui-checked': { color: '#1D4ED8' } }}
+          />
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: 800,
+                color: '#0F172A',
+                fontSize: '0.92rem',
+                textTransform: 'uppercase',
+                wordBreak: 'break-word'
+              }}
+            >
+              {slab.name}
+            </Typography>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75, mt: 0.5 }}>
+              <Chip
+                label={`${displayQty} Piece${displayQty !== 1 ? 's' : ''}`}
+                size="small"
+                sx={{
+                  bgcolor: '#EFF6FF',
+                  color: '#1D4ED8',
+                  fontWeight: 700,
+                  fontSize: '0.72rem',
+                  height: 22,
+                  borderRadius: 1.5,
+                  border: '1px solid #DBEAFE'
+                }}
+              />
+              <Chip
+                label={overallStatus}
+                size="small"
+                sx={{ fontWeight: 800, fontSize: '0.72rem', height: 22, ...overallStatusStyle }}
+              />
+            </Box>
+          </Box>
+          <IconButton
+            size="small"
+            onClick={handleOpenMenu}
+            aria-label="Quick Actions"
+            sx={{
+              color: '#334155',
+              width: 36,
+              height: 36,
+              border: '1px solid #E2E8F0',
+              bgcolor: '#F8FAFC',
+              flexShrink: 0
+            }}
+          >
+            <MoreVertIcon sx={{ fontSize: 18 }} />
+          </IconButton>
+        </Box>
+
+        {/* Spec & Unit */}
+        {dimensionStr ? (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 2, px: 1.25, py: 0.5, maxWidth: '100%' }}>
+              <StraightenRoundedIcon sx={{ fontSize: 15, color: '#64748B', flexShrink: 0 }} />
+              <Typography variant="body2" sx={{ color: '#334155', fontWeight: 600, fontSize: '0.8rem', wordBreak: 'break-word' }}>
+                {dimensionStr}
+              </Typography>
+            </Box>
+            <Chip
+              label={unitLabel}
+              size="small"
+              sx={{
+                bgcolor: '#FFFFFF',
+                color: '#475569',
+                fontWeight: 800,
+                fontSize: '0.72rem',
+                height: 22,
+                borderRadius: 1.5,
+                border: '1px solid #CBD5E1'
+              }}
+            />
+          </Box>
+        ) : (
+          <Typography variant="caption" sx={{ color: '#94A3B8' }}>Standard Spec</Typography>
+        )}
+
+        {/* Stage Pills / Toggles */}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+          {STAGE_COLUMNS.map(col => (
+            <React.Fragment key={col.key}>
+              {renderStageControl(col)}
+            </React.Fragment>
+          ))}
+        </Box>
+
+        {/* Footer Details CTA */}
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid #F1F5F9', gap: 1 }}>
+          <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
+            Done: {completedPiecesVal} / {displayQty} pcs
+          </Typography>
+          <Button
+            size="small"
+            variant="outlined"
+            endIcon={<OpenInNewRoundedIcon sx={{ fontSize: 14 }} />}
+            onClick={() => navigate(`/projects/${projectId}/slab/${slab.id}/stage/production`)}
+            sx={{
+              fontWeight: 700,
+              fontSize: '0.78rem',
+              textTransform: 'none',
+              color: '#0284C7',
+              borderColor: '#BAE6FD',
+              bgcolor: '#F0F9FF',
+              borderRadius: 2
+            }}
+          >
+            Open Details
+          </Button>
+        </Box>
+
+        {actionMenuElement}
+      </Card>
+    );
+  }
 
   return (
     <TableRow 
@@ -450,24 +751,20 @@ const SlabRow = ({
               {slab.name}
             </Typography>
             <Chip 
-              label={(() => {
-              const displayQty = (slab.pieces && slab.pieces.length > 0) ? slab.pieces.length : 1;
-              return `${displayQty} Piece${displayQty !== 1 ? 's' : ''}`;
-            })()} 
-            size="small" 
-            sx={{ 
-              mt: 0.5, 
-              bgcolor: '#EFF6FF', 
-              color: '#1D4ED8', 
-              fontWeight: 700, 
-              fontSize: '0.72rem', 
-              height: 22, 
-              borderRadius: 1.5, 
-              border: '1px solid #DBEAFE' 
-            }} 
-          />
+              label={`${displayQty} Piece${displayQty !== 1 ? 's' : ''}`} 
+              size="small" 
+              sx={{ 
+                mt: 0.5, 
+                bgcolor: '#EFF6FF', 
+                color: '#1D4ED8', 
+                fontWeight: 700, 
+                fontSize: '0.72rem', 
+                height: 22, 
+                borderRadius: 1.5, 
+                border: '1px solid #DBEAFE' 
+              }} 
+            />
           </Box>
-          
         </Box>
       </TableCell>
 
@@ -502,101 +799,11 @@ const SlabRow = ({
       </TableCell>
 
       {/* Stage Columns: Production, Polishing (Honed), Polishing (Mirror), Packing, Dispatch */}
-      {STAGE_COLUMNS.map(col => {
-        const isChecked = col.key.startsWith('Polishing')
-          ? requiredStages.some((s: string) => s.startsWith('Polishing'))
-          : requiredStages.includes(col.key);
-        
-        if (isPlanningMode) {
-          return (
-            <TableCell key={col.key} sx={{ verticalAlign: 'middle', py: 1.75, whiteSpace: 'nowrap' }}>
-              <Box
-                onClick={(e) => handleToggleStage(col.key, e)}
-                sx={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 0.75,
-                  px: 1.25,
-                  py: 0.5,
-                  borderRadius: 1.75,
-                  bgcolor: isChecked ? '#F0FDF4' : '#F8FAFC',
-                  border: '1px solid',
-                  borderColor: isChecked ? '#86EFAC' : '#E2E8F0',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  '&:hover': { borderColor: '#16A34A', bgcolor: '#DCFCE7' }
-                }}
-              >
-                <Checkbox 
-                  size="small" 
-                  checked={isChecked} 
-                  sx={{ p: 0, '&.Mui-checked': { color: '#16A34A' } }} 
-                />
-                <Typography variant="caption" sx={{ fontWeight: 700, color: isChecked ? '#166534' : '#64748B', fontSize: '0.76rem' }}>
-                  {col.label}
-                </Typography>
-              </Box>
-            </TableCell>
-          );
-        }
-
-        // Active production tracking mode
-        if (!isChecked) {
-          return (
-            <TableCell key={col.key} sx={{ py: 1.75, whiteSpace: 'nowrap' }}>
-              <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 600 }}>—</Typography>
-            </TableCell>
-          );
-        }
-
-        const status = getStageStatus(col.key);
-        let bgcolor = '#F8FAFC';
-        let borderColor = '#E2E8F0';
-        let color = '#64748B';
-        let icon = <CircleIcon sx={{ fontSize: 7, color: '#94A3B8' }} />;
-
-        if (status === 'Completed') {
-          bgcolor = '#ECFDF5';
-          borderColor = '#A7F3D0';
-          color = '#065F46';
-          icon = <CheckCircleRoundedIcon sx={{ fontSize: 14, color: '#059669' }} />;
-        } else if (status === 'In Progress') {
-          bgcolor = '#FFFBEB';
-          borderColor = '#FDE68A';
-          color = '#92400E';
-          icon = <CircleIcon sx={{ fontSize: 8, color: '#D97706' }} />;
-        }
-
-        return (
-          <TableCell key={col.key} sx={{ verticalAlign: 'middle', py: 1.75, whiteSpace: 'nowrap' }}>
-            <Tooltip title={`Open ${col.label} Workspace`}>
-              <Box
-                onClick={() => navigate(`/projects/${projectId}/slab/${slab.id}/stage/${col.route}`)}
-                sx={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 0.75,
-                  px: 1.25,
-                  py: 0.5,
-                  borderRadius: 1.75,
-                  bgcolor,
-                  border: '1px solid',
-                  borderColor,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  '&:hover': { borderColor: '#3B82F6', boxShadow: '0 2px 8px rgba(59, 130, 246, 0.15)', transform: 'translateY(-1px)' }
-                }}
-              >
-                {icon}
-                <Typography variant="caption" sx={{ fontWeight: 700, color, fontSize: '0.76rem' }}>
-                  {col.label}
-                </Typography>
-                <OpenInNewRoundedIcon sx={{ fontSize: 11, color: '#94A3B8', opacity: 0.7 }} />
-              </Box>
-            </Tooltip>
-          </TableCell>
-        );
-      })}
+      {STAGE_COLUMNS.map(col => (
+        <TableCell key={col.key} sx={{ verticalAlign: 'middle', py: 1.75, whiteSpace: 'nowrap' }}>
+          {renderStageControl(col)}
+        </TableCell>
+      ))}
 
       {/* Overall Status */}
       <TableCell sx={{ py: 1.75, whiteSpace: 'nowrap' }}>
@@ -607,10 +814,7 @@ const SlabRow = ({
             fontWeight: 800, 
             fontSize: '0.72rem', 
             height: 24, 
-            bgcolor: (overallStatus === 'Work in Progress' || overallStatus === 'In Production') ? '#ECFDF5' : (overallStatus === 'Completed' ? '#EFF6FF' : '#F1F5F9'), 
-            color: (overallStatus === 'Work in Progress' || overallStatus === 'In Production') ? '#059669' : (overallStatus === 'Completed' ? '#1D4ED8' : '#64748B'), 
-            border: '1px solid',
-            borderColor: (overallStatus === 'Work in Progress' || overallStatus === 'In Production') ? '#A7F3D0' : (overallStatus === 'Completed' ? '#DBEAFE' : '#E2E8F0')
+            ...overallStatusStyle
           }} 
         />
       </TableCell>
@@ -653,68 +857,7 @@ const SlabRow = ({
             </IconButton>
           </Tooltip>
 
-          <Menu
-            anchorEl={menuAnchor}
-            open={isMenuOpen}
-            onClose={handleCloseMenu}
-            slotProps={{
-              paper: {
-                sx: {
-                  borderRadius: 2.5,
-                  boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-                  minWidth: 195,
-                  p: 0.5
-                }
-              }
-            }}
-          >
-            <MenuItem
-              onClick={(e) => {
-                handleCloseMenu(e);
-                onOpenQuickAction(slab, 'add');
-              }}
-              sx={{ py: 1, gap: 1.5, color: '#059669' }}
-            >
-              <ListItemIcon sx={{ minWidth: 'auto', color: '#059669' }}>
-                <AddCircleOutlineRoundedIcon sx={{ fontSize: 19 }} />
-              </ListItemIcon>
-              <Typography sx={{ fontWeight: 700, fontSize: '0.84rem' }}>
-                + Quick Complete Piece
-              </Typography>
-            </MenuItem>
-
-            <Divider sx={{ my: 0.5 }} />
-
-            <MenuItem
-              onClick={(e) => {
-                handleCloseMenu(e);
-                onEdit(slab);
-              }}
-              sx={{ py: 1, gap: 1.5, color: '#475569' }}
-            >
-              <ListItemIcon sx={{ minWidth: 'auto', color: '#64748B' }}>
-                <EditIcon sx={{ fontSize: 17 }} />
-              </ListItemIcon>
-              <Typography sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
-                Edit Slab Spec
-              </Typography>
-            </MenuItem>
-
-            <MenuItem
-              onClick={(e) => {
-                handleCloseMenu(e);
-                onDelete(slab.id);
-              }}
-              sx={{ py: 1, gap: 1.5, color: '#DC2626' }}
-            >
-              <ListItemIcon sx={{ minWidth: 'auto', color: '#DC2626' }}>
-                <DeleteIcon sx={{ fontSize: 18 }} />
-              </ListItemIcon>
-              <Typography sx={{ fontWeight: 700, fontSize: '0.82rem' }}>
-                Delete Slab
-              </Typography>
-            </MenuItem>
-          </Menu>
+          {actionMenuElement}
         </Box>
       </TableCell>
     </TableRow>
@@ -765,9 +908,10 @@ const getSlabAllowedStages = (slab: any): string[] => {
 };
 
 const ProjectDetails: React.FC = () => {
-    const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const { isMobile, isCompact } = useResponsive();
 
   // Quick Action, Revert & Chat State
   const [quickActionSlab, setQuickActionSlab] = useState<any>(null);
@@ -2303,7 +2447,7 @@ const ProjectDetails: React.FC = () => {
       </Box>
 
       
-      <Box sx={{ display: 'flex', gap: 2, flexDirection: { xs: 'column', md: 'row' }, alignItems: 'flex-start', width: '100%' }}>
+      <Box sx={{ display: 'flex', gap: 2, flexDirection: { xs: 'column', lg: 'row' }, alignItems: 'flex-start', width: '100%' }}>
         {/* LEFT MAIN COLUMN */}
         <Box sx={{ flex: 1, width: '100%', minWidth: 0 }}>
           {/* CONTENT AREA */}
@@ -2358,18 +2502,18 @@ const ProjectDetails: React.FC = () => {
               <Paper
                 elevation={0}
                 sx={{
-                  p: { xs: 3, md: 4.5 },
+                  p: { xs: 2, sm: 3, md: 4.5 },
                   bgcolor: '#FFFFFF',
                   border: '1px solid #E2E8F0',
-                  borderRadius: 4,
+                  borderRadius: { xs: 3, sm: 4 },
                   boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.03)'
                 }}
               >
                 {/* Header Strip */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3.5, flexWrap: 'wrap', gap: 2 }}>
                   <Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                      <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
                         Enquiry & Client Intake
                       </Typography>
                       <Chip
@@ -2424,7 +2568,7 @@ const ProjectDetails: React.FC = () => {
                 {/* 4 Executive KPI Info Cards */}
                 <Grid container spacing={2.5} sx={{ mb: 3.5 }}>
                   {/* Card 1: Client Profile */}
-                  <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                  <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
                     <Card
                       elevation={0}
                       sx={{
@@ -2494,7 +2638,7 @@ const ProjectDetails: React.FC = () => {
                   </Grid>
 
                   {/* Card 2: Project Identification */}
-                  <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                  <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
                     <Card
                       elevation={0}
                       sx={{
@@ -2540,7 +2684,7 @@ const ProjectDetails: React.FC = () => {
                   </Grid>
 
                   {/* Card 3: Source & Timeline */}
-                  <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                  <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
                     <Card
                       elevation={0}
                       sx={{
@@ -2586,7 +2730,7 @@ const ProjectDetails: React.FC = () => {
                   </Grid>
 
                   {/* Card 4: Location & Handled By */}
-                  <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                  <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
                     <Card
                       elevation={0}
                       sx={{
@@ -2713,18 +2857,18 @@ const ProjectDetails: React.FC = () => {
               <Paper
                 elevation={0}
                 sx={{
-                  p: { xs: 3, md: 4.5 },
+                  p: { xs: 2, sm: 3, md: 4.5 },
                   bgcolor: '#FFFFFF',
                   border: '1px solid #E2E8F0',
-                  borderRadius: 4,
+                  borderRadius: { xs: 3, sm: 4 },
                   boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.03)'
                 }}
               >
                 {/* Header Strip */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3.5, flexWrap: 'wrap', gap: 2 }}>
                   <Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                      <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px', fontSize: { xs: '1.2rem', sm: '1.5rem' } }}>
                         Finalized Reference Designs & Material Images
                       </Typography>
                       <Chip
@@ -2945,7 +3089,7 @@ const ProjectDetails: React.FC = () => {
                               </Typography>
                             </Box>
 
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1, borderTop: '1px solid #E2E8F0' }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, pt: 1, borderTop: '1px solid #E2E8F0' }}>
                               <Button
                                 size="small"
                                 onClick={() => setPreviewFileUrl(drawing.fileUrl)}
@@ -2985,7 +3129,7 @@ const ProjectDetails: React.FC = () => {
                 )}
 
                 {/* Footer Navigation */}
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 2, borderTop: '1px solid #E2E8F0' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, pt: 2, borderTop: '1px solid #E2E8F0' }}>
                   <Button
                     variant="outlined"
                     size="large"
@@ -2994,6 +3138,7 @@ const ProjectDetails: React.FC = () => {
                       else handleNextStage('enquiry');
                     }}
                     sx={{
+                      width: { xs: '100%', sm: 'auto' },
                       px: 3.5,
                       py: 1.2,
                       borderRadius: 2.5,
@@ -3016,6 +3161,7 @@ const ProjectDetails: React.FC = () => {
                     }}
                     disabled={isUploading}
                     sx={{
+                      width: { xs: '100%', sm: 'auto' },
                       px: 4,
                       py: 1.2,
                       borderRadius: 2.5,
@@ -3038,18 +3184,18 @@ const ProjectDetails: React.FC = () => {
               <Paper
                 elevation={0}
                 sx={{
-                  p: { xs: 3, md: 4.5 },
+                  p: { xs: 2, sm: 3, md: 4.5 },
                   bgcolor: '#FFFFFF',
                   border: '1px solid #E2E8F0',
-                  borderRadius: 4,
+                  borderRadius: { xs: 3, sm: 4 },
                   boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.03)'
                 }}
               >
                 {/* Header Strip */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3.5, flexWrap: 'wrap', gap: 2 }}>
                   <Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                      <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px', fontSize: { xs: '1.2rem', sm: '1.5rem' } }}>
                         Quotation & Product Costing Builder
                       </Typography>
                       <Chip
@@ -3070,12 +3216,13 @@ const ProjectDetails: React.FC = () => {
                     </Typography>
                   </Box>
 
-                  <Box sx={{ display: 'flex', gap: 1.5 }}>
+                  <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
                     <Button
                       variant="contained"
                       startIcon={<PictureAsPdfRoundedIcon />}
                       onClick={() => generateQuotationPDF(project, products, quoteDetails, { packageCostEnabled, transportCostEnabled, packageCost, transportCost }, selectedTerms, gstPercent)}
                       sx={{
+                        flex: { xs: '1 1 auto', sm: 'none' },
                         bgcolor: '#DC2626',
                         color: '#FFFFFF',
                         fontWeight: 700,
@@ -3095,6 +3242,7 @@ const ProjectDetails: React.FC = () => {
                       startIcon={<AddIcon />}
                       onClick={handleAddProduct}
                       sx={{
+                        flex: { xs: '1 1 auto', sm: 'none' },
                         bgcolor: '#1E293B',
                         color: '#FFFFFF',
                         fontWeight: 700,
@@ -3141,6 +3289,85 @@ const ProjectDetails: React.FC = () => {
                     </Box>
                   </Box>
 
+                  {isCompact ? (
+                    <Stack spacing={1.5}>
+                      {products.map((p) => (
+                        <Card
+                          key={p.id}
+                          elevation={0}
+                          sx={{ p: 1.75, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF' }}
+                        >
+                          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                            {p.photo ? (
+                              <Avatar
+                                src={p.photo}
+                                variant="rounded"
+                                onClick={() => setPreviewFileUrl(p.photo!)}
+                                sx={{ width: 46, height: 46, border: '1.5px solid #E2E8F0', cursor: 'pointer', flexShrink: 0 }}
+                              />
+                            ) : (
+                              <Box
+                                sx={{
+                                  width: 46,
+                                  height: 46,
+                                  borderRadius: 2,
+                                  border: '1.5px dashed #CBD5E1',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  bgcolor: '#F8FAFC',
+                                  flexShrink: 0
+                                }}
+                              >
+                                <ImageIcon sx={{ fontSize: 18, color: '#94A3B8' }} />
+                              </Box>
+                            )}
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                              <Typography variant="body2" sx={{ fontWeight: 800, color: '#1E293B', wordBreak: 'break-word' }}>
+                                {p.category}
+                              </Typography>
+                              <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
+                                <Chip label={p.unit} size="small" sx={{ fontWeight: 700, fontSize: '0.72rem', height: 22, bgcolor: '#F1F5F9' }} />
+                                <Typography variant="caption" sx={{ fontWeight: 600, color: '#475569' }}>
+                                  {`${p.length || 0}L × ${p.width || 0}W${p.breadth ? ` | ${p.breadth}MM` : ''}`}
+                                </Typography>
+                              </Box>
+                            </Box>
+                            <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
+                              <IconButton size="small" onClick={() => handleEditProduct(p)} sx={{ width: 34, height: 34, color: '#0284C7', bgcolor: '#F0F9FF' }}>
+                                <EditIcon sx={{ fontSize: 16 }} />
+                              </IconButton>
+                              <IconButton size="small" onClick={() => handleRemoveProduct(p.id)} sx={{ width: 34, height: 34, color: '#DC2626', bgcolor: '#FEF2F2' }}>
+                                <DeleteIcon sx={{ fontSize: 16 }} />
+                              </IconButton>
+                            </Box>
+                          </Box>
+                          <Divider sx={{ my: 1.25 }} />
+                          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1 }}>
+                            <Box>
+                              <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>Qty</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 800, color: '#1E293B' }}>{p.qty}</Typography>
+                            </Box>
+                            <Box>
+                              <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>Rate</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155' }}>₹{p.rate.toLocaleString('en-IN')}</Typography>
+                            </Box>
+                            <Box sx={{ textAlign: 'right' }}>
+                              <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>Amount</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 800, color: '#B38B36' }}>₹{p.amount.toLocaleString('en-IN')}</Typography>
+                            </Box>
+                          </Box>
+                        </Card>
+                      ))}
+                      {products.length === 0 && (
+                        <Paper elevation={0} sx={{ p: 3, textAlign: 'center', bgcolor: '#FFFFFF', borderRadius: 3, border: '1px solid #E2E8F0' }}>
+                          <Typography variant="body2" sx={{ color: '#94A3B8', fontWeight: 600 }}>
+                            No products added to quotation yet. Tap "Add Product" to build quotation.
+                          </Typography>
+                        </Paper>
+                      )}
+                    </Stack>
+                  ) : (
                   <TableContainer
                     sx={{
                       bgcolor: '#FFFFFF',
@@ -3249,6 +3476,7 @@ const ProjectDetails: React.FC = () => {
                       </TableBody>
                     </Table>
                   </TableContainer>
+                  )}
 
                   {/* Two-Column Financial & Terms Summary */}
                   <Box sx={{ mt: 3, width: '100%' }}>
@@ -3281,7 +3509,7 @@ const ProjectDetails: React.FC = () => {
                             <Card
                               elevation={0}
                               sx={{
-                                p: 3,
+                                p: { xs: 1.75, sm: 3 },
                                 borderRadius: 3,
                                 bgcolor: '#FFFFFF',
                                 border: '1px solid #E2E8F0',
@@ -3292,7 +3520,7 @@ const ProjectDetails: React.FC = () => {
                               }}
                             >
                               <Box>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 2 }}>
                                   <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#1E293B' }}>
                                     Commercial Terms & Conditions
                                   </Typography>
@@ -3331,7 +3559,7 @@ const ProjectDetails: React.FC = () => {
                             <Card
                               elevation={0}
                               sx={{
-                                p: 3,
+                                p: { xs: 1.75, sm: 3 },
                                 borderRadius: 3,
                                 bgcolor: '#FFFFFF',
                                 border: '1.5px solid #E2E8F0',
@@ -3343,12 +3571,12 @@ const ProjectDetails: React.FC = () => {
                               </Typography>
 
                               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                                   <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600 }}>Total Products Base Amount</Typography>
                                   <Typography variant="body2" sx={{ fontWeight: 800, color: '#1E293B' }}>₹{totalProductsAmount.toLocaleString('en-IN')}</Typography>
                                 </Box>
 
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                     <Checkbox size="small" checked={packageCostEnabled} onChange={(e) => setPackageCostEnabled(e.target.checked)} sx={{ p: 0, color: '#B38B36', '&.Mui-checked': { color: '#B38B36' } }} />
                                     <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600 }}>Packaging / Crating Charges</Typography>
@@ -3359,7 +3587,7 @@ const ProjectDetails: React.FC = () => {
                                       type="number"
                                       value={packageCost === 0 ? '' : packageCost}
                                       onChange={(e) => setPackageCost(Number(e.target.value))}
-                                      sx={{ width: 110, '& .MuiInputBase-input': { textAlign: 'right', fontWeight: 700, py: 0.5 } }}
+                                      sx={{ width: { xs: '100%', sm: 110 }, '& .MuiInputBase-input': { textAlign: 'right', fontWeight: 700, py: 0.5 } }}
                                       placeholder="₹0"
                                       variant="outlined"
                                     />
@@ -3368,7 +3596,7 @@ const ProjectDetails: React.FC = () => {
                                   )}
                                 </Box>
 
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                     <Checkbox size="small" checked={transportCostEnabled} onChange={(e) => setTransportCostEnabled(e.target.checked)} sx={{ p: 0, color: '#B38B36', '&.Mui-checked': { color: '#B38B36' } }} />
                                     <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600 }}>Transport / Installation Cost</Typography>
@@ -3379,7 +3607,7 @@ const ProjectDetails: React.FC = () => {
                                       type="number"
                                       value={transportCost === 0 ? '' : transportCost}
                                       onChange={(e) => setTransportCost(Number(e.target.value))}
-                                      sx={{ width: 110, '& .MuiInputBase-input': { textAlign: 'right', fontWeight: 700, py: 0.5 } }}
+                                      sx={{ width: { xs: '100%', sm: 110 }, '& .MuiInputBase-input': { textAlign: 'right', fontWeight: 700, py: 0.5 } }}
                                       placeholder="₹0"
                                       variant="outlined"
                                     />
@@ -3388,7 +3616,7 @@ const ProjectDetails: React.FC = () => {
                                   )}
                                 </Box>
 
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                                   <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600 }}>GST Applicable</Typography>
                                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                                     <Select
@@ -3411,7 +3639,7 @@ const ProjectDetails: React.FC = () => {
 
                                 <Divider sx={{ my: 0.5 }} />
 
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: '#FFFDF5', p: 1.75, borderRadius: 2.5, border: '1px solid #FFE0B2' }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, bgcolor: '#FFFDF5', p: 1.75, borderRadius: 2.5, border: '1px solid #FFE0B2' }}>
                                   <Typography variant="h6" sx={{ fontWeight: 800, color: '#1E293B' }}>
                                     Grand Total
                                   </Typography>
@@ -3454,14 +3682,14 @@ const ProjectDetails: React.FC = () => {
                 {(() => {
                   const currentCostId = activeCostProductId || (products.length > 0 ? products[0].id : null);
                   return (
-                    <Box sx={{ mb: 4, p: 3, border: '1px solid #E2E8F0', borderRadius: 3.5, bgcolor: '#F8FAFC' }}>
-                      <Typography variant="h6" sx={{ fontWeight: 800, color: '#1E293B', mb: 2.5 }}>
+                    <Box sx={{ mb: 4, p: { xs: 1.75, sm: 3 }, border: '1px solid #E2E8F0', borderRadius: 3.5, bgcolor: '#F8FAFC' }}>
+                      <Typography variant="h6" sx={{ fontWeight: 800, color: '#1E293B', mb: 2.5, fontSize: { xs: '1.05rem', sm: '1.25rem' } }}>
                         Additional Processing Costs {currentCostId ? `(${products.find(p => p.id === currentCostId)?.category || 'Selected Product'})` : ''}
                       </Typography>
 
                       {currentCostId ? (
                         <Box>
-                          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' }, gap: 2.5, p: 3, bgcolor: '#FFFFFF', borderRadius: 3, border: '1px solid #E2E8F0', mb: 2 }}>
+                          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: '1fr 1fr 1fr' }, gap: 2, p: { xs: 1.75, sm: 3 }, bgcolor: '#FFFFFF', borderRadius: 3, border: '1px solid #E2E8F0', mb: 2 }}>
                             {(quoteDetails[currentCostId] || getDefaultCosts()).map((item: any) => (
                               <Box key={item.id}>
                                 <TextField
@@ -3497,7 +3725,7 @@ const ProjectDetails: React.FC = () => {
                             </Button>
                             <Chip
                               label={`Total Additional Cost: ₹${((quoteDetails[currentCostId] || []).reduce((acc: number, item: any) => acc + Number(item.amount || 0), 0)).toLocaleString('en-IN')}`}
-                              sx={{ bgcolor: '#FFF4E5', color: '#B38B36', fontWeight: 800, fontSize: '0.85rem', height: 32, border: '1px solid #FFE0B2' }}
+                              sx={{ bgcolor: '#FFF4E5', color: '#B38B36', fontWeight: 800, fontSize: '0.85rem', minHeight: 32, height: 'auto', maxWidth: '100%', border: '1px solid #FFE0B2', '& .MuiChip-label': { whiteSpace: 'normal', py: 0.5 } }}
                             />
                           </Box>
                         </Box>
@@ -3511,7 +3739,7 @@ const ProjectDetails: React.FC = () => {
                 })()}
 
                 {/* Footer Actions */}
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 2, borderTop: '1px solid #E2E8F0' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, pt: 2, borderTop: '1px solid #E2E8F0' }}>
                   <Button
                     variant="outlined"
                     size="large"
@@ -3520,6 +3748,7 @@ const ProjectDetails: React.FC = () => {
                       else handleNextStage('design_sharing');
                     }}
                     sx={{
+                      width: { xs: '100%', sm: 'auto' },
                       px: 3.5,
                       py: 1.2,
                       borderRadius: 2.5,
@@ -3532,13 +3761,14 @@ const ProjectDetails: React.FC = () => {
                     {viewingStepOverride !== null || isProjectActive ? 'Back to Active Work Order' : 'Back'}
                   </Button>
 
-                  <Box sx={{ display: 'flex', gap: 2 }}>
+                  <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
                     {(viewingStepOverride !== null || isProjectActive) && (
                       <Button
                         variant="contained"
                         size="large"
                         onClick={handleSaveWholeQuotation}
                         sx={{
+                          flex: { xs: '1 1 auto', sm: 'none' },
                           px: 3.5,
                           py: 1.2,
                           borderRadius: 2.5,
@@ -3566,6 +3796,7 @@ const ProjectDetails: React.FC = () => {
                         }
                       }}
                       sx={{
+                        flex: { xs: '1 1 auto', sm: 'none' },
                         px: 4,
                         py: 1.2,
                         borderRadius: 2.5,
@@ -3589,17 +3820,17 @@ const ProjectDetails: React.FC = () => {
               <Paper
                 elevation={0}
                 sx={{
-                  p: { xs: 3, md: 4.5 },
+                  p: { xs: 2, sm: 3, md: 4.5 },
                   bgcolor: '#FFFFFF',
                   border: '1px solid #E2E8F0',
-                  borderRadius: 4,
+                  borderRadius: { xs: 3, sm: 4 },
                   boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.03)'
                 }}
               >
                 {/* Header Strip */}
                 <Box sx={{ mb: 3.5 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                    <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
                       Advance Payment & Work Order Freeze
                     </Typography>
                     <Chip
@@ -3665,7 +3896,7 @@ const ProjectDetails: React.FC = () => {
                 })()}
 
                 {/* Payment Intake Form Card */}
-                <Box sx={{ mb: 4, p: 3.5, bgcolor: '#F8FAFC', borderRadius: 3.5, border: '1px solid #E2E8F0' }}>
+                <Box sx={{ mb: 4, p: { xs: 2, sm: 3.5 }, bgcolor: '#F8FAFC', borderRadius: 3.5, border: '1px solid #E2E8F0' }}>
                   {/* Quick Preset Buttons */}
                   {project.quotations?.[0]?.finalAmount > 0 && (
                     <Box sx={{ mb: 3 }}>
@@ -3781,7 +4012,7 @@ const ProjectDetails: React.FC = () => {
                 </Box>
 
                 {/* Footer Navigation */}
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 2, borderTop: '1px solid #E2E8F0' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, pt: 2, borderTop: '1px solid #E2E8F0' }}>
                   <Button
                     variant="outlined"
                     size="large"
@@ -3790,6 +4021,7 @@ const ProjectDetails: React.FC = () => {
                       else handleNextStage('quotation');
                     }}
                     sx={{
+                      width: { xs: '100%', sm: 'auto' },
                       px: 3.5,
                       py: 1.2,
                       borderRadius: 2.5,
@@ -3812,6 +4044,7 @@ const ProjectDetails: React.FC = () => {
                     }}
                     disabled={isCreatingInvoice}
                     sx={{
+                      width: { xs: '100%', sm: 'auto' },
                       px: 4,
                       py: 1.3,
                       borderRadius: 2.5,
@@ -3834,18 +4067,18 @@ const ProjectDetails: React.FC = () => {
               <Paper 
                 elevation={0} 
                 sx={{ 
-                  p: { xs: 3, md: 4.5 }, 
+                  p: { xs: 2, sm: 3, md: 4.5 }, 
                   bgcolor: '#FFFFFF', 
                   border: '1px solid #E2E8F0', 
-                  borderRadius: 4, 
+                  borderRadius: { xs: 3, sm: 4 }, 
                   boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.03)' 
                 }}
               >
                 {/* Header Strip */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3.5, flexWrap: 'wrap', gap: 2 }}>
                   <Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                      <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
                         Shop Drawing & Design Approval
                       </Typography>
                       <Chip
@@ -3997,7 +4230,7 @@ const ProjectDetails: React.FC = () => {
 
                     <Grid container spacing={2}>
                       {drawings.filter((d: any) => d.type === 'Shop Drawing').map((drawing: any) => (
-                        <Grid size={{ xs: 12, sm: 6, md: 4 }} key={drawing.id}>
+                        <Grid size={{ xs: 12, sm: 6, lg: 4 }} key={drawing.id}>
                           <Paper
                             elevation={0}
                             sx={{
@@ -4055,7 +4288,7 @@ const ProjectDetails: React.FC = () => {
                               </Typography>
                             </Box>
 
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1, borderTop: '1px solid #E2E8F0' }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, pt: 1, borderTop: '1px solid #E2E8F0' }}>
                               <Button
                                 size="small"
                                 onClick={() => setPreviewFileUrl(drawing.fileUrl)}
@@ -4095,7 +4328,7 @@ const ProjectDetails: React.FC = () => {
                 )}
 
                 {/* Footer Navigation */}
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 2, borderTop: '1px solid #E2E8F0' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, pt: 2, borderTop: '1px solid #E2E8F0' }}>
                   <Button 
                     variant="outlined" 
                     size="large" 
@@ -4104,6 +4337,7 @@ const ProjectDetails: React.FC = () => {
                       else handleNextStage('advance_payment');
                     }} 
                     sx={{ 
+                      width: { xs: '100%', sm: 'auto' },
                       px: 3.5, 
                       py: 1.2, 
                       borderRadius: 2.5,
@@ -4115,7 +4349,7 @@ const ProjectDetails: React.FC = () => {
                   >
                     {viewingStepOverride !== null || isProjectActive ? 'Back to Active Work Order' : 'Back'}
                   </Button>
-                  <Box sx={{ display: 'flex', gap: 2 }}>
+                  <Box sx={{ display: 'flex', gap: 2, width: { xs: '100%', sm: 'auto' } }}>
                     <Button 
                       variant="contained" 
                       size="large" 
@@ -4131,6 +4365,7 @@ const ProjectDetails: React.FC = () => {
                         }
                       }} 
                       sx={{ 
+                        width: { xs: '100%', sm: 'auto' },
                         px: 4, 
                         py: 1.3, 
                         borderRadius: 2.5, 
@@ -4183,10 +4418,10 @@ const ProjectDetails: React.FC = () => {
                 <Paper
                   elevation={0}
                   sx={{
-                    p: { xs: 2, sm: 2.5, md: 3 },
+                    p: { xs: 1.75, sm: 2.5, md: 3 },
                     bgcolor: '#FFFFFF',
                     border: '1px solid #E2E8F0',
-                    borderRadius: 4,
+                    borderRadius: { xs: 3, sm: 4 },
                     boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.03)',
                     width: '100%'
                   }}
@@ -4252,8 +4487,8 @@ const ProjectDetails: React.FC = () => {
                   <Paper elevation={0} sx={{ p: { xs: 2, sm: 3 }, mb: 3, borderRadius: 4, bgcolor: '#FFFFFF', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: 2.5, boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
                         <Box>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
-                            <Typography variant="h5" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.3px' }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 1 }}>
+                            <Typography variant="h5" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.3px', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
                               Slabs & Production Planning
                             </Typography>
                             <Chip
@@ -4382,7 +4617,7 @@ const ProjectDetails: React.FC = () => {
 
                       <Divider sx={{ borderColor: '#F1F5F9' }} />
 
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 3 }, flexWrap: 'wrap' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                           <Avatar sx={{ bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', color: '#B38B36', width: 40, height: 40, borderRadius: 2 }}>
                             <LayersRoundedIcon sx={{ fontSize: 20 }} />
@@ -4469,6 +4704,7 @@ const ProjectDetails: React.FC = () => {
                                 <Box
                                   onClick={() => navigate(`/projects/${id}/slab/${projectSlabs?.[0]?.id || 'all'}/stage/packing`)}
                                   sx={{
+                                    width: { xs: '100%', sm: 'auto' },
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 1.5,
@@ -4513,6 +4749,7 @@ const ProjectDetails: React.FC = () => {
                                 <Box
                                   onClick={() => navigate(`/projects/${id}/slab/${projectSlabs?.[0]?.id || 'all'}/stage/dispatch`)}
                                   sx={{
+                                    width: { xs: '100%', sm: 'auto' },
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 1.5,
@@ -4790,6 +5027,72 @@ const ProjectDetails: React.FC = () => {
 
                     return (
                       <>
+                      {isCompact ? (
+                        <Box sx={{ mb: 3 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 1.5, py: 1, mb: 1.5, bgcolor: '#F8FAFC', borderRadius: 2.5, border: '1px solid #E2E8F0' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Checkbox
+                                checked={isAllFilteredSelected}
+                                indeterminate={isSomeFilteredSelected}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedSlabIds(Array.from(new Set([...selectedSlabIds, ...filteredSlabs.map(s => s.id)])));
+                                  } else {
+                                    const filteredIds = new Set(filteredSlabs.map(s => s.id));
+                                    setSelectedSlabIds(selectedSlabIds.filter(sid => !filteredIds.has(sid)));
+                                  }
+                                }}
+                                sx={{ p: 0.5, '&.Mui-checked': { color: '#1D4ED8' } }}
+                              />
+                              <Typography variant="caption" sx={{ fontWeight: 800, color: '#334155', textTransform: 'uppercase' }}>
+                                Select All ({filteredSlabs.length})
+                              </Typography>
+                            </Box>
+                            <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700 }}>
+                              {displayedSlabs.length} shown
+                            </Typography>
+                          </Box>
+
+                          <Stack spacing={1.5}>
+                            {displayedSlabs.map((slab: any, idx: number) => (
+                              <SlabRow
+                                key={slab.id}
+                                variant="card"
+                                slab={slab}
+                                index={idx}
+                                isSelected={selectedSlabIds.includes(slab.id)}
+                                onToggleSelect={() => {
+                                  if (selectedSlabIds.includes(slab.id)) {
+                                    setSelectedSlabIds(selectedSlabIds.filter(sid => sid !== slab.id));
+                                  } else {
+                                    setSelectedSlabIds([...selectedSlabIds, slab.id]);
+                                  }
+                                }}
+                                onEdit={handleEditSlabClick}
+                                onDelete={handleDeleteSlab}
+                                products={products}
+                                productionLogs={productionLogs || []}
+                                isPlanningMode={isPlanningMode}
+                                activeStageColumns={columnsToRender}
+                                onOpenQuickAction={handleOpenQuickAction}
+                                onOpenChat={handleOpenChat}
+                                onQuickRevert={handleOpenRevert}
+                              />
+                            ))}
+                            {filteredSlabs.length === 0 && (
+                              <Paper elevation={0} sx={{ py: 5, px: 2, textAlign: 'center', borderRadius: 3, border: '1px solid #E2E8F0', color: '#94A3B8' }}>
+                                <LayersRoundedIcon sx={{ fontSize: 40, color: '#CBD5E1', mb: 1, display: 'block', mx: 'auto' }} />
+                                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#64748B' }}>
+                                  No slabs matching filter
+                                </Typography>
+                                <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                                  Tap "Master Maker" or adjust your filters to add/find slabs.
+                                </Typography>
+                              </Paper>
+                            )}
+                          </Stack>
+                        </Box>
+                      ) : (
                       <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 3, mb: 3.5, overflowX: 'auto' }}>
                         <Table sx={{ minWidth: 1000 + columnsToRender.length * 80 }}>
                           <TableHead sx={{ bgcolor: '#F8FAFC' }}>
@@ -4872,6 +5175,7 @@ const ProjectDetails: React.FC = () => {
                       </TableBody>
                     </Table>
                   </TableContainer>
+                      )}
 
                   {filteredSlabs.length > displayedSlabs.length && (
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 3, px: 1 }}>
@@ -5055,13 +5359,14 @@ const ProjectDetails: React.FC = () => {
                   })()}
 
                   {/* Footer Navigation */}
-                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1.5 }}>
                     {viewingStepOverride !== null ? (
                       <Button 
                         variant="contained" 
                         size="large" 
                         onClick={handleReturnToActive} 
                         sx={{ 
+                          width: { xs: '100%', sm: 'auto' },
                           px: 4, 
                           py: 1.3, 
                           borderRadius: 2.5, 
@@ -5086,7 +5391,8 @@ const ProjectDetails: React.FC = () => {
                           refetch();
                         }} 
                         sx={{ 
-                          px: 5, 
+                          width: { xs: '100%', sm: 'auto' },
+                          px: { xs: 3, sm: 5 }, 
                           py: 1.3, 
                           borderRadius: 2.5, 
                           bgcolor: '#059669', 
@@ -5111,9 +5417,9 @@ const ProjectDetails: React.FC = () => {
 
         {/* RIGHT SIDEBAR (Costs Category for Step 2) */}
         {stepToRender === 2 && (
-          <Box sx={{ width: { xs: '100%', md: 350 }, flexShrink: 0, position: 'sticky', top: 24 }}>
+          <Box sx={{ width: { xs: '100%', lg: 320, xl: 350 }, flexShrink: 0, position: { xs: 'static', lg: 'sticky' }, top: { lg: 24 } }}>
 
-            <Paper elevation={0} sx={{ p: 4, mt: 10, border: '1px solid', borderColor: '#E8E1D5', borderRadius: 4, boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.02)' }}>
+            <Paper elevation={0} sx={{ p: { xs: 2, sm: 3, lg: 4 }, mt: { xs: 1, lg: 10 }, border: '1px solid', borderColor: '#E8E1D5', borderRadius: { xs: 3, sm: 4 }, boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.02)' }}>
               <Typography variant="h6" fontWeight="bold" color="text.primary" mb={1}>Costs Category</Typography>
               <Typography variant="body2" color="text.secondary" mb={3}>Select a category to view and edit its cost estimation.</Typography>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -5179,18 +5485,19 @@ const ProjectDetails: React.FC = () => {
         onClose={stopCamera} 
         maxWidth="md" 
         fullWidth
-        slotProps={{ paper: { sx: { bgcolor: '#1A1C29', color: '#FFF', borderRadius: 4, border: '1px solid #333' } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { bgcolor: '#1A1C29', color: '#FFF', borderRadius: { xs: 0, sm: 4 }, border: { xs: 'none', sm: '1px solid #333' } } } }}
       >
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 'bold' }}>
           Take Photo
-          <IconButton onClick={stopCamera} sx={{ color: '#FFF' }}><CloseIcon /></IconButton>
+          <IconButton onClick={stopCamera} sx={{ color: '#FFF', width: 40, height: 40 }}><CloseIcon /></IconButton>
         </DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', p: 3 }}>
+        <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: { xs: 2, sm: 3 } }}>
           <Box sx={{ 
             width: '100%', 
             maxWidth: 600, 
             bgcolor: '#000', 
-            borderRadius: 4, 
+            borderRadius: { xs: 2.5, sm: 4 }, 
             overflow: 'hidden',
             display: 'flex', justifyContent: 'center', alignItems: 'center',
             mb: 3, position: 'relative'
@@ -5199,7 +5506,7 @@ const ProjectDetails: React.FC = () => {
               ref={videoRef} 
               autoPlay 
               playsInline 
-              style={{ width: '100%', height: 'auto', maxHeight: 400, objectFit: 'cover' }} 
+              style={{ width: '100%', height: 'auto', maxHeight: '60dvh', objectFit: 'cover' }} 
             />
             <canvas ref={canvasRef} style={{ display: 'none' }} />
           </Box>
@@ -5209,6 +5516,7 @@ const ProjectDetails: React.FC = () => {
             startIcon={<CameraAltIcon />} 
             onClick={capturePhoto}
             sx={{ 
+              width: { xs: '100%', sm: 'auto' },
               bgcolor: '#10B981', color: '#FFF', 
               fontWeight: 'bold', px: 6, py: 1.5, borderRadius: 2,
               '&:hover': { bgcolor: '#059669' }
@@ -5219,8 +5527,11 @@ const ProjectDetails: React.FC = () => {
         </DialogContent>
       </Dialog>
       {/* EDIT DETAILS DIALOG */}
-      <Dialog open={isEditDialogOpen} onClose={() => setIsEditDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 'bold' }}>Edit Enquiry Details</DialogTitle>
+      <Dialog open={isEditDialogOpen} onClose={() => setIsEditDialogOpen(false)} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 } } } }}>
+        <DialogTitle sx={{ fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>Edit Enquiry Details</span>
+          {isMobile && <IconButton size="small" onClick={() => setIsEditDialogOpen(false)}><CloseIcon /></IconButton>}
+        </DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 3 }}>
           <TextField 
             label="Date" 
@@ -5292,14 +5603,15 @@ const ProjectDetails: React.FC = () => {
             </Box>
 
             {/* Upload & Take Photo buttons */}
-            <Box sx={{ display: 'flex', gap: 2 }}>
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
               <Button
                 variant="outlined"
                 component="label"
                 disabled={isUploading}
                 sx={{ 
+                  flex: { xs: '1 1 130px', sm: 'none' },
                   height: 100, 
-                  width: 130, 
+                  width: { xs: 'auto', sm: 130 }, 
                   border: '1.5px dashed #B38B36', 
                   bgcolor: '#FFFDF5', 
                   borderRadius: 3, 
@@ -5363,8 +5675,9 @@ const ProjectDetails: React.FC = () => {
                 disabled={isUploading}
                 onClick={() => startCamera('clientPhoto')}
                 sx={{ 
+                  flex: { xs: '1 1 130px', sm: 'none' },
                   height: 100, 
-                  width: 130, 
+                  width: { xs: 'auto', sm: 130 }, 
                   border: '1.5px dashed #B38B36', 
                   bgcolor: '#FFFDF5', 
                   borderRadius: 3, 
@@ -5393,8 +5706,8 @@ const ProjectDetails: React.FC = () => {
             </Box>
           </Box>
         </DialogContent>
-        <Box sx={{ p: 2, display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
-          <Button onClick={() => setIsEditDialogOpen(false)} color="inherit">Cancel</Button>
+        <DialogActions sx={{ p: 2, gap: 1.5, flexWrap: 'wrap' }}>
+          <Button onClick={() => setIsEditDialogOpen(false)} color="inherit" sx={{ width: { xs: '100%', sm: 'auto' } }}>Cancel</Button>
           <Button variant="contained" color="primary" onClick={async () => {
             try {
               const dataToUpdate = {
@@ -5407,13 +5720,13 @@ const ProjectDetails: React.FC = () => {
             } catch (err) {
               console.error(err);
             }
-          }}>Save Changes</Button>
-        </Box>
+          }} sx={{ width: { xs: '100%', sm: 'auto' } }}>Save Changes</Button>
+        </DialogActions>
       </Dialog>
 
       {/* FILE PREVIEW DIALOG */}
-      <Dialog open={!!previewFileUrl} onClose={() => setPreviewFileUrl(null)} maxWidth="lg" fullWidth>
-        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 'bold' }}>
+      <Dialog open={!!previewFileUrl} onClose={() => setPreviewFileUrl(null)} maxWidth="lg" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 } } } }}>
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, fontWeight: 'bold' }}>
           <span>File Preview</span>
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
             {previewFileUrl && (
@@ -5427,10 +5740,10 @@ const ProjectDetails: React.FC = () => {
                 Download
               </Button>
             )}
-            <IconButton onClick={() => setPreviewFileUrl(null)}><CloseIcon /></IconButton>
+            <IconButton onClick={() => setPreviewFileUrl(null)} sx={{ width: 40, height: 40 }}><CloseIcon /></IconButton>
           </Box>
         </DialogTitle>
-        <DialogContent dividers sx={{ height: '80vh', p: 0, bgcolor: '#F5F5F5', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+        <DialogContent dividers sx={{ height: { xs: 'calc(100dvh - 68px)', sm: '80vh' }, p: 0, bgcolor: '#F5F5F5', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           {previewFileUrl && (
             previewFileUrl.toLowerCase().endsWith('.pdf') ? (
               <iframe src={previewFileUrl} title="File Preview" width="100%" height="100%" style={{ border: 'none' }} />
@@ -5441,13 +5754,14 @@ const ProjectDetails: React.FC = () => {
         </DialogContent>
       </Dialog>
       {/* PRODUCT DIALOG */}
-      <Dialog open={isProductDialogOpen} onClose={() => setIsProductDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 'bold' }}>
-          {editingProducts.length === 1 && products.some(p => p.id === editingProducts[0].id) ? 'Edit Product' : 'Add Products'}
+      <Dialog open={isProductDialogOpen} onClose={() => setIsProductDialogOpen(false)} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 } } } }}>
+        <DialogTitle sx={{ fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{editingProducts.length === 1 && products.some(p => p.id === editingProducts[0].id) ? 'Edit Product' : 'Add Products'}</span>
+          {isMobile && <IconButton size="small" onClick={() => setIsProductDialogOpen(false)}><CloseIcon /></IconButton>}
         </DialogTitle>
-        <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 4, pt: 3, pb: 4 }}>
+        <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2.5, sm: 4 }, pt: { xs: 2, sm: 3 }, pb: { xs: 3, sm: 4 }, px: { xs: 2, sm: 3 } }}>
           {editingProducts.map((ep, index) => (
-            <Box key={ep.id} sx={{ p: 3, border: '1px solid #EEEEEE', borderRadius: 2, bgcolor: '#FAFAFA', position: 'relative' }}>
+            <Box key={ep.id} sx={{ p: { xs: 2, sm: 3 }, border: '1px solid #EEEEEE', borderRadius: 2.5, bgcolor: '#FAFAFA', position: 'relative' }}>
               {editingProducts.length > 1 && (
                 <IconButton 
                   size="small" 
@@ -5458,7 +5772,7 @@ const ProjectDetails: React.FC = () => {
                   <CloseIcon fontSize="small" />
                 </IconButton>
               )}
-              <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2, mb: 3 }}>
                 <FormControl fullWidth size="small">
                   <Autocomplete
                     freeSolo
@@ -5607,7 +5921,7 @@ const ProjectDetails: React.FC = () => {
               {/* Product Design Photo Upload/Camera section */}
               <Box sx={{ mb: 3 }}>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontWeight: 'bold' }}>Product Design Photo</Typography>
-                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+                <Box sx={{ display: 'flex', gap: 2, alignItems: { xs: 'stretch', sm: 'center' }, flexWrap: 'wrap' }}>
                   {ep.photo && ep.photo.split(',').filter(Boolean).length > 0 ? (
                     <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                       {ep.photo.split(',').filter(Boolean).map((photoUrl, photoIdx) => (
@@ -5620,7 +5934,7 @@ const ProjectDetails: React.FC = () => {
                               const updated = photos.filter((_, i) => i !== photoIdx).join(',');
                               handleUpdateEditingProduct(index, 'photo', updated);
                             }}
-                            sx={{ position: 'absolute', top: 2, right: 2, bgcolor: 'rgba(255, 255, 255, 0.7)', '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.9)' } }}
+                            sx={{ position: 'absolute', top: 2, right: 2, width: 28, height: 28, bgcolor: 'rgba(255, 255, 255, 0.85)', '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.95)' } }}
                           >
                             <CloseIcon fontSize="small" sx={{ color: 'error.main' }} />
                           </IconButton>
@@ -5628,14 +5942,15 @@ const ProjectDetails: React.FC = () => {
                       ))}
                     </Box>
                   ) : null}
-                  <Box sx={{ display: 'flex', gap: 2 }}>
+                  <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
                       <Button
                         variant="outlined"
                         component="label"
                         disabled={isUploading}
                         sx={{ 
+                          flex: { xs: '1 1 120px', sm: 'none' },
                           height: 80, 
-                          width: 120, 
+                          width: { xs: 'auto', sm: 120 }, 
                           border: '1.5px dashed #B38B36', 
                           bgcolor: '#FFFDF5', 
                           borderRadius: 3, 
@@ -5701,8 +6016,9 @@ const ProjectDetails: React.FC = () => {
                           startCamera('productPhoto');
                         }}
                         sx={{ 
+                          flex: { xs: '1 1 120px', sm: 'none' },
                           height: 80, 
-                          width: 120, 
+                          width: { xs: 'auto', sm: 120 }, 
                           border: '1.5px dashed #B38B36', 
                           bgcolor: '#FFFDF5', 
                           borderRadius: 3, 
@@ -5733,7 +6049,7 @@ const ProjectDetails: React.FC = () => {
                       const u = (ep.unit || '').toLowerCase().trim();
                       if (u === 'pieces' || u === 'piece' || u === 'pcs') {
                         return (
-                          <Box sx={{ width: 150, ml: 'auto' }}>
+                          <Box sx={{ width: { xs: '100%', sm: 150 }, ml: { xs: 0, sm: 'auto' } }}>
                             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Dimension In</Typography>
                             <Select 
                               size="small" 
@@ -5753,22 +6069,22 @@ const ProjectDetails: React.FC = () => {
                   </Box>
                 </Box>
 
-              <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
-                <Box sx={{ flex: 1 }}>
+              <Grid container spacing={2} sx={{ mb: 3 }}>
+                <Grid size={{ xs: 4 }}>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Length (L)</Typography>
                   <TextField size="small" type="number" value={ep.length === 0 ? '' : ep.length} onChange={e => handleUpdateEditingProduct(index, 'length', Number(e.target.value))} fullWidth />
-                </Box>
-                <Box sx={{ flex: 1 }}>
+                </Grid>
+                <Grid size={{ xs: 4 }}>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Width (W)</Typography>
                   <TextField size="small" type="number" value={ep.width === 0 ? '' : ep.width} onChange={e => handleUpdateEditingProduct(index, 'width', Number(e.target.value))} fullWidth />
-                </Box>
-                <Box sx={{ flex: 1 }}>
+                </Grid>
+                <Grid size={{ xs: 4 }}>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>MM</Typography>
                   <TextField size="small" type="number" value={ep.breadth === 0 ? '' : ep.breadth} onChange={e => handleUpdateEditingProduct(index, 'breadth', Number(e.target.value))} fullWidth />
-                </Box>
-              </Box>
+                </Grid>
+              </Grid>
 
-              <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2, mb: 3 }}>
                 <TextField 
                   size="small" type="number" 
                   label={(() => {
@@ -5840,27 +6156,30 @@ const ProjectDetails: React.FC = () => {
             + Add Another Item
           </Button>
 
-          <Box sx={{ p: 2, mt: 1, bgcolor: '#FFFDF5', border: '1px solid #E8E1D5', borderRadius: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Box sx={{ p: 2, mt: 1, bgcolor: '#FFFDF5', border: '1px solid #E8E1D5', borderRadius: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
             <Typography variant="h6" color="text.secondary">Grand Total</Typography>
-            <Typography variant="h4" color="#B38B36" sx={{ fontWeight: 'bold' }}>
+            <Typography variant="h4" color="#B38B36" sx={{ fontWeight: 'bold', fontSize: { xs: '1.5rem', sm: '2.125rem' } }}>
               ₹{editingProducts.reduce((sum, p) => sum + p.amount, 0).toLocaleString('en-IN')}
             </Typography>
           </Box>
         </DialogContent>
-        <Box sx={{ p: 2, display: 'flex', justifyContent: 'flex-end', gap: 2, bgcolor: '#FAFAFA' }}>
-          <Button onClick={() => setIsProductDialogOpen(false)} color="inherit">Cancel</Button>
-          <Button variant="contained" onClick={handleSaveProducts} sx={{ px: 4 }}>Save Products</Button>
-        </Box>
+        <DialogActions sx={{ p: 2, gap: 1.5, bgcolor: '#FAFAFA', flexWrap: 'wrap' }}>
+          <Button onClick={() => setIsProductDialogOpen(false)} color="inherit" sx={{ width: { xs: '100%', sm: 'auto' } }}>Cancel</Button>
+          <Button variant="contained" onClick={handleSaveProducts} sx={{ px: 4, width: { xs: '100%', sm: 'auto' } }}>Save Products</Button>
+        </DialogActions>
       </Dialog>
 
 
 
       {/* ADD/EDIT ADDITIONAL COST DIALOG */}
-      <Dialog open={isCostDialogOpen} onClose={() => setIsCostDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 'bold' }}>Manage Cost Items</DialogTitle>
+      <Dialog open={isCostDialogOpen} onClose={() => setIsCostDialogOpen(false)} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 } } } }}>
+        <DialogTitle sx={{ fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>Manage Cost Items</span>
+          {isMobile && <IconButton size="small" onClick={() => setIsCostDialogOpen(false)}><CloseIcon /></IconButton>}
+        </DialogTitle>
         <DialogContent dividers sx={{ pt: 2, pb: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
           
-          <Box sx={{ display: 'flex', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
              <TextField 
                 label="New Cost Item Name (e.g. Custom Polish)" 
                 fullWidth 
@@ -5930,9 +6249,13 @@ const ProjectDetails: React.FC = () => {
         onClose={() => setSlabDialogOpen(false)} 
         maxWidth="sm" 
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3.5, p: 1 } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 }, p: { xs: 0, sm: 1 } } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, color: '#1E293B', fontSize: '1.25rem' }}>Add New Slab Specification</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800, color: '#1E293B', fontSize: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>Add New Slab Specification</span>
+          {isMobile && <IconButton size="small" onClick={() => setSlabDialogOpen(false)}><CloseIcon /></IconButton>}
+        </DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, pt: 2.5 }}>
           <FormControl fullWidth>
             <InputLabel>Link Raw Material (Optional)</InputLabel>
@@ -6001,9 +6324,13 @@ const ProjectDetails: React.FC = () => {
         onClose={() => setEditSlabDialogOpen(false)} 
         maxWidth="sm" 
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3.5, p: 1 } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 }, p: { xs: 0, sm: 1 } } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, color: '#1E293B', fontSize: '1.25rem' }}>Edit Slab Specification</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800, color: '#1E293B', fontSize: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>Edit Slab Specification</span>
+          {isMobile && <IconButton size="small" onClick={() => setEditSlabDialogOpen(false)}><CloseIcon /></IconButton>}
+        </DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 2.5 }}>
           <Autocomplete
             freeSolo
@@ -6262,7 +6589,8 @@ const ProjectDetails: React.FC = () => {
         onClose={() => setReserveDialogOpen(false)} 
         maxWidth="xs" 
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3.5, p: 1 } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 }, p: { xs: 0, sm: 1 } } } }}
       >
         <DialogTitle sx={{ fontWeight: 800, color: '#1E293B' }}>Reserve Raw Material</DialogTitle>
         <DialogContent dividers sx={{ pt: 2.5 }}>
@@ -6333,7 +6661,8 @@ const ProjectDetails: React.FC = () => {
         onClose={() => !isUploading && setIsEditDrawingOpen(false)} 
         maxWidth="sm" 
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3.5, p: 1 } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 }, p: { xs: 0, sm: 1 } } } }}
       >
         <DialogTitle sx={{ fontWeight: 800, color: '#1E293B', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>Edit Drawing / Image</span>
@@ -6375,7 +6704,7 @@ const ProjectDetails: React.FC = () => {
           )}
 
           {/* Replace file action */}
-          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
             <Button
               variant="outlined"
               component="label"
@@ -6454,10 +6783,13 @@ const ProjectDetails: React.FC = () => {
       </Dialog>
 
       {/* STANDARD TERMS DIALOG */}
-      <Dialog open={isTermsDialogOpen} onClose={() => setIsTermsDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 'bold' }}>Select Terms and Conditions</DialogTitle>
+      <Dialog open={isTermsDialogOpen} onClose={() => setIsTermsDialogOpen(false)} maxWidth="md" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 } } } }}>
+        <DialogTitle sx={{ fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>Select Terms and Conditions</span>
+          {isMobile && <IconButton size="small" onClick={() => setIsTermsDialogOpen(false)}><CloseIcon /></IconButton>}
+        </DialogTitle>
         <DialogContent dividers sx={{ p: 0 }}>
-          <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1, maxHeight: '60vh' }}>
+          <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1, maxHeight: { xs: 'none', sm: '60vh' } }}>
             {STANDARD_TERMS.map((term, index) => {
               const isSelected = selectedTerms.includes(term);
               return (
@@ -6488,12 +6820,14 @@ const ProjectDetails: React.FC = () => {
       </Dialog>
 
             {/* MASTER MAKER BULK SLABS & REPLICATION DIALOG */}
+      {/* MASTER MAKER BULK SLABS & REPLICATION DIALOG */}
       <Dialog 
         open={masterMakerOpen} 
         onClose={() => setMasterMakerOpen(false)} 
         maxWidth="lg" 
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 4, maxHeight: '92vh' } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 4 }, maxHeight: { xs: '100dvh', sm: '92vh' } } } }}
       >
         <DialogTitle sx={{ p: { xs: 2, sm: 3 }, pb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, borderBottom: '1px solid #F1F5F9', bgcolor: '#FDFBF7' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: 1 }}>
@@ -6515,46 +6849,31 @@ const ProjectDetails: React.FC = () => {
         </DialogTitle>
 
         {/* MODE NAVIGATION TABS */}
-        <Box sx={{ px: { xs: 1.5, sm: 3 }, pt: 2, bgcolor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-          <Button
-            variant={masterMakerTab === 'replicate' ? 'contained' : 'text'}
-            onClick={() => setMasterMakerTab('replicate')}
-            startIcon={<LayersRoundedIcon />}
+        <Box sx={{ px: { xs: 1, sm: 3 }, bgcolor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
+          <Tabs
+            value={masterMakerTab}
+            onChange={(_, v) => setMasterMakerTab(v)}
+            variant="scrollable"
+            scrollButtons="auto"
+            allowScrollButtonsMobile
             sx={{
-              borderRadius: '10px 10px 0 0',
-              textTransform: 'none',
-              fontWeight: 800,
-              fontSize: '0.85rem',
-              py: 1,
-              px: 2.5,
-              bgcolor: masterMakerTab === 'replicate' ? '#B38B36' : 'transparent',
-              color: masterMakerTab === 'replicate' ? '#FFFFFF' : '#475569',
-              boxShadow: masterMakerTab === 'replicate' ? '0 -2px 10px rgba(179, 139, 54, 0.2)' : 'none',
-              '&:hover': { bgcolor: masterMakerTab === 'replicate' ? '#967226' : '#F1F5F9' }
+              minHeight: 48,
+              '& .MuiTab-root': { textTransform: 'none', fontWeight: 800, fontSize: { xs: '0.8rem', sm: '0.85rem' }, minHeight: 48 }
             }}
           >
-            ⚡ Replicate Template to Existing Slabs (e.g. Slab 12 to 15)
-          </Button>
-
-          <Button
-            variant={masterMakerTab === 'create' ? 'contained' : 'text'}
-            onClick={() => setMasterMakerTab('create')}
-            startIcon={<AutoAwesomeRoundedIcon />}
-            sx={{
-              borderRadius: '10px 10px 0 0',
-              textTransform: 'none',
-              fontWeight: 800,
-              fontSize: '0.85rem',
-              py: 1,
-              px: 2.5,
-              bgcolor: masterMakerTab === 'create' ? '#0284C7' : 'transparent',
-              color: masterMakerTab === 'create' ? '#FFFFFF' : '#475569',
-              boxShadow: masterMakerTab === 'create' ? '0 -2px 10px rgba(2, 132, 199, 0.2)' : 'none',
-              '&:hover': { bgcolor: masterMakerTab === 'create' ? '#0369A1' : '#F1F5F9' }
-            }}
-          >
-            + Create New Slabs From Scratch
-          </Button>
+            <Tab
+              value="replicate"
+              icon={<LayersRoundedIcon sx={{ fontSize: 18 }} />}
+              iconPosition="start"
+              label="⚡ Replicate Template to Existing Slabs"
+            />
+            <Tab
+              value="create"
+              icon={<AutoAwesomeRoundedIcon sx={{ fontSize: 18 }} />}
+              iconPosition="start"
+              label="+ Create New Slabs From Scratch"
+            />
+          </Tabs>
         </Box>
 
         <DialogContent sx={{ p: { xs: 2, md: 3 } }}>
@@ -6646,20 +6965,20 @@ const ProjectDetails: React.FC = () => {
                         <TuneRoundedIcon sx={{ fontSize: 20, color: '#0284C7' }} /> Step 2: Choose Target Slabs (Kahan se Kahan tak apply karna hai)
                       </Typography>
 
-                      <Box sx={{ display: 'flex', gap: 1 }}>
+                      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
                         <Button
                           size="small"
                           variant={masterTargetMode === 'range' ? 'contained' : 'outlined'}
                           onClick={() => setMasterTargetMode('range')}
-                          sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 700, fontSize: '0.75rem' }}
+                          sx={{ flex: { xs: '1 1 auto', sm: 'none' }, borderRadius: 2, textTransform: 'none', fontWeight: 700, fontSize: '0.75rem' }}
                         >
-                          Slab Number Range (e.g. 12 to 15)
+                          Slab Number Range
                         </Button>
                         <Button
                           size="small"
                           variant={masterTargetMode === 'checkboxes' ? 'contained' : 'outlined'}
                           onClick={() => setMasterTargetMode('checkboxes')}
-                          sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 700, fontSize: '0.75rem' }}
+                          sx={{ flex: { xs: '1 1 auto', sm: 'none' }, borderRadius: 2, textTransform: 'none', fontWeight: 700, fontSize: '0.75rem' }}
                         >
                           Pick Specific Slabs
                         </Button>
@@ -6783,8 +7102,37 @@ const ProjectDetails: React.FC = () => {
                       />
                     </Box>
 
-                    <TableContainer sx={{ maxHeight: 260, border: '1px solid #E2E8F0', borderRadius: 2.5, bgcolor: '#FFFFFF' }}>
-                      <Table size="small" stickyHeader>
+                    {isMobile ? (
+                      <Stack spacing={1.25} sx={{ maxHeight: 300, overflowY: 'auto' }}>
+                        {targetSlabsList.map((ts: any) => (
+                          <Card key={ts.id} elevation={0} sx={{ p: 1.5, borderRadius: 2, border: '1px solid #BAE6FD', bgcolor: '#FFFFFF' }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                              <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A' }}>{ts.name}</Typography>
+                              <Chip size="small" label={`${ts.pieces?.length || 0} pcs currently`} sx={{ fontSize: '0.7rem', height: 20 }} />
+                            </Box>
+                            <Chip
+                              size="small"
+                              label={`→ ${sourcePiecesCount} Sub-Pieces (${ts.name}.1 to ${ts.name}.${sourcePiecesCount})`}
+                              color="success"
+                              sx={{ mt: 0.75, fontWeight: 800, fontSize: '0.72rem', height: 'auto', maxWidth: '100%', '& .MuiChip-label': { whiteSpace: 'normal', py: 0.4 } }}
+                            />
+                            <Typography variant="caption" sx={{ display: 'block', color: '#475569', fontWeight: 600, mt: 0.75 }}>
+                              Spec: {sourceSlab?.size || 'Standard Spec'}
+                            </Typography>
+                            <Typography variant="caption" sx={{ display: 'block', color: '#059669', fontWeight: 700, mt: 0.25 }}>
+                              {((sourceSlab?.requiredStages && sourceSlab.requiredStages.length > 0) ? sourceSlab.requiredStages : (ts?.requiredStages || ['Production', 'Polishing', 'Packing', 'Dispatch'])).join(' → ')}
+                            </Typography>
+                          </Card>
+                        ))}
+                        {targetSlabsList.length === 0 && (
+                          <Paper elevation={0} sx={{ p: 3, textAlign: 'center', color: '#94A3B8', borderRadius: 2, border: '1px solid #E2E8F0' }}>
+                            No target slabs match the selected range. Adjust "From" and "To" numbers above.
+                          </Paper>
+                        )}
+                      </Stack>
+                    ) : (
+                    <TableContainer sx={{ maxHeight: 260, border: '1px solid #E2E8F0', borderRadius: 2.5, bgcolor: '#FFFFFF', overflowX: 'auto' }}>
+                      <Table size="small" stickyHeader sx={{ minWidth: 620 }}>
                         <TableHead>
                           <TableRow sx={{ bgcolor: '#F8FAFC' }}>
                             <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>Target Slab Name</TableCell>
@@ -6833,6 +7181,7 @@ const ProjectDetails: React.FC = () => {
                         </TableBody>
                       </Table>
                     </TableContainer>
+                    )}
                   </Paper>
                 </Box>
               );
@@ -6968,8 +7317,35 @@ const ProjectDetails: React.FC = () => {
                     Preview: {masterGeneratedMatrix.length} New Slabs to Create
                   </Typography>
                 </Box>
-                <TableContainer sx={{ maxHeight: 260, border: '1px solid #E2E8F0', borderRadius: 2.5, bgcolor: '#FFFFFF' }}>
-                  <Table size="small" stickyHeader>
+                {isMobile ? (
+                  <Stack spacing={1.25} sx={{ maxHeight: 300, overflowY: 'auto' }}>
+                    {masterGeneratedMatrix.map((p, idx) => (
+                      <Card key={idx} elevation={0} sx={{ p: 1.5, borderRadius: 2, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
+                          <Chip size="small" label={`Slab #${p.slabNumber}`} sx={{ fontWeight: 700, fontSize: '0.72rem' }} />
+                          <Typography variant="caption" sx={{ fontWeight: 700, color: '#92400E' }}>
+                            {p.area} Sq.Ft ({p.unit})
+                          </Typography>
+                        </Box>
+                        <TextField
+                          size="small"
+                          label="Slab Name"
+                          value={p.name}
+                          onChange={(e) => {
+                            const newName = e.target.value;
+                            setMasterGeneratedMatrix(prev => prev.map((item, i) => i === idx ? { ...item, name: newName } : item));
+                          }}
+                          fullWidth
+                        />
+                        <Typography variant="caption" sx={{ display: 'block', color: '#64748B', mt: 0.75 }}>
+                          Dims: {p.length} × {p.width} | {p.thickness}mm
+                        </Typography>
+                      </Card>
+                    ))}
+                  </Stack>
+                ) : (
+                <TableContainer sx={{ maxHeight: 260, border: '1px solid #E2E8F0', borderRadius: 2.5, bgcolor: '#FFFFFF', overflowX: 'auto' }}>
+                  <Table size="small" stickyHeader sx={{ minWidth: 540 }}>
                     <TableHead>
                       <TableRow sx={{ bgcolor: '#F8FAFC' }}>
                         <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>Slab Name</TableCell>
@@ -7003,13 +7379,14 @@ const ProjectDetails: React.FC = () => {
                     </TableBody>
                   </Table>
                 </TableContainer>
+                )}
               </Paper>
             </Box>
           )}
         </DialogContent>
 
-        <DialogActions sx={{ p: 3, pt: 2, borderTop: '1px solid #F1F5F9', bgcolor: '#FDFBF7', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Button onClick={() => setMasterMakerOpen(false)} color="inherit" sx={{ fontWeight: 700 }}>
+        <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: 2, borderTop: '1px solid #F1F5F9', bgcolor: '#FDFBF7', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
+          <Button onClick={() => setMasterMakerOpen(false)} color="inherit" sx={{ fontWeight: 700, width: { xs: '100%', sm: 'auto' } }}>
             Cancel
           </Button>
 
@@ -7020,10 +7397,11 @@ const ProjectDetails: React.FC = () => {
               startIcon={isReplicatingTemplate ? <CircularProgress size={18} color="inherit" /> : <LayersRoundedIcon />}
               onClick={handleApplyTemplateToSlabs}
               sx={{
+                width: { xs: '100%', sm: 'auto' },
                 borderRadius: 2.5,
                 textTransform: 'none',
                 fontWeight: 800,
-                fontSize: '0.95rem',
+                fontSize: { xs: '0.88rem', sm: '0.95rem' },
                 px: 3.5,
                 py: 1.1,
                 bgcolor: '#B38B36',
@@ -7041,10 +7419,11 @@ const ProjectDetails: React.FC = () => {
               startIcon={isBulkCreatingSlabs ? <CircularProgress size={18} color="inherit" /> : <AutoAwesomeRoundedIcon />}
               onClick={handleSaveMasterMakerPieces}
               sx={{
+                width: { xs: '100%', sm: 'auto' },
                 borderRadius: 2.5,
                 textTransform: 'none',
                 fontWeight: 800,
-                fontSize: '0.95rem',
+                fontSize: { xs: '0.88rem', sm: '0.95rem' },
                 px: 3.5,
                 py: 1.1,
                 bgcolor: '#0284C7',
@@ -7100,12 +7479,13 @@ const ProjectDetails: React.FC = () => {
         }}
         maxWidth="xl"
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
             sx: {
-              borderRadius: { xs: 2.5, sm: 4 },
-              maxHeight: { xs: '94dvh', md: '90vh' },
-              height: { xs: '94dvh', md: '90vh' },
+              borderRadius: { xs: 0, sm: 4 },
+              maxHeight: { xs: '100dvh', sm: '92vh' },
+              height: { xs: '100dvh', sm: '90vh' },
               display: 'flex',
               flexDirection: 'column',
               overflowY: 'auto'

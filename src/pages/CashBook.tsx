@@ -55,6 +55,7 @@ import {
   useDeleteCashTransactionMutation,
   useUploadFilesMutation
 } from '../store/apiSlice';
+import { useResponsive } from '../utils/responsive';
 
 const IN_CATEGORIES = [
   'Client Advance / Payment',
@@ -88,6 +89,7 @@ const formatDateTimeLocal = (date = new Date()) => {
 };
 
 const CashBook: React.FC = () => {
+  const { isMobile, isCompact } = useResponsive();
   const currentYear = new Date().getFullYear();
   const currentMonth = new Date().getMonth();
   const currentFY = currentMonth >= 3 ? `${currentYear}-${currentYear + 1}` : `${currentYear - 1}-${currentYear}`;
@@ -320,8 +322,8 @@ const CashBook: React.FC = () => {
             >
               <AccountBalanceWalletRoundedIcon sx={{ fontSize: 26 }} />
             </Box>
-            <Box>
-              <Typography variant="h4" sx={{ fontWeight: 800, color: '#0F172A', letterSpacing: '-0.5px' }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h4" sx={{ fontWeight: 800, color: '#0F172A', letterSpacing: '-0.5px', fontSize: { xs: '1.35rem', sm: '2.125rem' } }}>
                 Cash Book (Cash in Hand)
               </Typography>
               <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 500 }}>
@@ -332,7 +334,7 @@ const CashBook: React.FC = () => {
         </Box>
 
         {/* Action Buttons: Add Cash IN (+) and Add Cash OUT (-) */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
           <Button
             variant="contained"
             startIcon={<AddRoundedIcon />}
@@ -345,6 +347,7 @@ const CashBook: React.FC = () => {
               borderRadius: 2.5,
               px: 2.5,
               py: 1,
+              flex: { xs: '1 1 130px', sm: 'none' },
               boxShadow: '0 4px 14px rgba(22, 163, 74, 0.3)',
               '&:hover': { background: 'linear-gradient(135deg, #15803D 0%, #166534 100%)' }
             }}
@@ -364,6 +367,7 @@ const CashBook: React.FC = () => {
               borderRadius: 2.5,
               px: 2.5,
               py: 1,
+              flex: { xs: '1 1 130px', sm: 'none' },
               boxShadow: '0 4px 14px rgba(220, 38, 38, 0.3)',
               '&:hover': { background: 'linear-gradient(135deg, #B91C1C 0%, #991B1B 100%)' }
             }}
@@ -376,7 +380,7 @@ const CashBook: React.FC = () => {
       {/* KPI Cards Row */}
       <Grid container spacing={2.5} sx={{ mb: 3.5 }}>
         {/* Card 1: Current Cash in Hand */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Card
             sx={{
               p: 2.5,
@@ -395,7 +399,7 @@ const CashBook: React.FC = () => {
                 <AccountBalanceWalletRoundedIcon sx={{ fontSize: 20 }} />
               </Avatar>
             </Box>
-            <Typography variant="h4" sx={{ fontWeight: 900, color: summary.currentBalance >= 0 ? '#166534' : '#991B1B', mb: 0.5 }}>
+            <Typography variant="h4" sx={{ fontWeight: 900, color: summary.currentBalance >= 0 ? '#166534' : '#991B1B', mb: 0.5, fontSize: { xs: '1.35rem', sm: '1.75rem', lg: '2rem' } }}>
               ₹{summary.currentBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </Typography>
             <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
@@ -405,7 +409,7 @@ const CashBook: React.FC = () => {
         </Grid>
 
         {/* Card 2: Total Cash IN */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Card
             sx={{
               p: 2.5,
@@ -424,7 +428,7 @@ const CashBook: React.FC = () => {
                 <ArrowDownwardRoundedIcon sx={{ fontSize: 20 }} />
               </Avatar>
             </Box>
-            <Typography variant="h4" sx={{ fontWeight: 900, color: '#059669', mb: 0.5 }}>
+            <Typography variant="h4" sx={{ fontWeight: 900, color: '#059669', mb: 0.5, fontSize: { xs: '1.35rem', sm: '1.75rem', lg: '2rem' } }}>
               +₹{summary.totalIn.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </Typography>
             <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
@@ -434,7 +438,7 @@ const CashBook: React.FC = () => {
         </Grid>
 
         {/* Card 3: Total Cash OUT */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Card
             sx={{
               p: 2.5,
@@ -453,7 +457,7 @@ const CashBook: React.FC = () => {
                 <ArrowUpwardRoundedIcon sx={{ fontSize: 20 }} />
               </Avatar>
             </Box>
-            <Typography variant="h4" sx={{ fontWeight: 900, color: '#DC2626', mb: 0.5 }}>
+            <Typography variant="h4" sx={{ fontWeight: 900, color: '#DC2626', mb: 0.5, fontSize: { xs: '1.35rem', sm: '1.75rem', lg: '2rem' } }}>
               -₹{summary.totalOut.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </Typography>
             <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
@@ -463,7 +467,7 @@ const CashBook: React.FC = () => {
         </Grid>
 
         {/* Card 4: Total Entries */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Card
             sx={{
               p: 2.5,
@@ -482,7 +486,7 @@ const CashBook: React.FC = () => {
                 <ReceiptLongRoundedIcon sx={{ fontSize: 20 }} />
               </Avatar>
             </Box>
-            <Typography variant="h4" sx={{ fontWeight: 900, color: '#1E293B', mb: 0.5 }}>
+            <Typography variant="h4" sx={{ fontWeight: 900, color: '#1E293B', mb: 0.5, fontSize: { xs: '1.35rem', sm: '1.75rem', lg: '2rem' } }}>
               {summary.transactionCount}
             </Typography>
             <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
@@ -495,7 +499,7 @@ const CashBook: React.FC = () => {
       {/* Filters Bar */}
       <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF' }}>
         <Grid container spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+          <Grid size={{ xs: 12, lg: 3 }}>
             <TextField
               fullWidth
               size="small"
@@ -515,7 +519,7 @@ const CashBook: React.FC = () => {
             />
           </Grid>
 
-          <Grid size={{ xs: 6, sm: 3, md: 2 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
             <FormControl fullWidth size="small">
               <InputLabel>Type</InputLabel>
               <Select
@@ -531,7 +535,7 @@ const CashBook: React.FC = () => {
             </FormControl>
           </Grid>
 
-          <Grid size={{ xs: 6, sm: 3, md: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <FormControl fullWidth size="small">
               <InputLabel>Category</InputLabel>
               <Select
@@ -549,7 +553,7 @@ const CashBook: React.FC = () => {
             </FormControl>
           </Grid>
 
-          <Grid size={{ xs: 6, sm: 3, md: 2 }}>
+          <Grid size={{ xs: 6, lg: 2 }}>
             <FormControl fullWidth size="small">
               <InputLabel>Financial Year</InputLabel>
               <Select
@@ -565,7 +569,7 @@ const CashBook: React.FC = () => {
             </FormControl>
           </Grid>
 
-          <Grid size={{ xs: 6, sm: 3, md: 2 }}>
+          <Grid size={{ xs: 6, lg: 2 }}>
             <FormControl fullWidth size="small">
               <InputLabel>Month</InputLabel>
               <Select
@@ -584,175 +588,113 @@ const CashBook: React.FC = () => {
         </Grid>
       </Paper>
 
-      {/* Cash Book Ledger Table */}
-      <TableContainer
-        component={Paper}
-        elevation={0}
-        sx={{
-          borderRadius: 3.5,
-          border: '1px solid #E2E8F0',
-          boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-          overflowX: 'auto'
-        }}
-      >
-        <Table sx={{ minWidth: 850 }}>
-          <TableHead sx={{ bgcolor: '#F8FAFC' }}>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                Date &amp; Time
-              </TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                Type
-              </TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                Category
-              </TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                Party / Person
-              </TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                Particulars / Notes
-              </TableCell>
-              <TableCell align="right" sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                Cash IN (+)
-              </TableCell>
-              <TableCell align="right" sx={{ fontWeight: 800, color: '#DC2626', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                Cash OUT (-)
-              </TableCell>
-              <TableCell align="right" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                Running Balance
-              </TableCell>
-              <TableCell align="center" sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                Voucher / Proof
-              </TableCell>
-              <TableCell align="center" sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                Actions
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={10} align="center" sx={{ py: 6, color: '#64748B' }}>
-                  Loading Cash Book ledger...
-                </TableCell>
-              </TableRow>
-            ) : filteredTransactions.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={10} align="center" sx={{ py: 6, color: '#64748B' }}>
-                  <AccountBalanceWalletRoundedIcon sx={{ fontSize: 44, color: '#CBD5E1', mb: 1, display: 'block', mx: 'auto' }} />
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#475569' }}>
-                    No cash transactions found
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: '#94A3B8' }}>
-                    Click &quot;Cash IN (+)&quot; or &quot;Cash OUT (-)&quot; to record your first entry.
-                  </Typography>
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredTransactions.map((tx: any) => {
-                const isIN = tx.type === 'IN';
-                return (
-                  <TableRow
-                    key={tx.id}
-                    hover
-                    sx={{
-                      '&:hover': { bgcolor: '#F8FAFC' },
-                      borderBottom: '1px solid #F1F5F9'
-                    }}
-                  >
-                    <TableCell sx={{ py: 1.5, whiteSpace: 'nowrap' }}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '0.84rem', color: '#1E293B' }}>
-                        {new Date(tx.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
-                      </Typography>
-                      <Typography sx={{ fontSize: '0.72rem', color: '#64748B' }}>
-                        {new Date(tx.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </Typography>
-                    </TableCell>
-
-                    <TableCell sx={{ py: 1.5 }}>
-                      <Chip
-                        icon={isIN ? <ArrowDownwardRoundedIcon sx={{ fontSize: 14 }} /> : <ArrowUpwardRoundedIcon sx={{ fontSize: 14 }} />}
-                        label={isIN ? 'CASH IN' : 'CASH OUT'}
-                        size="small"
-                        sx={{
-                          fontWeight: 800,
-                          fontSize: '0.7rem',
-                          bgcolor: isIN ? '#DCFCE7' : '#FEE2E2',
-                          color: isIN ? '#166534' : '#991B1B',
-                          border: isIN ? '1px solid #86EFAC' : '1px solid #FCA5A5',
-                          borderRadius: 1.5
-                        }}
-                      />
-                    </TableCell>
-
-                    <TableCell sx={{ py: 1.5 }}>
-                      <Chip
-                        label={tx.category}
-                        size="small"
-                        sx={{
-                          fontWeight: 700,
-                          fontSize: '0.74rem',
-                          bgcolor: '#F1F5F9',
-                          color: '#334155',
-                          borderRadius: 1.5
-                        }}
-                      />
-                    </TableCell>
-
-                    <TableCell sx={{ py: 1.5 }}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '0.86rem', color: '#0F172A' }}>
+      {/* Cash Book Ledger Table / Cards */}
+      {isCompact ? (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          {isLoading ? (
+            <Paper elevation={0} sx={{ p: 4, textAlign: 'center', borderRadius: 3.5, border: '1px solid #E2E8F0' }}>
+              <Typography color="#64748B">Loading Cash Book ledger...</Typography>
+            </Paper>
+          ) : filteredTransactions.length === 0 ? (
+            <Paper elevation={0} sx={{ p: 4, textAlign: 'center', borderRadius: 3.5, border: '1px solid #E2E8F0', color: '#64748B' }}>
+              <AccountBalanceWalletRoundedIcon sx={{ fontSize: 44, color: '#CBD5E1', mb: 1, display: 'block', mx: 'auto' }} />
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#475569' }}>
+                No cash transactions found
+              </Typography>
+              <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                Click &quot;Cash IN (+)&quot; or &quot;Cash OUT (-)&quot; to record your first entry.
+              </Typography>
+            </Paper>
+          ) : (
+            filteredTransactions.map((tx: any) => {
+              const isIN = tx.type === 'IN';
+              return (
+                <Card
+                  key={tx.id}
+                  elevation={0}
+                  sx={{
+                    p: 2,
+                    borderRadius: 3,
+                    border: '1px solid #E2E8F0',
+                    bgcolor: '#FFFFFF',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.02)'
+                  }}
+                >
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1.25 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                        <Chip
+                          icon={isIN ? <ArrowDownwardRoundedIcon sx={{ fontSize: 14 }} /> : <ArrowUpwardRoundedIcon sx={{ fontSize: 14 }} />}
+                          label={isIN ? 'CASH IN' : 'CASH OUT'}
+                          size="small"
+                          sx={{
+                            fontWeight: 800,
+                            fontSize: '0.7rem',
+                            bgcolor: isIN ? '#DCFCE7' : '#FEE2E2',
+                            color: isIN ? '#166534' : '#991B1B',
+                            border: isIN ? '1px solid #86EFAC' : '1px solid #FCA5A5',
+                            borderRadius: 1.5
+                          }}
+                        />
+                        <Typography sx={{ fontWeight: 700, fontSize: '0.8rem', color: '#475569' }}>
+                          {new Date(tx.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} • {new Date(tx.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </Typography>
+                      </Box>
+                      <Typography sx={{ fontWeight: 800, fontSize: '0.95rem', color: '#0F172A', mt: 0.75, wordBreak: 'break-word' }}>
                         {tx.paidToReceivedFrom || '—'}
                       </Typography>
-                      {tx.sourceModule && tx.sourceModule !== 'manual' && (
+                      <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mt: 0.5 }}>
                         <Chip
-                          label={`Synced: ${tx.sourceModule}`}
+                          label={tx.category}
                           size="small"
-                          sx={{ height: 18, fontSize: '0.65rem', fontWeight: 700, bgcolor: '#EFF6FF', color: '#1D4ED8', borderRadius: 1 }}
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: '0.72rem',
+                            bgcolor: '#F1F5F9',
+                            color: '#334155',
+                            borderRadius: 1.5,
+                            maxWidth: '100%'
+                          }}
                         />
-                      )}
-                    </TableCell>
+                        {tx.sourceModule && tx.sourceModule !== 'manual' && (
+                          <Chip
+                            label={`Synced: ${tx.sourceModule}`}
+                            size="small"
+                            sx={{ height: 20, fontSize: '0.66rem', fontWeight: 700, bgcolor: '#EFF6FF', color: '#1D4ED8', borderRadius: 1 }}
+                          />
+                        )}
+                      </Box>
+                    </Box>
 
-                    <TableCell sx={{ py: 1.5, maxWidth: 220 }}>
-                      <Typography sx={{ fontSize: '0.84rem', color: '#334155', whiteSpace: 'pre-wrap' }}>
-                        {tx.description || '—'}
+                    <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+                      <Typography sx={{ fontWeight: 900, fontSize: '1.05rem', color: isIN ? '#16A34A' : '#DC2626' }}>
+                        {isIN ? '+' : '-'}₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </Typography>
+                      <Typography variant="caption" sx={{ fontWeight: 800, color: '#475569', display: 'block' }}>
+                        Bal: ₹{Number(tx.runningBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  {(tx.description || tx.voucherNumber) && (
+                    <Box sx={{ mb: 1.25 }}>
+                      {tx.description && (
+                        <Typography sx={{ fontSize: '0.82rem', color: '#334155', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                          {tx.description}
+                        </Typography>
+                      )}
                       {tx.voucherNumber && (
                         <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>
                           Voucher: {tx.voucherNumber}
                         </Typography>
                       )}
-                    </TableCell>
+                    </Box>
+                  )}
 
-                    <TableCell align="right" sx={{ py: 1.5 }}>
-                      {isIN ? (
-                        <Typography sx={{ fontWeight: 900, fontSize: '0.9rem', color: '#16A34A' }}>
-                          +₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </Typography>
-                      ) : (
-                        <span style={{ color: '#CBD5E1' }}>-</span>
-                      )}
-                    </TableCell>
-
-                    <TableCell align="right" sx={{ py: 1.5 }}>
-                      {!isIN ? (
-                        <Typography sx={{ fontWeight: 900, fontSize: '0.9rem', color: '#DC2626' }}>
-                          -₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </Typography>
-                      ) : (
-                        <span style={{ color: '#CBD5E1' }}>-</span>
-                      )}
-                    </TableCell>
-
-                    <TableCell align="right" sx={{ py: 1.5 }}>
-                      <Typography sx={{ fontWeight: 800, fontSize: '0.88rem', color: '#0F172A' }}>
-                        ₹{Number(tx.runningBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </Typography>
-                    </TableCell>
-
-                    <TableCell align="center" sx={{ py: 1.5 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1, borderTop: '1px solid #F1F5F9' }}>
+                    <Box>
                       {tx.receiptPhoto ? (
-                        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+                        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
                           <Box
                             component="img"
                             src={tx.receiptPhoto}
@@ -764,9 +706,7 @@ const CashBook: React.FC = () => {
                               borderRadius: 1.5,
                               objectFit: 'cover',
                               border: '1.5px solid #CBD5E1',
-                              cursor: 'pointer',
-                              '&:hover': { transform: 'scale(1.08)' },
-                              transition: 'transform 0.15s ease'
+                              cursor: 'pointer'
                             }}
                           />
                           <IconButton
@@ -783,37 +723,265 @@ const CashBook: React.FC = () => {
                           </IconButton>
                         </Box>
                       ) : (
-                        <Typography variant="caption" sx={{ color: '#CBD5E1' }}>None</Typography>
+                        <Typography variant="caption" sx={{ color: '#94A3B8' }}>No proof</Typography>
                       )}
-                    </TableCell>
+                    </Box>
 
-                    <TableCell align="center" sx={{ py: 1.5 }}>
-                      <Box sx={{ display: 'inline-flex', gap: 0.5 }}>
-                        <IconButton
+                    <Box sx={{ display: 'inline-flex', gap: 0.5 }}>
+                      <IconButton
+                        size="small"
+                        onClick={() => handleOpenEdit(tx)}
+                        sx={{ color: '#2563EB', '&:hover': { bgcolor: '#EFF6FF' } }}
+                        title="Edit Entry"
+                      >
+                        <EditRoundedIcon sx={{ fontSize: 18 }} />
+                      </IconButton>
+                      <IconButton
+                        size="small"
+                        onClick={() => handleDelete(tx.id)}
+                        sx={{ color: '#DC2626', '&:hover': { bgcolor: '#FEF2F2' } }}
+                        title="Delete Entry"
+                      >
+                        <DeleteRoundedIcon sx={{ fontSize: 18 }} />
+                      </IconButton>
+                    </Box>
+                  </Box>
+                </Card>
+              );
+            })
+          )}
+        </Box>
+      ) : (
+        <TableContainer
+          component={Paper}
+          elevation={0}
+          sx={{
+            borderRadius: 3.5,
+            border: '1px solid #E2E8F0',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
+            overflowX: 'auto'
+          }}
+        >
+          <Table sx={{ minWidth: 850 }}>
+            <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+              <TableRow>
+                <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                  Date &amp; Time
+                </TableCell>
+                <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                  Type
+                </TableCell>
+                <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                  Category
+                </TableCell>
+                <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                  Party / Person
+                </TableCell>
+                <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                  Particulars / Notes
+                </TableCell>
+                <TableCell align="right" sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                  Cash IN (+)
+                </TableCell>
+                <TableCell align="right" sx={{ fontWeight: 800, color: '#DC2626', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                  Cash OUT (-)
+                </TableCell>
+                <TableCell align="right" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                  Running Balance
+                </TableCell>
+                <TableCell align="center" sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                  Voucher / Proof
+                </TableCell>
+                <TableCell align="center" sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                  Actions
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={10} align="center" sx={{ py: 6, color: '#64748B' }}>
+                    Loading Cash Book ledger...
+                  </TableCell>
+                </TableRow>
+              ) : filteredTransactions.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={10} align="center" sx={{ py: 6, color: '#64748B' }}>
+                    <AccountBalanceWalletRoundedIcon sx={{ fontSize: 44, color: '#CBD5E1', mb: 1, display: 'block', mx: 'auto' }} />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#475569' }}>
+                      No cash transactions found
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                      Click &quot;Cash IN (+)&quot; or &quot;Cash OUT (-)&quot; to record your first entry.
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredTransactions.map((tx: any) => {
+                  const isIN = tx.type === 'IN';
+                  return (
+                    <TableRow
+                      key={tx.id}
+                      hover
+                      sx={{
+                        '&:hover': { bgcolor: '#F8FAFC' },
+                        borderBottom: '1px solid #F1F5F9'
+                      }}
+                    >
+                      <TableCell sx={{ py: 1.5, whiteSpace: 'nowrap' }}>
+                        <Typography sx={{ fontWeight: 700, fontSize: '0.84rem', color: '#1E293B' }}>
+                          {new Date(tx.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </Typography>
+                        <Typography sx={{ fontSize: '0.72rem', color: '#64748B' }}>
+                          {new Date(tx.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </Typography>
+                      </TableCell>
+
+                      <TableCell sx={{ py: 1.5 }}>
+                        <Chip
+                          icon={isIN ? <ArrowDownwardRoundedIcon sx={{ fontSize: 14 }} /> : <ArrowUpwardRoundedIcon sx={{ fontSize: 14 }} />}
+                          label={isIN ? 'CASH IN' : 'CASH OUT'}
                           size="small"
-                          onClick={() => handleOpenEdit(tx)}
-                          sx={{ color: '#2563EB', '&:hover': { bgcolor: '#EFF6FF' } }}
-                          title="Edit Entry"
-                        >
-                          <EditRoundedIcon sx={{ fontSize: 18 }} />
-                        </IconButton>
-                        <IconButton
+                          sx={{
+                            fontWeight: 800,
+                            fontSize: '0.7rem',
+                            bgcolor: isIN ? '#DCFCE7' : '#FEE2E2',
+                            color: isIN ? '#166534' : '#991B1B',
+                            border: isIN ? '1px solid #86EFAC' : '1px solid #FCA5A5',
+                            borderRadius: 1.5
+                          }}
+                        />
+                      </TableCell>
+
+                      <TableCell sx={{ py: 1.5 }}>
+                        <Chip
+                          label={tx.category}
                           size="small"
-                          onClick={() => handleDelete(tx.id)}
-                          sx={{ color: '#DC2626', '&:hover': { bgcolor: '#FEF2F2' } }}
-                          title="Delete Entry"
-                        >
-                          <DeleteRoundedIcon sx={{ fontSize: 18 }} />
-                        </IconButton>
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: '0.74rem',
+                            bgcolor: '#F1F5F9',
+                            color: '#334155',
+                            borderRadius: 1.5
+                          }}
+                        />
+                      </TableCell>
+
+                      <TableCell sx={{ py: 1.5 }}>
+                        <Typography sx={{ fontWeight: 700, fontSize: '0.86rem', color: '#0F172A' }}>
+                          {tx.paidToReceivedFrom || '—'}
+                        </Typography>
+                        {tx.sourceModule && tx.sourceModule !== 'manual' && (
+                          <Chip
+                            label={`Synced: ${tx.sourceModule}`}
+                            size="small"
+                            sx={{ height: 18, fontSize: '0.65rem', fontWeight: 700, bgcolor: '#EFF6FF', color: '#1D4ED8', borderRadius: 1 }}
+                          />
+                        )}
+                      </TableCell>
+
+                      <TableCell sx={{ py: 1.5, maxWidth: 220 }}>
+                        <Typography sx={{ fontSize: '0.84rem', color: '#334155', whiteSpace: 'pre-wrap' }}>
+                          {tx.description || '—'}
+                        </Typography>
+                        {tx.voucherNumber && (
+                          <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>
+                            Voucher: {tx.voucherNumber}
+                          </Typography>
+                        )}
+                      </TableCell>
+
+                      <TableCell align="right" sx={{ py: 1.5 }}>
+                        {isIN ? (
+                          <Typography sx={{ fontWeight: 900, fontSize: '0.9rem', color: '#16A34A' }}>
+                            +₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Typography>
+                        ) : (
+                          <span style={{ color: '#CBD5E1' }}>-</span>
+                        )}
+                      </TableCell>
+
+                      <TableCell align="right" sx={{ py: 1.5 }}>
+                        {!isIN ? (
+                          <Typography sx={{ fontWeight: 900, fontSize: '0.9rem', color: '#DC2626' }}>
+                            -₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Typography>
+                        ) : (
+                          <span style={{ color: '#CBD5E1' }}>-</span>
+                        )}
+                      </TableCell>
+
+                      <TableCell align="right" sx={{ py: 1.5 }}>
+                        <Typography sx={{ fontWeight: 800, fontSize: '0.88rem', color: '#0F172A' }}>
+                          ₹{Number(tx.runningBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </Typography>
+                      </TableCell>
+
+                      <TableCell align="center" sx={{ py: 1.5 }}>
+                        {tx.receiptPhoto ? (
+                          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+                            <Box
+                              component="img"
+                              src={tx.receiptPhoto}
+                              alt="Receipt"
+                              onClick={() => setPreviewPhoto(tx.receiptPhoto)}
+                              sx={{
+                                width: 36,
+                                height: 36,
+                                borderRadius: 1.5,
+                                objectFit: 'cover',
+                                border: '1.5px solid #CBD5E1',
+                                cursor: 'pointer',
+                                '&:hover': { transform: 'scale(1.08)' },
+                                transition: 'transform 0.15s ease'
+                              }}
+                            />
+                            <IconButton
+                              component="a"
+                              href={tx.receiptPhoto}
+                              download="cash_voucher.jpg"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              size="small"
+                              title="Download Proof"
+                              sx={{ color: '#64748B', p: 0.4 }}
+                            >
+                              <DownloadRoundedIcon sx={{ fontSize: 16 }} />
+                            </IconButton>
+                          </Box>
+                        ) : (
+                          <Typography variant="caption" sx={{ color: '#CBD5E1' }}>None</Typography>
+                        )}
+                      </TableCell>
+
+                      <TableCell align="center" sx={{ py: 1.5 }}>
+                        <Box sx={{ display: 'inline-flex', gap: 0.5 }}>
+                          <IconButton
+                            size="small"
+                            onClick={() => handleOpenEdit(tx)}
+                            sx={{ color: '#2563EB', '&:hover': { bgcolor: '#EFF6FF' } }}
+                            title="Edit Entry"
+                          >
+                            <EditRoundedIcon sx={{ fontSize: 18 }} />
+                          </IconButton>
+                          <IconButton
+                            size="small"
+                            onClick={() => handleDelete(tx.id)}
+                            sx={{ color: '#DC2626', '&:hover': { bgcolor: '#FEF2F2' } }}
+                            title="Delete Entry"
+                          >
+                            <DeleteRoundedIcon sx={{ fontSize: 18 }} />
+                          </IconButton>
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
 
       {/* Add / Edit Cash Transaction Dialog */}
       <Dialog
@@ -821,10 +989,11 @@ const CashBook: React.FC = () => {
         onClose={() => setModalOpen(false)}
         maxWidth="sm"
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
             sx: {
-              borderRadius: 3.5,
+              borderRadius: { xs: 0, sm: 3.5 },
               overflow: 'hidden',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
             }
@@ -1018,7 +1187,7 @@ const CashBook: React.FC = () => {
               </Box>
             )}
 
-            <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', gap: 1.5, flexDirection: { xs: 'column', sm: 'row' } }}>
               <Button
                 variant="outlined"
                 component="label"
@@ -1077,7 +1246,7 @@ const CashBook: React.FC = () => {
           </Box>
         </DialogContent>
 
-        <DialogActions sx={{ p: 2.5, bgcolor: '#F8FAFC' }}>
+        <DialogActions sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: '#F8FAFC', flexWrap: 'wrap', gap: 1 }}>
           <Button onClick={() => setModalOpen(false)} sx={{ color: '#64748B', fontWeight: 700, textTransform: 'none' }}>
             Cancel
           </Button>
@@ -1101,7 +1270,7 @@ const CashBook: React.FC = () => {
       </Dialog>
 
       {/* Camera Capture Dialog */}
-      <Dialog open={isCameraOpen} onClose={stopCamera} maxWidth="sm" fullWidth>
+      <Dialog open={isCameraOpen} onClose={stopCamera} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 } } } }}>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800 }}>
           Take Voucher Photo
           <IconButton onClick={stopCamera}><CloseRoundedIcon /></IconButton>
@@ -1128,6 +1297,7 @@ const CashBook: React.FC = () => {
         onClose={() => setPreviewPhoto(null)}
         maxWidth="md"
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
             sx: {

@@ -4,8 +4,9 @@ import {
   IconButton, Dialog, DialogTitle, DialogContent, DialogActions,
   InputAdornment, Tooltip, Snackbar, Alert, Divider,
   Radio, RadioGroup, FormControlLabel, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Collapse
+  TableContainer, TableHead, TableRow, Collapse, Card, Stack
 } from '@mui/material';
+import { useResponsive } from '../../utils/responsive';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
@@ -63,6 +64,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
   onRefresh
 }) => {
   const navigate = useNavigate();
+  const { isMobile } = useResponsive();
   const [packBoxes, { isLoading: isPacking }] = usePackBoxesMutation();
   const [deleteProductionLog, { isLoading: isDeleting }] = useDeleteProductionLogMutation();
 
@@ -572,7 +574,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
         >
           <ArrowBackRoundedIcon fontSize="small" />
         </IconButton>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.85rem', fontWeight: 600, color: '#64748B' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, fontSize: '0.85rem', fontWeight: 600, color: '#64748B', minWidth: 0 }}>
           <Typography 
             component="span" 
             onClick={() => navigate('/projects')}
@@ -598,8 +600,8 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
       {/* 1. TOP HEADER & METRICS (Screenshot 4) */}
       <Paper elevation={0} sx={{ p: { xs: 2, sm: 3 }, mb: 3, borderRadius: 4, border: '1.5px solid #E2E8F0', bgcolor: '#FFFFFF' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
-          <Box>
-            <Typography variant="h5" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.3px', mb: 0.5 }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h5" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.3px', mb: 0.5, fontSize: { xs: '1.25rem', sm: '1.5rem' }, wordBreak: 'break-word' }}>
               Packing - {slab?.name || projectName}
             </Typography>
             {slab?.size && (
@@ -640,7 +642,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
       </Paper>
 
       {/* 2. MAIN 2-COLUMN VIEW (Pieces Grouped by Main Stone + Packing Boxes) */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.15fr 0.85fr' }, gap: 2.5, mb: 3, width: '100%', minWidth: 0 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.15fr 0.85fr' }, gap: 2.5, mb: 3, width: '100%', minWidth: 0 }}>
         {/* LEFT COLUMN: PIECES GROUPED BY MAIN STONE (with Global #1..#N) */}
         <Box sx={{ minWidth: 0 }}>
           <Paper elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3.5, border: '1.5px solid #E2E8F0', bgcolor: '#FFFFFF', minHeight: 420 }}>
@@ -751,18 +753,18 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
                         bgcolor: isAllStonePacked ? '#F8FFF9' : '#FFFFFF'
                       }}
                     >
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.25 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
                         {/* Left: Main Stone Title & Global Range */}
                         <Box
                           onClick={() => toggleCollapseSlabGroup(group.slabId)}
-                          sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer', minWidth: 150 }}
+                          sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer', minWidth: 0, flex: '1 1 160px' }}
                         >
-                          <IconButton size="small" sx={{ p: 0.25, color: '#64748B' }}>
+                          <IconButton size="small" sx={{ p: 0.25, color: '#64748B', flexShrink: 0 }}>
                             {isCollapsed ? <KeyboardArrowDownIcon fontSize="small" /> : <KeyboardArrowUpIcon fontSize="small" />}
                           </IconButton>
-                          <LayersRoundedIcon sx={{ color: isAllStonePacked ? '#16A34A' : '#64748B', fontSize: 20 }} />
-                          <Box>
-                            <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', lineHeight: 1.15 }}>
+                          <LayersRoundedIcon sx={{ color: isAllStonePacked ? '#16A34A' : '#64748B', fontSize: 20, flexShrink: 0 }} />
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', lineHeight: 1.15, wordBreak: 'break-word' }}>
                               {group.slabName}
                             </Typography>
                             <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, fontSize: '0.7rem' }}>
@@ -771,91 +773,8 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
                           </Box>
                         </Box>
 
-                        {/* Middle: Inline Sub-Piece Buttons (1, 2, 3, 4 with Global #) */}
-                        <Collapse in={!isCollapsed} sx={{ flex: 1 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                            {group.pieces.map((p: any) => {
-                              const isPacked = packedPieceIdMap.has(p.id);
-                              const isSelected = selectedPieceIds.includes(p.id);
-                              const isReady = p.isReadyForPacking;
-                              const boxAssigned = packedPieceIdMap.get(p.id);
-
-                              return (
-                                <Tooltip
-                                  key={p.id}
-                                  title={
-                                    isPacked
-                                      ? `Global #${p.globalNumber} (${group.slabName} #${p.localPieceNumber}) • Packed in ${boxAssigned}`
-                                      : isReady
-                                      ? `Global #${p.globalNumber} (${group.slabName} #${p.localPieceNumber}) • ${parsePieceArea(p.size || group.slabSize).toFixed(2)} Sq.Ft — Click to select`
-                                      : `Global #${p.globalNumber} (${group.slabName} #${p.localPieceNumber}) — Complete Production/Polishing first`
-                                  }
-                                >
-                                  <Box
-                                    onClick={() => handleTogglePiece(p.id)}
-                                    sx={{
-                                      px: 1.5,
-                                      py: 0.75,
-                                      minWidth: 74,
-                                      borderRadius: 2,
-                                      border: '1.5px solid',
-                                      borderColor: isPacked
-                                        ? '#86EFAC'
-                                        : isSelected
-                                        ? '#0284C7'
-                                        : isReady
-                                        ? '#BAE6FD'
-                                        : '#E2E8F0',
-                                      bgcolor: isPacked
-                                        ? '#DCFCE7'
-                                        : isSelected
-                                        ? '#0284C7'
-                                        : isReady
-                                        ? '#F0F9FF'
-                                        : '#F8FAFC',
-                                      color: isPacked
-                                        ? '#166534'
-                                        : isSelected
-                                        ? '#FFFFFF'
-                                        : isReady
-                                        ? '#0369A1'
-                                        : '#94A3B8',
-                                      cursor: isPacked ? 'default' : (isReady ? 'pointer' : 'not-allowed'),
-                                      opacity: (!isReady && !isPacked) ? 0.65 : 1,
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      gap: 0.6,
-                                      transition: 'all 0.15s ease',
-                                      '&:hover': {
-                                        transform: (isReady && !isPacked) ? 'translateY(-1px)' : 'none'
-                                      }
-                                    }}
-                                  >
-                                    {isPacked ? (
-                                      <CheckCircleRoundedIcon sx={{ fontSize: 15, color: '#16A34A' }} />
-                                    ) : isReady ? (
-                                      <Inventory2RoundedIcon sx={{ fontSize: 14, color: isSelected ? '#FFFFFF' : '#0284C7' }} />
-                                    ) : (
-                                      <LayersRoundedIcon sx={{ fontSize: 14, color: '#94A3B8' }} />
-                                    )}
-                                    <Box sx={{ textAlign: 'left', lineHeight: 1 }}>
-                                      <Typography variant="caption" sx={{ fontWeight: 900, fontSize: '0.78rem', display: 'block', lineHeight: 1.1 }}>
-                                        #{p.globalNumber}
-                                      </Typography>
-                                      <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.62rem', opacity: 0.85, display: 'block', lineHeight: 1 }}>
-                                        {isPacked ? boxAssigned : `Piece ${p.localPieceNumber}`}
-                                      </Typography>
-                                    </Box>
-                                  </Box>
-                                </Tooltip>
-                              );
-                            })}
-                          </Box>
-                        </Collapse>
-
                         {/* Right: Progress Chip & Select Stone action */}
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
                           {readyUnpackedInStone.length > 0 && (
                             <Button
                               size="small"
@@ -887,6 +806,89 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
                           />
                         </Box>
                       </Box>
+
+                      {/* Sub-Piece Buttons (Wrapped full width below header strip) */}
+                      <Collapse in={!isCollapsed} sx={{ width: '100%' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mt: 1.25 }}>
+                          {group.pieces.map((p: any) => {
+                            const isPacked = packedPieceIdMap.has(p.id);
+                            const isSelected = selectedPieceIds.includes(p.id);
+                            const isReady = p.isReadyForPacking;
+                            const boxAssigned = packedPieceIdMap.get(p.id);
+
+                            return (
+                              <Tooltip
+                                key={p.id}
+                                title={
+                                  isPacked
+                                    ? `Global #${p.globalNumber} (${group.slabName} #${p.localPieceNumber}) • Packed in ${boxAssigned}`
+                                    : isReady
+                                    ? `Global #${p.globalNumber} (${group.slabName} #${p.localPieceNumber}) • ${parsePieceArea(p.size || group.slabSize).toFixed(2)} Sq.Ft — Click to select`
+                                    : `Global #${p.globalNumber} (${group.slabName} #${p.localPieceNumber}) — Complete Production/Polishing first`
+                                }
+                              >
+                                <Box
+                                  onClick={() => handleTogglePiece(p.id)}
+                                  sx={{
+                                    px: 1.5,
+                                    py: 0.75,
+                                    minWidth: 74,
+                                    borderRadius: 2,
+                                    border: '1.5px solid',
+                                    borderColor: isPacked
+                                      ? '#86EFAC'
+                                      : isSelected
+                                      ? '#0284C7'
+                                      : isReady
+                                      ? '#BAE6FD'
+                                      : '#E2E8F0',
+                                    bgcolor: isPacked
+                                      ? '#DCFCE7'
+                                      : isSelected
+                                      ? '#0284C7'
+                                      : isReady
+                                      ? '#F0F9FF'
+                                      : '#F8FAFC',
+                                    color: isPacked
+                                      ? '#166534'
+                                      : isSelected
+                                      ? '#FFFFFF'
+                                      : isReady
+                                      ? '#0369A1'
+                                      : '#94A3B8',
+                                    cursor: isPacked ? 'default' : (isReady ? 'pointer' : 'not-allowed'),
+                                    opacity: (!isReady && !isPacked) ? 0.65 : 1,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: 0.6,
+                                    transition: 'all 0.15s ease',
+                                    '&:hover': {
+                                      transform: (isReady && !isPacked) ? 'translateY(-1px)' : 'none'
+                                    }
+                                  }}
+                                >
+                                  {isPacked ? (
+                                    <CheckCircleRoundedIcon sx={{ fontSize: 15, color: '#16A34A' }} />
+                                  ) : isReady ? (
+                                    <Inventory2RoundedIcon sx={{ fontSize: 14, color: isSelected ? '#FFFFFF' : '#0284C7' }} />
+                                  ) : (
+                                    <LayersRoundedIcon sx={{ fontSize: 14, color: '#94A3B8' }} />
+                                  )}
+                                  <Box sx={{ textAlign: 'left', lineHeight: 1 }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 900, fontSize: '0.78rem', display: 'block', lineHeight: 1.1 }}>
+                                      #{p.globalNumber}
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.62rem', opacity: 0.85, display: 'block', lineHeight: 1 }}>
+                                      {isPacked ? boxAssigned : `Piece ${p.localPieceNumber}`}
+                                    </Typography>
+                                  </Box>
+                                </Box>
+                              </Tooltip>
+                            );
+                          })}
+                        </Box>
+                      </Collapse>
                     </Box>
                   );
                 })}
@@ -990,13 +992,13 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
                         '&:hover': { bgcolor: '#FFFFFF', borderColor: '#CBD5E1', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }
                       }}
                     >
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Box sx={{ p: 1, bgcolor: '#EFF6FF', color: '#0284C7', borderRadius: 2 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, flex: '1 1 200px', minWidth: 0 }}>
+                        <Box sx={{ p: 1, bgcolor: '#EFF6FF', color: '#0284C7', borderRadius: 2, flexShrink: 0 }}>
                           <Inventory2RoundedIcon sx={{ fontSize: 26 }} />
                         </Box>
-                        <Box>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0F172A' }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0F172A', wordBreak: 'break-word' }}>
                               {b.boxName}
                             </Typography>
                             {b.boxSize && (
@@ -1014,18 +1016,28 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
                             <Chip
                               label={slabSummaryText}
                               size="small"
-                              sx={{ mt: 0.5, height: 20, fontSize: '0.68rem', fontWeight: 700, bgcolor: '#F1F5F9', color: '#334155' }}
+                              sx={{
+                                mt: 0.5,
+                                minHeight: 20,
+                                height: 'auto',
+                                maxWidth: '100%',
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                bgcolor: '#F1F5F9',
+                                color: '#334155',
+                                '& .MuiChip-label': { whiteSpace: 'normal', py: 0.4, wordBreak: 'break-word' }
+                              }}
                             />
                           )}
                           {b.remarks && (
-                            <Typography variant="caption" sx={{ color: '#0369A1', fontWeight: 700, display: 'block', mt: 0.5 }}>
+                            <Typography variant="caption" sx={{ color: '#0369A1', fontWeight: 700, display: 'block', mt: 0.5, wordBreak: 'break-word' }}>
                               💬 Note: {b.remarks}
                             </Typography>
                           )}
                         </Box>
                       </Box>
 
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
                         <Chip
                           label="Packed"
                           size="small"
@@ -1034,14 +1046,14 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
                         <IconButton
                           size="small"
                           onClick={() => setViewBox(b)}
-                          sx={{ color: '#0284C7', bgcolor: '#F0F9FF', '&:hover': { bgcolor: '#E0F2FE' } }}
+                          sx={{ width: 34, height: 34, color: '#0284C7', bgcolor: '#F0F9FF', '&:hover': { bgcolor: '#E0F2FE' } }}
                         >
                           <VisibilityRoundedIcon sx={{ fontSize: 17 }} />
                         </IconButton>
                         <IconButton
                           size="small"
                           onClick={() => handleDeleteBox(b.logId, b.boxName)}
-                          sx={{ color: '#DC2626', bgcolor: '#FEF2F2', '&:hover': { bgcolor: '#FEE2E2' } }}
+                          sx={{ width: 34, height: 34, color: '#DC2626', bgcolor: '#FEF2F2', '&:hover': { bgcolor: '#FEE2E2' } }}
                         >
                           <DeleteOutlineRoundedIcon sx={{ fontSize: 17 }} />
                         </IconButton>
@@ -1078,7 +1090,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
               </Box>
 
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 1.5, py: 0.75, bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.25, sm: 2 }, flexWrap: 'wrap', px: 1.5, py: 0.75, bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 2 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <CheckCircleRoundedIcon sx={{ fontSize: 16, color: '#16A34A' }} />
                     <Typography variant="caption" sx={{ fontWeight: 800, color: '#166534' }}>= Packed</Typography>
@@ -1234,12 +1246,12 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
       <Paper
         elevation={4}
         sx={{
-          position: 'sticky',
+          position: { xs: 'static', sm: 'sticky' },
           bottom: 16,
           width: '100%',
           mt: 4,
-          p: 2,
-          px: 3,
+          p: { xs: 1.75, sm: 2 },
+          px: { xs: 2, sm: 3 },
           borderRadius: 3.5,
           border: '1.5px solid #E2E8F0',
           bgcolor: '#FFFFFF',
@@ -1247,7 +1259,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: 2,
+          gap: 1.5,
           zIndex: 1000,
           boxShadow: '0 8px 30px rgba(0,0,0,0.1)'
         }}
@@ -1271,11 +1283,12 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
           </Typography>
         </Box>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
           <Button
             variant="outlined"
             onClick={() => setSummaryOpen(true)}
             sx={{
+              flex: { xs: '1 1 auto', sm: 'none' },
               borderRadius: 2,
               fontWeight: 700,
               textTransform: 'none',
@@ -1292,6 +1305,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
             endIcon={<ArrowForwardRoundedIcon />}
             onClick={() => navigate(`/projects/${projectId}`)}
             sx={{
+              flex: { xs: '1 1 auto', sm: 'none' },
               bgcolor: isPackagingCompleted ? '#16A34A' : '#0284C7',
               color: '#FFFFFF',
               fontWeight: 800,
@@ -1309,7 +1323,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
       </Paper>
 
       {/* CREATE BOX MODAL (Change 9: Dynamic Piece Range / Count Auto-Selector + Comment Box) */}
-      <Dialog open={isAddBoxOpen} onClose={() => setIsAddBoxOpen(false)} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3.5, p: 1 } } }}>
+      <Dialog open={isAddBoxOpen} onClose={() => setIsAddBoxOpen(false)} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 }, p: { xs: 0, sm: 1 } } } }}>
         <DialogTitle sx={{ fontWeight: 900, color: '#0F172A', display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1 }}>
           Create Packing Box
           <IconButton onClick={() => setIsAddBoxOpen(false)} size="small"><CloseRoundedIcon fontSize="small" /></IconButton>
@@ -1327,7 +1341,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
           />
 
           {/* Dynamic Piece Range & Count Selector (Change 9) */}
-          <Box sx={{ p: 2, mb: 2.5, bgcolor: '#F0F9FF', border: '1.5px solid #BAE6FD', borderRadius: 2.5 }}>
+          <Box sx={{ p: { xs: 1.5, sm: 2 }, mb: 2.5, bgcolor: '#F0F9FF', border: '1.5px solid #BAE6FD', borderRadius: 2.5 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25, flexWrap: 'wrap', gap: 1 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0369A1' }}>
                 Select Pieces by Range or Count (Auto-Select) *
@@ -1340,7 +1354,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
             </Box>
 
             <Grid container spacing={1.5} alignItems="center">
-              <Grid item xs={4}>
+              <Grid size={{ xs: 6, sm: 4 }}>
                 <TextField
                   size="small"
                   fullWidth
@@ -1352,7 +1366,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
                   slotProps={{ input: { sx: { bgcolor: '#FFFFFF', borderRadius: 1.5, fontWeight: 800 } } }}
                 />
               </Grid>
-              <Grid item xs={4}>
+              <Grid size={{ xs: 6, sm: 4 }}>
                 <TextField
                   size="small"
                   fullWidth
@@ -1364,7 +1378,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
                   slotProps={{ input: { sx: { bgcolor: '#FFFFFF', borderRadius: 1.5, fontWeight: 800 } } }}
                 />
               </Grid>
-              <Grid item xs={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <TextField
                   size="small"
                   fullWidth
@@ -1470,53 +1484,45 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
           </RadioGroup>
 
           {hasBoxSize === 'yes' && (
-            <Box sx={{ p: 2, bgcolor: '#F0F9FF', border: '1.5px solid #BAE6FD', borderRadius: 2.5, mb: 2 }}>
+            <Box sx={{ p: { xs: 1.5, sm: 2 }, bgcolor: '#F0F9FF', border: '1.5px solid #BAE6FD', borderRadius: 2.5, mb: 2 }}>
               <Typography variant="caption" sx={{ fontWeight: 800, color: '#0369A1', textTransform: 'uppercase', display: 'block', mb: 1.5, letterSpacing: '0.5px' }}>
                 Box Size (L × B × H)
               </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <TextField
-                  size="small"
-                  label="Length (L) *"
-                  placeholder="36"
-                  value={boxLength}
-                  onChange={(e) => setBoxLength(e.target.value)}
-                  slotProps={{
-                    input: {
-                      sx: { bgcolor: '#FFFFFF', borderRadius: 1.5 }
-                    }
-                  }}
-                  sx={{ flex: 1 }}
-                />
-                <Typography variant="body1" sx={{ fontWeight: 800, color: '#64748B' }}>×</Typography>
-                <TextField
-                  size="small"
-                  label="Breadth (B) *"
-                  placeholder="24"
-                  value={boxWidth}
-                  onChange={(e) => setBoxWidth(e.target.value)}
-                  slotProps={{
-                    input: {
-                      sx: { bgcolor: '#FFFFFF', borderRadius: 1.5 }
-                    }
-                  }}
-                  sx={{ flex: 1 }}
-                />
-                <Typography variant="body1" sx={{ fontWeight: 800, color: '#64748B' }}>×</Typography>
-                <TextField
-                  size="small"
-                  label="Height (H) *"
-                  placeholder="12"
-                  value={boxHeight}
-                  onChange={(e) => setBoxHeight(e.target.value)}
-                  slotProps={{
-                    input: {
-                      sx: { bgcolor: '#FFFFFF', borderRadius: 1.5 }
-                    }
-                  }}
-                  sx={{ flex: 1 }}
-                />
-              </Box>
+              <Grid container spacing={1} alignItems="center">
+                <Grid size={{ xs: 4 }}>
+                  <TextField
+                    size="small"
+                    fullWidth
+                    label="Length (L) *"
+                    placeholder="36"
+                    value={boxLength}
+                    onChange={(e) => setBoxLength(e.target.value)}
+                    slotProps={{ input: { sx: { bgcolor: '#FFFFFF', borderRadius: 1.5 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 4 }}>
+                  <TextField
+                    size="small"
+                    fullWidth
+                    label="Breadth (B) *"
+                    placeholder="24"
+                    value={boxWidth}
+                    onChange={(e) => setBoxWidth(e.target.value)}
+                    slotProps={{ input: { sx: { bgcolor: '#FFFFFF', borderRadius: 1.5 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 4 }}>
+                  <TextField
+                    size="small"
+                    fullWidth
+                    label="Height (H) *"
+                    placeholder="12"
+                    value={boxHeight}
+                    onChange={(e) => setBoxHeight(e.target.value)}
+                    slotProps={{ input: { sx: { bgcolor: '#FFFFFF', borderRadius: 1.5 } } }}
+                  />
+                </Grid>
+              </Grid>
             </Box>
           )}
 
@@ -1533,13 +1539,13 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
             sx={{ mb: 1 }}
           />
         </DialogContent>
-        <DialogActions sx={{ p: 2, pt: 1 }}>
-          <Button onClick={() => setIsAddBoxOpen(false)} color="inherit" sx={{ fontWeight: 700, textTransform: 'none' }}>Cancel</Button>
+        <DialogActions sx={{ p: 2, pt: 1, flexWrap: 'wrap', gap: 1 }}>
+          <Button onClick={() => setIsAddBoxOpen(false)} color="inherit" sx={{ fontWeight: 700, textTransform: 'none', width: { xs: '100%', sm: 'auto' } }}>Cancel</Button>
           <Button 
             onClick={handleSaveBox} 
             disabled={isPacking || isSubmitting || selectedPieceIds.length === 0}
             variant="contained" 
-            sx={{ bgcolor: '#0284C7', fontWeight: 800, textTransform: 'none', px: 3, borderRadius: 2, '&:hover': { bgcolor: '#0369A1' } }}
+            sx={{ width: { xs: '100%', sm: 'auto' }, bgcolor: '#0284C7', fontWeight: 800, textTransform: 'none', px: 3, borderRadius: 2, '&:hover': { bgcolor: '#0369A1' } }}
           >
             {isPacking || isSubmitting ? 'Packing...' : `Pack Box (${selectedPieceIds.length} Pcs)`}
           </Button>
@@ -1547,7 +1553,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
       </Dialog>
 
       {/* VIEW BOX PIECES MODAL (Change 6: Show Connected Main Stone / Slab & Global # for each piece) */}
-      <Dialog open={Boolean(viewBox)} onClose={() => setViewBox(null)} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
+      <Dialog open={Boolean(viewBox)} onClose={() => setViewBox(null)} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 } } } }}>
         <DialogTitle sx={{ fontWeight: 800, color: '#0F172A', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           {viewBox?.boxName} - Packed Pieces
           <IconButton onClick={() => setViewBox(null)} size="small"><CloseRoundedIcon fontSize="small" /></IconButton>
@@ -1567,7 +1573,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
             {(viewBox?.pieces || []).map((p: any) => {
               const pArea = parsePieceArea(p.size || p.slabSize || slab?.size);
               return (
-                <Grid item xs={12} sm={6} key={p.id}>
+                <Grid size={{ xs: 12, sm: 6 }} key={p.id}>
                   <Box sx={{ p: 1.5, border: '1.5px solid #BBF7D0', bgcolor: '#F0FDF4', borderRadius: 2.5 }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
                       <Chip
@@ -1595,12 +1601,12 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
           </Grid>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setViewBox(null)} variant="outlined" sx={{ fontWeight: 700 }}>Close</Button>
+          <Button onClick={() => setViewBox(null)} variant="outlined" sx={{ fontWeight: 700, width: { xs: '100%', sm: 'auto' } }}>Close</Button>
         </DialogActions>
       </Dialog>
 
       {/* VIEW PACKING SUMMARY MODAL */}
-      <Dialog open={summaryOpen} onClose={() => setSummaryOpen(false)} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
+      <Dialog open={summaryOpen} onClose={() => setSummaryOpen(false)} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 } } } }}>
         <DialogTitle sx={{ fontWeight: 800, color: '#0F172A', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           Packing Summary
           <IconButton onClick={() => setSummaryOpen(false)} size="small"><CloseRoundedIcon fontSize="small" /></IconButton>
@@ -1608,9 +1614,9 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, my: 1 }}>
             {packedBoxes.map((b: any) => (
-              <Box key={b.logId} sx={{ p: 1.5, border: '1px solid #E2E8F0', borderRadius: 2, bgcolor: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>{b.boxName}</Typography>
+              <Box key={b.logId} sx={{ p: 1.5, border: '1px solid #E2E8F0', borderRadius: 2, bgcolor: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800, wordBreak: 'break-word' }}>{b.boxName}</Typography>
                   <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>
                     {b.boxSize ? `Size: ${b.boxSize} • ` : ''}{b.pieceCount} Pieces • {b.area} Sq.Ft
                   </Typography>
@@ -1621,7 +1627,7 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
           </Box>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setSummaryOpen(false)} variant="contained" sx={{ bgcolor: '#0284C7', fontWeight: 800 }}>Close</Button>
+          <Button onClick={() => setSummaryOpen(false)} variant="contained" sx={{ bgcolor: '#0284C7', fontWeight: 800, width: { xs: '100%', sm: 'auto' } }}>Close</Button>
         </DialogActions>
       </Dialog>
     </Box>

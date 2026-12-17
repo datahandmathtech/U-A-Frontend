@@ -61,11 +61,19 @@ img, video, canvas {
   max-width: 100%;
 }
 
-/* Global responsive safety for tables & dialogs across mobile screens */
+/* Global responsive safety for tables, media, & dialogs across mobile screens */
 .MuiTableContainer-root {
+  width: 100%;
   max-width: 100% !important;
   overflow-x: auto !important;
   -webkit-overflow-scrolling: touch;
+}
+
+main,
+.MuiPaper-root,
+.MuiCard-root {
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (max-width: 600px) {
@@ -74,6 +82,12 @@ img, video, canvas {
     width: calc(100% - 16px) !important;
     max-width: calc(100% - 16px) !important;
     max-height: calc(100dvh - 16px) !important;
+  }
+
+  .MuiInputBase-input,
+  .MuiSelect-select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 

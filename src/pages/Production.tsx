@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { Box, Typography, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem, Tabs, Tab } from '@mui/material';
+import { Box, Typography, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem, Tabs, Tab, Card, Stack, IconButton } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import CloseIcon from '@mui/icons-material/Close';
 import { useGetWorkOrdersQuery, useGetProjectsQuery, useGetMachinesQuery, useGetProductionLogsQuery, useCreateProductionLogMutation, useUpdateProductionLogMutation, useGetMachineLogsQuery, useGetApprovedLogsQuery } from '../store/apiSlice';
+import { useResponsive } from '../utils/responsive';
 
 const Production: React.FC = () => {
+  const { isMobile, isCompact } = useResponsive();
   const [tab, setTab] = useState(0);
   const { data: workOrders, isLoading: workOrdersLoading, refetch: refetchWorkOrders } = useGetWorkOrdersQuery(undefined);
   const { data: logs, isLoading: logsLoading, refetch: refetchLogs } = useGetProductionLogsQuery(undefined);
@@ -67,11 +70,11 @@ const Production: React.FC = () => {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h4" sx={{ fontWeight: 'bold' }}>Production Management</Typography>
+          <Typography variant="h4" sx={{ fontWeight: 'bold', fontSize: { xs: '1.35rem', sm: '2rem' } }}>Production Management</Typography>
           <Typography variant="body2" color="textSecondary">Track daily stages or view overall active work orders.</Typography>
         </Box>
         {tab === 0 && (
-          <Button variant="contained" color="primary" startIcon={<PlayArrowIcon />} onClick={handleOpen} sx={{ borderRadius: 8 }}>
+          <Button variant="contained" color="primary" startIcon={<PlayArrowIcon />} onClick={handleOpen} sx={{ borderRadius: 8, width: { xs: '100%', sm: 'auto' } }}>
             Start New Stage
           </Button>
         )}
@@ -87,6 +90,49 @@ const Production: React.FC = () => {
       </Paper>
 
       {tab === 0 && (
+        isCompact ? (
+          <Stack spacing={1.5}>
+            {logsLoading ? (
+              <Paper elevation={0} sx={{ p: 3, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>Loading Supervisor Logbook...</Paper>
+            ) : logs?.length === 0 ? (
+              <Paper elevation={0} sx={{ p: 3, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>No production logs found.</Paper>
+            ) : (
+              logs?.map((log: any) => (
+                <Card key={log.id} elevation={0} sx={{ p: 1.75, borderRadius: 3, border: '1px solid', borderColor: 'divider', bgcolor: log.status === 'completed' ? 'rgba(76, 175, 80, 0.04)' : '#FFFFFF' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1 }}>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography sx={{ fontWeight: 800, color: 'primary.main' }}>{log.project?.projectId || log.projectId}</Typography>
+                      <Typography variant="caption" sx={{ display: 'block', fontWeight: 600 }}>{log.project?.name || 'Unknown Project'}</Typography>
+                    </Box>
+                    <Chip label={log.status.toUpperCase()} color={log.status === 'in_progress' ? 'warning' : 'success'} size="small" sx={{ fontWeight: 'bold' }} />
+                  </Box>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 1 }}>
+                    <Chip label={log.stage.toUpperCase()} color="secondary" size="small" sx={{ fontWeight: 'bold' }} />
+                    <Chip label={log.machine?.name || 'Manual Labor'} size="small" variant="outlined" />
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mt: 1.25 }}>
+                    <Typography variant="caption" color="textSecondary">
+                      {new Date(log.startTime).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' })} • {new Date(log.startTime).toLocaleTimeString()}
+                    </Typography>
+                    {log.status === 'completed' ? (
+                      <Typography variant="body2" sx={{ fontWeight: 'bold', color: 'success.main' }}>{log.quantityProduced} Sq.Ft.</Typography>
+                    ) : (
+                      <Typography variant="caption" color="textSecondary">Output Pending</Typography>
+                    )}
+                  </Box>
+                  {log.remarks && (
+                    <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 0.75 }}>{log.remarks}</Typography>
+                  )}
+                  {log.status === 'in_progress' && (
+                    <Button size="small" fullWidth variant="contained" color="success" startIcon={<CheckCircleIcon />} onClick={() => handleOpenComplete(log)} sx={{ borderRadius: 6, mt: 1.25 }}>
+                      Record Output
+                    </Button>
+                  )}
+                </Card>
+              ))
+            )}
+          </Stack>
+        ) : (
         <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 4 }}>
           <Table sx={{ minWidth: 780 }}>
             <TableHead sx={{ backgroundColor: 'rgba(0,0,0,0.02)' }}>
@@ -164,9 +210,38 @@ const Production: React.FC = () => {
             </TableBody>
           </Table>
         </TableContainer>
+        )
       )}
 
       {tab === 1 && (
+        isCompact ? (
+          <Stack spacing={1.5}>
+            {workOrdersLoading ? (
+              <Paper elevation={0} sx={{ p: 3, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>Loading Active Work Orders...</Paper>
+            ) : workOrders?.length === 0 ? (
+              <Paper elevation={0} sx={{ p: 3, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>No active work orders found.</Paper>
+            ) : (
+              workOrders?.map((wo: any) => (
+                <Card key={wo.id} elevation={0} sx={{ p: 1.75, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1 }}>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography sx={{ fontWeight: 'bold', color: 'primary.main' }}>{wo.projectId}</Typography>
+                      <Typography variant="body2">{wo.clientDemand}</Typography>
+                    </Box>
+                    <Chip label={wo.status} color={wo.status === 'In Progress' ? 'warning' : 'success'} size="small" sx={{ fontWeight: 'bold' }} />
+                  </Box>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1, alignItems: 'center' }}>
+                    <Chip label={wo.machinesUsed} size="small" />
+                    <Typography variant="caption" sx={{ fontWeight: 'bold' }}>{wo.totalUsageTime}</Typography>
+                  </Box>
+                  <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 0.75 }}>
+                    {wo.dateRange} • {wo.startTime && wo.endTime ? `${new Date(wo.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${new Date(wo.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'N/A'}
+                  </Typography>
+                </Card>
+              ))
+            )}
+          </Stack>
+        ) : (
         <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 4 }}>
           <Table>
             <TableHead sx={{ backgroundColor: 'rgba(0,0,0,0.02)' }}>
@@ -221,9 +296,38 @@ const Production: React.FC = () => {
             </TableBody>
           </Table>
         </TableContainer>
+        )
       )}
 
       {tab === 2 && (
+        isCompact ? (
+          <Stack spacing={1.5}>
+            {machineLogsLoading ? (
+              <Paper elevation={0} sx={{ p: 3, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>Loading Machine Logs...</Paper>
+            ) : machineLogs?.length === 0 ? (
+              <Paper elevation={0} sx={{ p: 3, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>No machine logs found.</Paper>
+            ) : (
+              machineLogs?.map((log: any) => (
+                <Card key={log.id} elevation={0} sx={{ p: 1.75, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1 }}>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography fontWeight="bold" color="primary.main">{log.project?.name || 'N/A'}</Typography>
+                      <Typography variant="caption" color="textSecondary">{log.machine?.name} • {log.operator?.name || 'N/A'}</Typography>
+                    </Box>
+                    <Chip label={log.status.toUpperCase()} color={log.status === 'active' ? 'warning' : 'success'} size="small" sx={{ fontWeight: 'bold' }} />
+                  </Box>
+                  <Typography variant="caption" sx={{ display: 'block', mt: 1 }}>
+                    In: {new Date(log.startTime).toLocaleString('en-GB')}
+                  </Typography>
+                  <Typography variant="caption" sx={{ display: 'block' }}>
+                    Out: {log.endTime ? new Date(log.endTime).toLocaleString('en-GB') : '-'} ({log.endTime ? `${((new Date(log.endTime).getTime() - new Date(log.startTime).getTime()) / (1000 * 60 * 60)).toFixed(2)} Hrs` : 'Running'})
+                  </Typography>
+                  {log.remarks && <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 0.5 }}>{log.remarks}</Typography>}
+                </Card>
+              ))
+            )}
+          </Stack>
+        ) : (
         <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 4 }}>
           <Table>
             <TableHead sx={{ backgroundColor: 'rgba(0,0,0,0.02)' }}>
@@ -271,10 +375,31 @@ const Production: React.FC = () => {
             </TableBody>
           </Table>
         </TableContainer>
+        )
       )}
 
       {/* Tab 3: Material Tracking (IN/OUT) */}
       {tab === 3 && (
+        isCompact ? (
+          <Stack spacing={1.5}>
+            {approvedLogs?.length ? approvedLogs.map((log: any) => (
+              <Card key={log.id} elevation={0} sx={{ p: 1.75, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                  <Chip label={log.transactionType === 'OUT' ? 'OUT (Given)' : 'IN (Received)'} color={log.transactionType === 'OUT' ? 'warning' : 'info'} size="small" sx={{ fontWeight: 'bold' }} />
+                  <Typography variant="caption" color="textSecondary">
+                    {new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+                  </Typography>
+                </Box>
+                <Typography variant="subtitle2" fontWeight="bold" sx={{ mt: 1 }}>{log.stage}</Typography>
+                <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>
+                  Project: {log.project?.projectId || 'Unassigned'} • Worker: {log.worker?.name || 'Unknown'} • Qty: {log.quantityProduced} pcs
+                </Typography>
+              </Card>
+            )) : (
+              <Paper elevation={0} sx={{ p: 4, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>No approved material logs yet.</Paper>
+            )}
+          </Stack>
+        ) : (
         <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 4 }}>
           <Table>
             <TableHead sx={{ backgroundColor: 'rgba(0,0,0,0.02)' }}>
@@ -318,11 +443,15 @@ const Production: React.FC = () => {
             </TableBody>
           </Table>
         </TableContainer>
+        )
       )}
 
       {/* Start Production Dialog */}
-      <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
-        <DialogTitle sx={{ fontWeight: 'bold' }}>Start Production Stage</DialogTitle>
+      <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 4 } } } }}>
+        <DialogTitle sx={{ fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>Start Production Stage</span>
+          {isMobile && <IconButton size="small" onClick={handleClose}><CloseIcon /></IconButton>}
+        </DialogTitle>
         <DialogContent dividers>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 1 }}>
             <TextField
@@ -337,7 +466,7 @@ const Production: React.FC = () => {
               ))}
               {activeWorkOrders.length === 0 && <MenuItem disabled>No Active Work Orders</MenuItem>}
             </TextField>
-            <Box sx={{ display: 'flex', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
               <TextField
                 select
                 sx={{ flex: 1 }}
@@ -375,14 +504,14 @@ const Production: React.FC = () => {
             />
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 0 }}>
-          <Button onClick={handleClose}>Cancel</Button>
-          <Button variant="contained" color="primary" onClick={handleSubmit} disabled={!formData.projectId}>Start Stage</Button>
+        <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 0 }, flexWrap: 'wrap', gap: 1 }}>
+          <Button onClick={handleClose} sx={{ width: { xs: '100%', sm: 'auto' } }}>Cancel</Button>
+          <Button variant="contained" color="primary" onClick={handleSubmit} disabled={!formData.projectId} sx={{ width: { xs: '100%', sm: 'auto' } }}>Start Stage</Button>
         </DialogActions>
       </Dialog>
 
       {/* Complete Production Dialog (Record Output) */}
-      <Dialog open={completeOpen} onClose={() => setCompleteOpen(false)} maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
+      <Dialog open={completeOpen} onClose={() => setCompleteOpen(false)} maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: { xs: 2.5, sm: 4 } } } }}>
         <DialogTitle sx={{ fontWeight: 'bold' }}>Record Daily Output</DialogTitle>
         <DialogContent>
           <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -407,9 +536,9 @@ const Production: React.FC = () => {
             />
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 0 }}>
-          <Button onClick={() => setCompleteOpen(false)}>Cancel</Button>
-          <Button variant="contained" color="success" onClick={handleCompleteSubmit} disabled={!completeData.quantityProduced}>End Stage & Save Output</Button>
+        <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: 0, flexWrap: 'wrap', gap: 1 }}>
+          <Button onClick={() => setCompleteOpen(false)} sx={{ width: { xs: '100%', sm: 'auto' } }}>Cancel</Button>
+          <Button variant="contained" color="success" onClick={handleCompleteSubmit} disabled={!completeData.quantityProduced} sx={{ width: { xs: '100%', sm: 'auto' } }}>End Stage & Save Output</Button>
         </DialogActions>
       </Dialog>
     </Box>

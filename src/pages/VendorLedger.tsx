@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import {
   Box, Typography, Paper, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, Chip, IconButton, Button, Grid, Select, MenuItem, Dialog
+  TableHead, TableRow, Chip, IconButton, Button, Grid, Select, MenuItem, Dialog, Card, Stack
 } from '@mui/material';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -25,6 +25,7 @@ import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import ManagerStyleEntryDialog from '../components/ManagerStyleEntryDialog';
 import { getOptimizedUrl, getFullQualityUrl } from '../utils/cloudinary';
+import { useResponsive } from '../utils/responsive';
 
 const DEFAULT_STAGE_TABS = ['Production', 'Spare Part', 'Polishing', 'Packing', 'Dispatch'];
 
@@ -60,6 +61,7 @@ const formatTime = (dateStr: any) => {
 };
 
 const VendorLedger: React.FC = () => {
+  const { isMobile, isCompact } = useResponsive();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -226,7 +228,7 @@ const VendorLedger: React.FC = () => {
         </Box>
 
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
-          <Typography variant="h5" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.3px' }}>
+          <Typography variant="h5" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.3px', fontSize: { xs: '1.25rem', sm: '1.5rem' }, wordBreak: 'break-word' }}>
             {vendor?.name || 'rajendra ji cutting'} - Vendor Ledger Account
           </Typography>
 
@@ -245,6 +247,7 @@ const VendorLedger: React.FC = () => {
               borderRadius: 2,
               px: 2.8,
               py: 1,
+              width: { xs: '100%', sm: 'auto' },
               boxShadow: '0 2px 8px rgba(192, 132, 43, 0.25)',
               '&:hover': { bgcolor: '#A36E20' }
             }}
@@ -255,7 +258,7 @@ const VendorLedger: React.FC = () => {
       </Box>
 
       {/* 2. STAGE TABS BAR WITH DROPDOWN ARROWS (Exact Match to User UI) */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2, flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 }, mb: 2, flexWrap: 'wrap' }}>
         {stageTabs.map((tab) => {
           const isActive = activeStageTab === tab;
           return (
@@ -266,9 +269,9 @@ const VendorLedger: React.FC = () => {
               sx={{
                 textTransform: 'none',
                 fontWeight: 800,
-                fontSize: '0.88rem',
-                px: 2.2,
-                py: 0.75,
+                fontSize: { xs: '0.8rem', sm: '0.88rem' },
+                px: { xs: 1.5, sm: 2.2 },
+                py: { xs: 0.6, sm: 0.75 },
                 borderRadius: 2,
                 bgcolor: isActive ? '#1976D2' : '#FFFFFF',
                 color: isActive ? '#FFFFFF' : '#334155',
@@ -288,7 +291,7 @@ const VendorLedger: React.FC = () => {
       {/* 4. 4 KPI CARDS IN A ROW WITH ICON SQUARES (Exact Match to User UI) */}
       <Grid container spacing={2} sx={{ mb: 2.5 }}>
         {/* Production Pending */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Paper
             elevation={0}
             onClick={() => setActiveStageTab('Production')}
@@ -320,7 +323,7 @@ const VendorLedger: React.FC = () => {
         </Grid>
 
         {/* Spare Pending */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Paper
             elevation={0}
             onClick={() => setActiveStageTab('Spare Part')}
@@ -352,7 +355,7 @@ const VendorLedger: React.FC = () => {
         </Grid>
 
         {/* Polishing Pending */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Paper
             elevation={0}
             onClick={() => setActiveStageTab('Polishing')}
@@ -384,7 +387,7 @@ const VendorLedger: React.FC = () => {
         </Grid>
 
         {/* Total Pending */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Paper
             elevation={0}
             sx={{
@@ -429,9 +432,9 @@ const VendorLedger: React.FC = () => {
           gap: 1.5
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', width: { xs: '100%', md: 'auto' } }}>
           {/* Track By */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569' }}>Track By</Typography>
             <Select
               size="small"
@@ -451,7 +454,7 @@ const VendorLedger: React.FC = () => {
           </Box>
 
           {/* Work Stage (Sheet) */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569' }}>Work Stage (Sheet)</Typography>
             <Select
               size="small"
@@ -474,7 +477,7 @@ const VendorLedger: React.FC = () => {
           </Box>
 
           {/* Date Range */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569' }}>Date Range</Typography>
             <Box
               sx={{
@@ -488,17 +491,38 @@ const VendorLedger: React.FC = () => {
                 bgcolor: '#F8FAFC',
                 fontSize: '0.82rem',
                 fontWeight: 600,
-                color: '#334155'
+                color: '#334155',
+                maxWidth: '100%'
               }}
             >
-              <CalendarMonthOutlinedIcon sx={{ fontSize: 16, color: '#64748B' }} />
-              <span>01-09-2026  -  30-09-2026</span>
-              <KeyboardArrowDownIcon sx={{ fontSize: 16, color: '#64748B' }} />
+              <CalendarMonthOutlinedIcon sx={{ fontSize: 16, color: '#64748B', flexShrink: 0 }} />
+              <span>01-09-2026 - 30-09-2026</span>
+              <KeyboardArrowDownIcon sx={{ fontSize: 16, color: '#64748B', flexShrink: 0 }} />
             </Box>
           </Box>
         </Box>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: { xs: '100%', md: 'auto' }, justifyContent: { xs: 'flex-end', md: 'flex-start' } }}>
+          {isCompact && (
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<SwapVertIcon sx={{ fontSize: 16 }} />}
+              onClick={() => setSortAsc(!sortAsc)}
+              sx={{
+                borderRadius: 1.5,
+                textTransform: 'none',
+                fontWeight: 700,
+                fontSize: '0.82rem',
+                borderColor: '#CBD5E1',
+                color: '#334155',
+                py: 0.6,
+                px: 1.25
+              }}
+            >
+              {sortAsc ? 'Oldest' : 'Newest'}
+            </Button>
+          )}
           <Button
             variant="outlined"
             size="small"
@@ -523,13 +547,13 @@ const VendorLedger: React.FC = () => {
         </Box>
       </Paper>
 
-      {/* 6. LEDGER TABLE CONTAINER (Exact Match to User UI) */}
-      <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 2.5, overflowX: 'auto' }}>
+      {/* 6. LEDGER TABLE / COMPACT CARDS CONTAINER */}
+      <Paper elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 2.5, overflow: 'hidden' }}>
         {/* Table Header Row: Production Ledger (Work Stage: Production) + Current Balance (Pending) */}
-        <Box sx={{ px: 2.5, py: 1.5, bgcolor: '#FFFFFF', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <SettingsOutlinedIcon sx={{ color: '#1976D2', fontSize: 20 }} />
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#1976D2' }}>
+        <Box sx={{ px: { xs: 1.75, sm: 2.5 }, py: 1.5, bgcolor: '#FFFFFF', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+            <SettingsOutlinedIcon sx={{ color: '#1976D2', fontSize: 20, flexShrink: 0 }} />
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#1976D2', wordBreak: 'break-word' }}>
               {activeStageTab} Ledger (Work Stage: {activeStageTab})
             </Typography>
           </Box>
@@ -549,181 +573,338 @@ const VendorLedger: React.FC = () => {
           </Box>
         </Box>
 
-        <Table size="small">
-          <TableHead sx={{ bgcolor: '#F8FAFC' }}>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem', width: 45 }}>#</TableCell>
-              <TableCell
-                onClick={() => setSortAsc(!sortAsc)}
-                sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem', cursor: 'pointer', userSelect: 'none' }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  DATE
-                  <SwapVertIcon sx={{ fontSize: 16, color: '#64748B' }} />
-                </Box>
-              </TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem' }}>MATERIAL TYPE</TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem' }}>VEHICLE / REF</TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#DC2626', fontSize: '0.78rem' }}>OUTWARD (-)</TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.78rem' }}>INWARD (+)</TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#1D4ED8', fontSize: '0.78rem' }}>RUNNING BALANCE</TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem' }}>STATUS</TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem' }}>PHOTO</TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem' }}>REMARKS</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
+        {isCompact ? (
+          <Stack spacing={1.25} sx={{ p: 1.5, bgcolor: '#F8FAFC' }}>
             {activeEntries.map((entry: any, idx: number) => {
               const isOut = entry.piecesOut > 0 || entry.transactionType === 'OUT';
+              const entryPhotos: string[] = (Array.isArray(entry.photoUrls) && entry.photoUrls.length > 0)
+                ? entry.photoUrls
+                : (Array.isArray(entry.startPhotos?.photos) && entry.startPhotos.photos.length > 0)
+                  ? entry.startPhotos.photos
+                  : (entry.photoUrl ? [entry.photoUrl] : []);
+              const primaryEntryPhoto = entryPhotos[0];
+
               return (
-                <TableRow
+                <Card
                   key={entry.id || idx}
-                  hover
+                  elevation={0}
                   onClick={() => {
                     setEditLog(entry.rawLog || entry);
                     setEntryModalOpen(true);
                   }}
                   sx={{
+                    p: 1.75,
+                    borderRadius: 2.5,
                     cursor: 'pointer',
-                    bgcolor: isOut ? 'rgba(254, 242, 242, 0.35)' : 'rgba(240, 253, 244, 0.35)',
-                    '&:hover': {
-                      bgcolor: isOut ? 'rgba(254, 226, 226, 0.55) !important' : 'rgba(220, 252, 231, 0.55) !important'
-                    }
+                    border: '1px solid',
+                    borderColor: isOut ? '#FECACA' : '#BBF7D0',
+                    bgcolor: isOut ? '#FFFDFD' : '#F8FFFA'
                   }}
                 >
-                  <TableCell sx={{ color: '#64748B', fontWeight: 600, fontSize: '0.8rem', py: 1.1 }}>
-                    {idx + 1}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 600, color: '#1E293B', fontSize: '0.82rem', py: 1.1 }}>
-                    <Typography sx={{ fontSize: '0.82rem', fontWeight: 600, color: '#1E293B' }}>
-                      {formatDate(entry.date || entry.createdAt)}
-                    </Typography>
-                    {formatTime(entry.createdAt || entry.date) && (
-                      <Typography sx={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 500 }}>
-                        {formatTime(entry.createdAt || entry.date)}
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 600, color: '#334155', fontSize: '0.82rem', py: 1.1 }}>
-                    {entry.stage || activeStageTab}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 600, color: '#475569', fontSize: '0.82rem', py: 1.1 }}>
-                    {entry.vehicleNumber || '-'}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 800, color: '#DC2626', fontSize: '0.84rem', py: 1.1 }}>
-                    {entry.piecesOut > 0 ? `${entry.piecesOut} pcs` : '-'}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.84rem', py: 1.1 }}>
-                    {entry.piecesIn > 0 ? `${entry.piecesIn} pcs` : '-'}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 800, color: '#1D4ED8', fontSize: '0.84rem', py: 1.1 }}>
-                    {entry.stageBalance} (Pending)
-                  </TableCell>
-                  <TableCell sx={{ py: 1.1 }}>
-                    {isOut ? (
-                      <Chip
-                        label="OUT (-)"
-                        size="small"
-                        sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 800, fontSize: '0.72rem', height: 22, borderRadius: 1.5 }}
-                      />
-                    ) : (
-                      <Chip
-                        label="IN (+)"
-                        size="small"
-                        sx={{ bgcolor: '#DCFCE7', color: '#16A34A', fontWeight: 800, fontSize: '0.72rem', height: 22, borderRadius: 1.5 }}
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell sx={{ py: 1.1 }}>
-                    {(() => {
-                      const entryPhotos: string[] = (Array.isArray(entry.photoUrls) && entry.photoUrls.length > 0)
-                        ? entry.photoUrls
-                        : (Array.isArray(entry.startPhotos?.photos) && entry.startPhotos.photos.length > 0)
-                          ? entry.startPhotos.photos
-                          : (entry.photoUrl ? [entry.photoUrl] : []);
-                      const primaryEntryPhoto = entryPhotos[0];
-
-                      return primaryEntryPhoto ? (
-                        <Box
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPreviewPhoto({
-                              url: primaryEntryPhoto,
-                              urls: entryPhotos,
-                              activeIndex: 0,
-                              remarks: entry.remarks,
-                              title: `${vendor?.name || 'Vendor'} • ${entry.stage || activeStageTab}`,
-                              date: entry.date || entry.createdAt,
-                              qty: entry.piecesOut || entry.piecesIn || entry.quantityProduced,
-                              type: entry.transactionType || (entry.piecesOut ? 'OUT' : 'IN')
-                            });
-                          }}
-                          sx={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 1.5,
-                            overflow: 'hidden',
-                            border: '1.5px solid #CBD5E1',
-                            cursor: 'pointer',
-                            position: 'relative',
-                            boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
-                            transition: 'all 0.15s ease',
-                            '&:hover': { transform: 'scale(1.12)', borderColor: '#0284C7' }
-                          }}
-                        >
-                          <img
-                            src={getOptimizedUrl(primaryEntryPhoto)}
-                            alt="Proof"
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                        <Typography sx={{ color: '#64748B', fontWeight: 700, fontSize: '0.78rem' }}>
+                          #{idx + 1}
+                        </Typography>
+                        <Typography sx={{ fontSize: '0.82rem', fontWeight: 700, color: '#1E293B' }}>
+                          {formatDate(entry.date || entry.createdAt)}
+                        </Typography>
+                        {formatTime(entry.createdAt || entry.date) && (
+                          <Typography sx={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 500 }}>
+                            {formatTime(entry.createdAt || entry.date)}
+                          </Typography>
+                        )}
+                        {isOut ? (
+                          <Chip
+                            label="OUT (-)"
+                            size="small"
+                            sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 800, fontSize: '0.7rem', height: 21, borderRadius: 1.5 }}
                           />
-                          {entryPhotos.length > 1 && (
-                            <Box
-                              sx={{
-                                position: 'absolute',
-                                bottom: 0,
-                                right: 0,
-                                bgcolor: 'rgba(15, 23, 42, 0.9)',
-                                color: '#FFFFFF',
-                                fontSize: '0.58rem',
-                                fontWeight: 900,
-                                px: 0.4,
-                                py: 0.05,
-                                borderTopLeftRadius: 4
-                              }}
-                            >
-                              +{entryPhotos.length - 1}
-                            </Box>
-                          )}
-                        </Box>
-                      ) : (
-                        <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 600 }}>-</Typography>
-                      );
-                    })()}
-                  </TableCell>
-                  <TableCell sx={{ color: '#475569', fontWeight: 500, fontSize: '0.82rem', py: 1.1 }}>
-                    {entry.remarks ? (
-                      <Typography sx={{ color: '#0F172A', fontWeight: 600, fontSize: '0.82rem' }}>
-                        {entry.remarks}
+                        ) : (
+                          <Chip
+                            label="IN (+)"
+                            size="small"
+                            sx={{ bgcolor: '#DCFCE7', color: '#16A34A', fontWeight: 800, fontSize: '0.7rem', height: 21, borderRadius: 1.5 }}
+                          />
+                        )}
+                      </Box>
+                      <Typography sx={{ fontWeight: 700, color: '#334155', fontSize: '0.82rem', mt: 0.5 }}>
+                        {entry.stage || activeStageTab} {entry.vehicleNumber ? `• ${entry.vehicleNumber}` : ''}
                       </Typography>
-                    ) : (
-                      <Typography sx={{ color: '#64748B', fontWeight: 500, fontSize: '0.82rem' }}>
-                        {entry.productName || (isOut ? 'Material sent to vendor' : 'Received from vendor')}
-                      </Typography>
+                    </Box>
+
+                    {primaryEntryPhoto && (
+                      <Box
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreviewPhoto({
+                            url: primaryEntryPhoto,
+                            urls: entryPhotos,
+                            activeIndex: 0,
+                            remarks: entry.remarks,
+                            title: `${vendor?.name || 'Vendor'} • ${entry.stage || activeStageTab}`,
+                            date: entry.date || entry.createdAt,
+                            qty: entry.piecesOut || entry.piecesIn || entry.quantityProduced,
+                            type: entry.transactionType || (entry.piecesOut ? 'OUT' : 'IN')
+                          });
+                        }}
+                        sx={{
+                          width: 42,
+                          height: 42,
+                          borderRadius: 1.5,
+                          overflow: 'hidden',
+                          border: '1.5px solid #CBD5E1',
+                          cursor: 'pointer',
+                          position: 'relative',
+                          flexShrink: 0
+                        }}
+                      >
+                        <img
+                          src={getOptimizedUrl(primaryEntryPhoto)}
+                          alt="Proof"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                        {entryPhotos.length > 1 && (
+                          <Box
+                            sx={{
+                              position: 'absolute',
+                              bottom: 0,
+                              right: 0,
+                              bgcolor: 'rgba(15, 23, 42, 0.9)',
+                              color: '#FFFFFF',
+                              fontSize: '0.58rem',
+                              fontWeight: 900,
+                              px: 0.4,
+                              py: 0.05,
+                              borderTopLeftRadius: 4
+                            }}
+                          >
+                            +{entryPhotos.length - 1}
+                          </Box>
+                        )}
+                      </Box>
                     )}
-                  </TableCell>
-                </TableRow>
+                  </Box>
+
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1, my: 1, p: 1, borderRadius: 1.5, bgcolor: '#FFFFFF', border: '1px solid #E2E8F0', textAlign: 'center' }}>
+                    <Box>
+                      <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, display: 'block' }}>OUT (-)</Typography>
+                      <Typography sx={{ fontWeight: 800, color: '#DC2626', fontSize: '0.84rem' }}>
+                        {entry.piecesOut > 0 ? `${entry.piecesOut} pcs` : '-'}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, display: 'block' }}>IN (+)</Typography>
+                      <Typography sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.84rem' }}>
+                        {entry.piecesIn > 0 ? `${entry.piecesIn} pcs` : '-'}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, display: 'block' }}>BALANCE</Typography>
+                      <Typography sx={{ fontWeight: 800, color: '#1D4ED8', fontSize: '0.84rem' }}>
+                        {entry.stageBalance} pcs
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  {entry.remarks ? (
+                    <Typography sx={{ color: '#0F172A', fontWeight: 600, fontSize: '0.8rem', wordBreak: 'break-word' }}>
+                      {entry.remarks}
+                    </Typography>
+                  ) : (
+                    <Typography sx={{ color: '#64748B', fontWeight: 500, fontSize: '0.8rem', wordBreak: 'break-word' }}>
+                      {entry.productName || (isOut ? 'Material sent to vendor' : 'Received from vendor')}
+                    </Typography>
+                  )}
+                </Card>
               );
             })}
             {activeEntries.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={10} align="center" sx={{ py: 5, color: '#64748B', fontWeight: 600 }}>
-                  No {activeStageTab} transactions recorded yet for this vendor.
-                </TableCell>
-              </TableRow>
+              <Box sx={{ py: 5, textAlign: 'center', color: '#64748B', fontWeight: 600 }}>
+                No {activeStageTab} transactions recorded yet for this vendor.
+              </Box>
             )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+          </Stack>
+        ) : (
+          <TableContainer sx={{ overflowX: 'auto' }}>
+            <Table size="small" sx={{ minWidth: 820 }}>
+              <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem', width: 45 }}>#</TableCell>
+                  <TableCell
+                    onClick={() => setSortAsc(!sortAsc)}
+                    sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem', cursor: 'pointer', userSelect: 'none' }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      DATE
+                      <SwapVertIcon sx={{ fontSize: 16, color: '#64748B' }} />
+                    </Box>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem' }}>MATERIAL TYPE</TableCell>
+                  <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem' }}>VEHICLE / REF</TableCell>
+                  <TableCell sx={{ fontWeight: 800, color: '#DC2626', fontSize: '0.78rem' }}>OUTWARD (-)</TableCell>
+                  <TableCell sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.78rem' }}>INWARD (+)</TableCell>
+                  <TableCell sx={{ fontWeight: 800, color: '#1D4ED8', fontSize: '0.78rem' }}>RUNNING BALANCE</TableCell>
+                  <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem' }}>STATUS</TableCell>
+                  <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem' }}>PHOTO</TableCell>
+                  <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.78rem' }}>REMARKS</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {activeEntries.map((entry: any, idx: number) => {
+                  const isOut = entry.piecesOut > 0 || entry.transactionType === 'OUT';
+                  return (
+                    <TableRow
+                      key={entry.id || idx}
+                      hover
+                      onClick={() => {
+                        setEditLog(entry.rawLog || entry);
+                        setEntryModalOpen(true);
+                      }}
+                      sx={{
+                        cursor: 'pointer',
+                        bgcolor: isOut ? 'rgba(254, 242, 242, 0.35)' : 'rgba(240, 253, 244, 0.35)',
+                        '&:hover': {
+                          bgcolor: isOut ? 'rgba(254, 226, 226, 0.55) !important' : 'rgba(220, 252, 231, 0.55) !important'
+                        }
+                      }}
+                    >
+                      <TableCell sx={{ color: '#64748B', fontWeight: 600, fontSize: '0.8rem', py: 1.1 }}>
+                        {idx + 1}
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 600, color: '#1E293B', fontSize: '0.82rem', py: 1.1 }}>
+                        <Typography sx={{ fontSize: '0.82rem', fontWeight: 600, color: '#1E293B' }}>
+                          {formatDate(entry.date || entry.createdAt)}
+                        </Typography>
+                        {formatTime(entry.createdAt || entry.date) && (
+                          <Typography sx={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 500 }}>
+                            {formatTime(entry.createdAt || entry.date)}
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 600, color: '#334155', fontSize: '0.82rem', py: 1.1 }}>
+                        {entry.stage || activeStageTab}
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 600, color: '#475569', fontSize: '0.82rem', py: 1.1 }}>
+                        {entry.vehicleNumber || '-'}
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 800, color: '#DC2626', fontSize: '0.84rem', py: 1.1 }}>
+                        {entry.piecesOut > 0 ? `${entry.piecesOut} pcs` : '-'}
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.84rem', py: 1.1 }}>
+                        {entry.piecesIn > 0 ? `${entry.piecesIn} pcs` : '-'}
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 800, color: '#1D4ED8', fontSize: '0.84rem', py: 1.1 }}>
+                        {entry.stageBalance} (Pending)
+                      </TableCell>
+                      <TableCell sx={{ py: 1.1 }}>
+                        {isOut ? (
+                          <Chip
+                            label="OUT (-)"
+                            size="small"
+                            sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 800, fontSize: '0.72rem', height: 22, borderRadius: 1.5 }}
+                          />
+                        ) : (
+                          <Chip
+                            label="IN (+)"
+                            size="small"
+                            sx={{ bgcolor: '#DCFCE7', color: '#16A34A', fontWeight: 800, fontSize: '0.72rem', height: 22, borderRadius: 1.5 }}
+                          />
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ py: 1.1 }}>
+                        {(() => {
+                          const entryPhotos: string[] = (Array.isArray(entry.photoUrls) && entry.photoUrls.length > 0)
+                            ? entry.photoUrls
+                            : (Array.isArray(entry.startPhotos?.photos) && entry.startPhotos.photos.length > 0)
+                              ? entry.startPhotos.photos
+                              : (entry.photoUrl ? [entry.photoUrl] : []);
+                          const primaryEntryPhoto = entryPhotos[0];
+
+                          return primaryEntryPhoto ? (
+                            <Box
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPreviewPhoto({
+                                  url: primaryEntryPhoto,
+                                  urls: entryPhotos,
+                                  activeIndex: 0,
+                                  remarks: entry.remarks,
+                                  title: `${vendor?.name || 'Vendor'} • ${entry.stage || activeStageTab}`,
+                                  date: entry.date || entry.createdAt,
+                                  qty: entry.piecesOut || entry.piecesIn || entry.quantityProduced,
+                                  type: entry.transactionType || (entry.piecesOut ? 'OUT' : 'IN')
+                                });
+                              }}
+                              sx={{
+                                width: 36,
+                                height: 36,
+                                borderRadius: 1.5,
+                                overflow: 'hidden',
+                                border: '1.5px solid #CBD5E1',
+                                cursor: 'pointer',
+                                position: 'relative',
+                                boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
+                                transition: 'all 0.15s ease',
+                                '&:hover': { transform: 'scale(1.12)', borderColor: '#0284C7' }
+                              }}
+                            >
+                              <img
+                                src={getOptimizedUrl(primaryEntryPhoto)}
+                                alt="Proof"
+                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                              />
+                              {entryPhotos.length > 1 && (
+                                <Box
+                                  sx={{
+                                    position: 'absolute',
+                                    bottom: 0,
+                                    right: 0,
+                                    bgcolor: 'rgba(15, 23, 42, 0.9)',
+                                    color: '#FFFFFF',
+                                    fontSize: '0.58rem',
+                                    fontWeight: 900,
+                                    px: 0.4,
+                                    py: 0.05,
+                                    borderTopLeftRadius: 4
+                                  }}
+                                >
+                                  +{entryPhotos.length - 1}
+                                </Box>
+                              )}
+                            </Box>
+                          ) : (
+                            <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 600 }}>-</Typography>
+                          );
+                        })()}
+                      </TableCell>
+                      <TableCell sx={{ color: '#475569', fontWeight: 500, fontSize: '0.82rem', py: 1.1 }}>
+                        {entry.remarks ? (
+                          <Typography sx={{ color: '#0F172A', fontWeight: 600, fontSize: '0.82rem' }}>
+                            {entry.remarks}
+                          </Typography>
+                        ) : (
+                          <Typography sx={{ color: '#64748B', fontWeight: 500, fontSize: '0.82rem' }}>
+                            {entry.productName || (isOut ? 'Material sent to vendor' : 'Received from vendor')}
+                          </Typography>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                {activeEntries.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={10} align="center" sx={{ py: 5, color: '#64748B', fontWeight: 600 }}>
+                      No {activeStageTab} transactions recorded yet for this vendor.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+      </Paper>
 
       {/* Manual Entry / Edit Dialog */}
       <ManagerStyleEntryDialog
@@ -748,11 +929,12 @@ const VendorLedger: React.FC = () => {
         onClose={() => setPreviewPhoto(null)}
         maxWidth="md"
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
             sx: {
               bgcolor: '#0F172A',
-              borderRadius: 3,
+              borderRadius: { xs: 0, sm: 3 },
               overflow: 'hidden',
               boxShadow: '0 25px 50px -12px rgba(0,0,0,0.7)',
               border: '1px solid #334155'

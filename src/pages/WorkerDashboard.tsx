@@ -20,6 +20,7 @@ import AddIcon from '@mui/icons-material/Add';
 import CameraswitchIcon from '@mui/icons-material/Cameraswitch';
 
 import { InputAdornment } from '@mui/material';
+import { useResponsive } from '../utils/responsive';
 
 const ImageUploadBox = ({ 
   label, 
@@ -107,6 +108,7 @@ const ImageUploadBox = ({
             {onClear && (
               <IconButton
                 size="small"
+                aria-label="Clear photo"
                 onClick={(e) => {
                   e.stopPropagation();
                   onClear();
@@ -115,13 +117,15 @@ const ImageUploadBox = ({
                   position: 'absolute',
                   top: 4,
                   left: 4,
-                  bgcolor: 'rgba(239, 68, 68, 0.9)',
+                  width: 32,
+                  height: 32,
+                  bgcolor: 'rgba(239, 68, 68, 0.92)',
                   color: 'white',
-                  p: 0.2,
+                  p: 0,
                   '&:hover': { bgcolor: '#DC2626' }
                 }}
               >
-                <CloseIcon sx={{ fontSize: 12 }} />
+                <CloseIcon sx={{ fontSize: 16 }} />
               </IconButton>
             )}
           </>
@@ -157,6 +161,7 @@ const ImageUploadBox = ({
 };
 
 const WorkerDashboard: React.FC = () => {
+  const { isMobile } = useResponsive();
   const user = useSelector((state: any) => state.auth.user);
   const isAuthenticated = useSelector((state: any) => state.auth.isAuthenticated);
   
@@ -507,7 +512,7 @@ const WorkerDashboard: React.FC = () => {
     navigate('/login');
   };
 
-  if (machinesLoading) return <Box sx={{ display: 'flex', height: '100vh', justifyContent: 'center', alignItems: 'center' }}><CircularProgress /></Box>;
+  if (machinesLoading) return <Box sx={{ display: 'flex', height: '100dvh', justifyContent: 'center', alignItems: 'center' }}><CircularProgress /></Box>;
 
   const hasStartPhoto = Boolean(photos.machine || photos.unit || photos.software);
   const startPhotoCount = [photos.machine, photos.unit, photos.software].filter(Boolean).length;
@@ -516,15 +521,17 @@ const WorkerDashboard: React.FC = () => {
   const endPhotoCount = [endPhotos.machine, endPhotos.unit, endPhotos.software].filter(Boolean).length;
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#F8FAFC', pb: 10 }}>
+    <Box sx={{ minHeight: '100dvh', bgcolor: '#F8FAFC', pb: 'max(48px, env(safe-area-inset-bottom))' }}>
       {/* Executive Header */}
       <Paper 
         elevation={0} 
         sx={{ 
           p: { xs: 1.2, sm: 2 }, 
+          pt: { xs: 'max(10px, env(safe-area-inset-top))', sm: 2 },
           bgcolor: '#0F172A', 
           color: 'white', 
           borderBottom: '1px solid rgba(255,255,255,0.08)',
+          borderRadius: 0,
           mb: { xs: 2.5, sm: 4 }, 
           boxShadow: '0 10px 30px -10px rgba(0,0,0,0.3)'
         }}
@@ -558,7 +565,7 @@ const WorkerDashboard: React.FC = () => {
               >
                 {user?.name || 'Worker Portal'}
               </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, mt: 0.2, flexWrap: 'nowrap' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, mt: 0.2, flexWrap: 'wrap' }}>
                 <Chip 
                   label={`ID: ${user?.staffId || '-'}`} 
                   size="small" 
@@ -587,8 +594,9 @@ const WorkerDashboard: React.FC = () => {
               borderRadius: 2, 
               fontWeight: 700,
               fontSize: '0.74rem',
-              py: 0.4,
-              px: { xs: 1, sm: 1.8 },
+              minHeight: 40,
+              py: 0.5,
+              px: { xs: 1.25, sm: 1.8 },
               textTransform: 'none',
               borderColor: 'rgba(239, 68, 68, 0.4)',
               color: '#F87171',
@@ -607,7 +615,7 @@ const WorkerDashboard: React.FC = () => {
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 2.5, md: 4 }, px: { xs: 1.5, sm: 2 }, maxWidth: 1000, mx: 'auto' }}>
         
         {/* Left Column: Main Steps */}
-        <Box sx={{ flex: 1, maxWidth: { md: 600 } }}>
+        <Box sx={{ flex: 1, minWidth: 0, width: '100%', maxWidth: { md: 640 }, mx: 'auto' }}>
         
         {/* Action Buttons for Machine Work */}
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: { xs: 1.2, sm: 2.5 }, mb: 3 }}>
@@ -681,11 +689,12 @@ const WorkerDashboard: React.FC = () => {
           onClose={() => setStartMachineDialogOpen(false)} 
           maxWidth="sm" 
           fullWidth
+          fullScreen={isMobile}
           slotProps={{
             paper: {
               sx: {
-                borderRadius: { xs: 3, sm: 4 },
-                m: { xs: 1.5, sm: 2 },
+                borderRadius: { xs: 0, sm: 4 },
+                m: { xs: 0, sm: 2 },
                 overflow: 'hidden',
                 boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.25)',
                 border: '1px solid #E2E8F0'
@@ -694,12 +703,12 @@ const WorkerDashboard: React.FC = () => {
           }}
         >
           {/* Modern Header */}
-          <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.8, sm: 2.5 }, bgcolor: '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Box sx={{ width: { xs: 34, sm: 40 }, height: { xs: 34, sm: 40 }, borderRadius: 2, bgcolor: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.5, sm: 2.5 }, bgcolor: '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: 1 }}>
+              <Box sx={{ width: { xs: 34, sm: 40 }, height: { xs: 34, sm: 40 }, borderRadius: 2, bgcolor: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <PrecisionManufacturingIcon sx={{ color: '#4ADE80', fontSize: { xs: 18, sm: 22 } }} />
               </Box>
-              <Box>
+              <Box sx={{ minWidth: 0 }}>
                 <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '0.98rem', sm: '1.1rem' }, color: '#FFFFFF', lineHeight: 1.2 }}>
                   Start Machine Work
                 </Typography>
@@ -708,8 +717,8 @@ const WorkerDashboard: React.FC = () => {
                 </Typography>
               </Box>
             </Box>
-            <IconButton onClick={() => setStartMachineDialogOpen(false)} sx={{ color: '#94A3B8', '&:hover': { color: '#FFFFFF' }, p: 0.5 }}>
-              <CloseIcon sx={{ fontSize: 18 }} />
+            <IconButton aria-label="Close" onClick={() => setStartMachineDialogOpen(false)} sx={{ color: '#94A3B8', '&:hover': { color: '#FFFFFF' }, minWidth: 40, minHeight: 40, flexShrink: 0 }}>
+              <CloseIcon sx={{ fontSize: 20 }} />
             </IconButton>
           </Box>
 
@@ -776,7 +785,7 @@ const WorkerDashboard: React.FC = () => {
               </Box>
 
               <Box sx={{ pt: 0.5 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.8 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 0.8 }}>
                   <Typography sx={{ color: '#1E293B', fontWeight: 700, fontSize: '0.82rem' }}>
                     2. Workstation Photos
                   </Typography>
@@ -798,7 +807,7 @@ const WorkerDashboard: React.FC = () => {
                   Attach at least 1 photo (Machine, Stone/Unit, or CNC Software screen).
                 </Typography>
                 
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: { xs: 1, sm: 1.5 } }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' }, gap: { xs: 1.25, sm: 1.5 } }}>
                   <ImageUploadBox 
                     label="MACHINE" 
                     previewUrl={photos.machine} 
@@ -823,11 +832,10 @@ const WorkerDashboard: React.FC = () => {
             </Box>
           </DialogContent>
           
-          <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, px: { xs: 2, sm: 3 }, bgcolor: '#F8FAFC', borderTop: '1px solid #E2E8F0', justifyContent: 'space-between' }}>
+          <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, px: { xs: 2, sm: 3 }, bgcolor: '#F8FAFC', borderTop: '1px solid #E2E8F0', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
             <Button 
               onClick={() => setStartMachineDialogOpen(false)} 
-              size="small"
-              sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none' }}
+              sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none', minHeight: 40 }}
             >
               Cancel
             </Button>
@@ -873,11 +881,12 @@ const WorkerDashboard: React.FC = () => {
           onClose={() => setEndMachineDialogOpen(false)} 
           maxWidth="sm" 
           fullWidth
+          fullScreen={isMobile}
           slotProps={{
             paper: {
               sx: {
-                borderRadius: { xs: 3, sm: 4 },
-                m: { xs: 1.5, sm: 2 },
+                borderRadius: { xs: 0, sm: 4 },
+                m: { xs: 0, sm: 2 },
                 overflow: 'hidden',
                 boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.25)',
                 border: '1px solid #E2E8F0'
@@ -886,12 +895,12 @@ const WorkerDashboard: React.FC = () => {
           }}
         >
           {/* Modern Header */}
-          <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.8, sm: 2.5 }, bgcolor: '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Box sx={{ width: { xs: 34, sm: 40 }, height: { xs: 34, sm: 40 }, borderRadius: 2, bgcolor: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.5, sm: 2.5 }, bgcolor: '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: 1 }}>
+              <Box sx={{ width: { xs: 34, sm: 40 }, height: { xs: 34, sm: 40 }, borderRadius: 2, bgcolor: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <CancelIcon sx={{ color: '#F87171', fontSize: { xs: 18, sm: 22 } }} />
               </Box>
-              <Box>
+              <Box sx={{ minWidth: 0 }}>
                 <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '0.98rem', sm: '1.1rem' }, color: '#FFFFFF', lineHeight: 1.2 }}>
                   End Machine Work
                 </Typography>
@@ -900,8 +909,8 @@ const WorkerDashboard: React.FC = () => {
                 </Typography>
               </Box>
             </Box>
-            <IconButton onClick={() => setEndMachineDialogOpen(false)} sx={{ color: '#94A3B8', '&:hover': { color: '#FFFFFF' }, p: 0.5 }}>
-              <CloseIcon sx={{ fontSize: 18 }} />
+            <IconButton aria-label="Close" onClick={() => setEndMachineDialogOpen(false)} sx={{ color: '#94A3B8', '&:hover': { color: '#FFFFFF' }, minWidth: 40, minHeight: 40, flexShrink: 0 }}>
+              <CloseIcon sx={{ fontSize: 20 }} />
             </IconButton>
           </Box>
 
@@ -987,7 +996,7 @@ const WorkerDashboard: React.FC = () => {
               </Box>
 
               <Box sx={{ pt: 0.5 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.8 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 0.8 }}>
                   <Typography sx={{ color: '#1E293B', fontWeight: 700, fontSize: '0.82rem' }}>
                     Final Workstation Photos
                   </Typography>
@@ -1009,7 +1018,7 @@ const WorkerDashboard: React.FC = () => {
                   Attach at least 1 photo of completed stone, machine state, or CNC screen.
                 </Typography>
                 
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: { xs: 1, sm: 1.5 } }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' }, gap: { xs: 1.25, sm: 1.5 } }}>
                   <ImageUploadBox 
                     label="MACHINE" 
                     previewUrl={endPhotos.machine} 
@@ -1034,11 +1043,10 @@ const WorkerDashboard: React.FC = () => {
             </Box>
           </DialogContent>
 
-          <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, px: { xs: 2, sm: 3 }, bgcolor: '#F8FAFC', borderTop: '1px solid #E2E8F0', justifyContent: 'space-between' }}>
+          <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, px: { xs: 2, sm: 3 }, bgcolor: '#F8FAFC', borderTop: '1px solid #E2E8F0', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
             <Button 
               onClick={() => setEndMachineDialogOpen(false)} 
-              size="small"
-              sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none' }}
+              sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none', minHeight: 40 }}
             >
               Cancel
             </Button>
@@ -1098,16 +1106,17 @@ const WorkerDashboard: React.FC = () => {
         onClose={stopCamera} 
         maxWidth="sm" 
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
             sx: {
-              borderRadius: { xs: 3, sm: 4 },
+              borderRadius: { xs: 0, sm: 4 },
               bgcolor: '#0B0F19',
               color: '#FFFFFF',
               overflow: 'hidden',
-              m: { xs: 1, sm: 2 },
-              width: { xs: 'calc(100% - 16px)', sm: '100%' },
-              maxWidth: '480px',
+              m: { xs: 0, sm: 2 },
+              width: '100%',
+              maxWidth: { xs: '100%', sm: '480px' },
               border: '1px solid rgba(255,255,255,0.12)',
               boxShadow: '0 25px 60px -15px rgba(0,0,0,0.8)'
             }
@@ -1168,7 +1177,8 @@ const WorkerDashboard: React.FC = () => {
                 color: '#C89F5A', 
                 bgcolor: 'rgba(200, 159, 90, 0.12)',
                 '&:hover': { bgcolor: 'rgba(200, 159, 90, 0.25)' },
-                p: 0.75
+                minWidth: 40,
+                minHeight: 40
               }}
               title={facingMode === 'environment' ? 'Switch to Front Camera' : 'Switch to Back Camera'}
             >
@@ -1180,7 +1190,8 @@ const WorkerDashboard: React.FC = () => {
                 color: '#94A3B8', 
                 bgcolor: 'rgba(255,255,255,0.06)',
                 '&:hover': { color: '#FFF', bgcolor: 'rgba(255,255,255,0.15)' }, 
-                p: 0.75 
+                minWidth: 40,
+                minHeight: 40 
               }}
             >
               <CloseIcon sx={{ fontSize: 19 }} />
@@ -1196,7 +1207,8 @@ const WorkerDashboard: React.FC = () => {
           display: 'flex', 
           alignItems: 'center', 
           justifyContent: 'center', 
-          minHeight: { xs: 260, sm: 320 } 
+          flex: 1,
+          minHeight: { xs: 240, sm: 320 } 
         }}>
           <video 
             ref={videoRef} 
@@ -1205,7 +1217,8 @@ const WorkerDashboard: React.FC = () => {
             muted
             style={{ 
               width: '100%', 
-              maxHeight: '56vh', 
+              height: isMobile ? '100%' : 'auto',
+              maxHeight: isMobile ? '100%' : '56dvh', 
               objectFit: 'cover', 
               display: 'block' 
             }} 
@@ -1248,12 +1261,14 @@ const WorkerDashboard: React.FC = () => {
         </DialogContent>
 
         {/* Bottom Actions */}
-        <DialogActions sx={{ 
+        <DialogActions
+          disableSpacing
+          sx={{ 
           bgcolor: '#0F172A', 
           p: { xs: 1.25, sm: 1.75 }, 
           borderTop: '1px solid rgba(255,255,255,0.08)', 
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr 1.6fr', sm: '1fr 1.5fr' },
+          gridTemplateColumns: { xs: '1fr 1.35fr', sm: '1fr 1.5fr' },
           gap: 1.2 
         }}>
           {/* Flip camera button */}
@@ -1269,9 +1284,8 @@ const WorkerDashboard: React.FC = () => {
               py: 1.15,
               px: { xs: 1, sm: 2 },
               fontWeight: 600,
-              fontSize: { xs: '0.76rem', sm: '0.84rem' },
+              fontSize: { xs: '0.78rem', sm: '0.84rem' },
               textTransform: 'none',
-              whiteSpace: 'nowrap',
               minWidth: 0,
               '&:hover': {
                 borderColor: '#C89F5A',
@@ -1295,7 +1309,6 @@ const WorkerDashboard: React.FC = () => {
               fontWeight: 800,
               fontSize: { xs: '0.84rem', sm: '0.92rem' },
               textTransform: 'none',
-              whiteSpace: 'nowrap',
               minWidth: 0,
               background: 'linear-gradient(135deg, #16A34A 0%, #15803D 100%)',
               color: '#FFFFFF',

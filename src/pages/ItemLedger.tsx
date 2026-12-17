@@ -3,7 +3,7 @@ import {
   Box, Typography, Paper, Table, TableBody, TableCell, TableContainer, TableHead, 
   TableRow, TableFooter, Button, IconButton, Dialog, DialogTitle, DialogContent, 
   DialogActions, TextField, Autocomplete, Alert, Chip, Select, MenuItem, FormControl, InputLabel,
-  Avatar
+  Avatar, Card, Stack
 } from '@mui/material';
 import { useParams, useNavigate } from 'react-router-dom';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -16,8 +16,10 @@ import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import DeleteSweepRoundedIcon from '@mui/icons-material/DeleteSweepRounded';
 import { useDeductInventoryMutation, useUpdateInventoryLogMutation, useDeleteInventoryLogMutation, useGetItemLogsQuery, useGetProjectHierarchyQuery } from '../store/apiSlice';
+import { useResponsive } from '../utils/responsive';
 
 const ItemLedger = () => {
+  const { isMobile, isCompact } = useResponsive();
   const { itemId } = useParams<{ itemId: string }>();
   const navigate = useNavigate();
 
@@ -634,7 +636,7 @@ const ItemLedger = () => {
   };
 
   return (
-    <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 1250, margin: '0 auto' }}>
+    <Box sx={{ p: { xs: 1.5, sm: 2.5, md: 4 }, maxWidth: 1250, margin: '0 auto' }}>
       <Button 
         startIcon={<ArrowBackIcon />} 
         onClick={() => navigate(-1)} 
@@ -645,9 +647,9 @@ const ItemLedger = () => {
 
       {/* Modern Page Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2, mb: 3.5 }}>
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5, flexWrap: 'wrap' }}>
-            <Typography variant="h4" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.5px' }}>
+            <Typography variant="h4" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.5px', fontSize: { xs: '1.4rem', sm: '2.125rem' }, wordBreak: 'break-word' }}>
               {inventory?.itemName || 'Material Item'}
             </Typography>
             {inventory?.blockNumber && inventory.blockNumber.trim() !== '' && (
@@ -688,6 +690,7 @@ const ItemLedger = () => {
               borderRadius: 2,
               px: 2.5,
               textTransform: 'none',
+              flex: { xs: '1 1 130px', sm: 'none' },
               '&:hover': { bgcolor: '#EA580C', boxShadow: 'none' } 
             }}
             onClick={() => setOpenWastage(true)}
@@ -713,6 +716,7 @@ const ItemLedger = () => {
               borderRadius: 2,
               px: 2.5,
               textTransform: 'none',
+              flex: { xs: '1 1 130px', sm: 'none' },
               '&:hover': { boxShadow: 'none' } 
             }}
           >
@@ -722,7 +726,7 @@ const ItemLedger = () => {
       </Box>
 
       {/* Modern 4 KPI Cards */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2.5, mb: 4 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 2.5, mb: 4 }}>
         {/* Card 1: Total Inward */}
         <Paper elevation={0} sx={{ p: 2.5, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 2, boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <Avatar sx={{ bgcolor: '#ECFDF5', color: '#059669', width: 48, height: 48, borderRadius: 2.5 }}>
@@ -796,84 +800,150 @@ const ItemLedger = () => {
         </Paper>
       </Box>
 
-      {/* Modern Table */}
-      <TableContainer component={Paper} elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', overflowX: 'auto', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-        <Table sx={{ minWidth: 650 }}>
-          <TableHead>
-            <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Date</TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Project / Remarks</TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Inward (+)</TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#DC2626', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Outward (-)</TableCell>
-              <TableCell sx={{ fontWeight: 800, color: '#2563EB', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Balance</TableCell>
-              <TableCell align="center" sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Actions</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {ledgerRows.length === 0 ? (
-              <TableRow><TableCell colSpan={6} align="center" sx={{ py: 6, color: '#94A3B8' }}>No logs found for this item.</TableCell></TableRow>
-            ) : (
-              ledgerRows.map((log: any) => (
-                <TableRow key={log.id} hover sx={{ '&:hover': { bgcolor: '#F8FAFC' } }}>
-                  <TableCell sx={{ whiteSpace: 'nowrap', py: 1.8 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <CalendarMonthRoundedIcon sx={{ fontSize: 16, color: '#94A3B8' }} />
-                      <Typography variant="body2" sx={{ fontWeight: 600, color: '#334155' }}>
-                        {new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                      </Typography>
+      {/* Modern Table / Compact Cards */}
+      {isCompact ? (
+        <Stack spacing={1.5}>
+          {ledgerRows.length === 0 ? (
+            <Paper elevation={0} sx={{ p: 4, textAlign: 'center', borderRadius: 3, border: '1px solid #E2E8F0', color: '#94A3B8' }}>
+              No logs found for this item.
+            </Paper>
+          ) : (
+            ledgerRows.map((log: any) => (
+              <Card key={log.id} elevation={0} sx={{ p: 2, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1.25 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <CalendarMonthRoundedIcon sx={{ fontSize: 15, color: '#94A3B8' }} />
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155' }}>
+                      {new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </Typography>
+                  </Box>
+                  {log.remarks === 'Initial stock addition' ? (
+                    <Chip label="Initial" size="small" sx={{ bgcolor: '#F1F5F9', color: '#64748B', fontWeight: 600, fontSize: '0.7rem' }} />
+                  ) : (
+                    <Box sx={{ display: 'flex', gap: 0.25, flexShrink: 0 }}>
+                      <IconButton size="small" onClick={() => handleEditClick(log)} sx={{ color: '#2563EB', '&:hover': { bgcolor: '#EFF6FF' } }}>
+                        <EditIcon fontSize="small" />
+                      </IconButton>
+                      <IconButton size="small" onClick={() => handleDelete(log.id)} sx={{ color: '#DC2626', '&:hover': { bgcolor: '#FEF2F2' } }}>
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
                     </Box>
-                  </TableCell>
-                  <TableCell sx={{ py: 1.8 }}>
-                    {renderRemarksCell(log.remarks)}
-                  </TableCell>
-                  <TableCell sx={{ color: '#16A34A', fontWeight: log.type === 'IN' ? 800 : 500, py: 1.8 }}>
-                    {log.type === 'IN' ? `+ ${log.quantity.toFixed(2)} Sq.Ft` : '-'}
-                  </TableCell>
-                  <TableCell sx={{ color: '#DC2626', fontWeight: log.type === 'OUT' ? 800 : 500, py: 1.8 }}>
-                    {log.type === 'OUT' ? `- ${log.quantity.toFixed(2)} Sq.Ft` : '-'}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 800, color: '#0F172A', py: 1.8 }}>
-                    {log.balance.toFixed(2)} Sq.Ft
-                  </TableCell>
-                  <TableCell align="center" sx={{ py: 1.8 }}>
-                    {log.remarks === 'Initial stock addition' ? (
-                      <Chip label="Initial" size="small" sx={{ bgcolor: '#F1F5F9', color: '#64748B', fontWeight: 600, fontSize: '0.7rem' }} />
-                    ) : (
-                      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.5 }}>
-                        <IconButton size="small" onClick={() => handleEditClick(log)} sx={{ color: '#2563EB', '&:hover': { bgcolor: '#EFF6FF' } }}>
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                        <IconButton size="small" onClick={() => handleDelete(log.id)} sx={{ color: '#DC2626', '&:hover': { bgcolor: '#FEF2F2' } }}>
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
+                  )}
+                </Box>
+
+                <Box sx={{ mb: 1.25 }}>
+                  {renderRemarksCell(log.remarks)}
+                </Box>
+
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1, p: 1.25, bgcolor: '#F8FAFC', borderRadius: 2, textAlign: 'center' }}>
+                  <Box>
+                    <Typography variant="caption" color="#64748B" display="block">Inward (+)</Typography>
+                    <Typography variant="body2" sx={{ color: '#16A34A', fontWeight: log.type === 'IN' ? 800 : 500 }}>
+                      {log.type === 'IN' ? `+ ${log.quantity.toFixed(2)}` : '-'}
+                    </Typography>
+                  </Box>
+                  <Box>
+                    <Typography variant="caption" color="#64748B" display="block">Outward (-)</Typography>
+                    <Typography variant="body2" sx={{ color: '#DC2626', fontWeight: log.type === 'OUT' ? 800 : 500 }}>
+                      {log.type === 'OUT' ? `- ${log.quantity.toFixed(2)}` : '-'}
+                    </Typography>
+                  </Box>
+                  <Box>
+                    <Typography variant="caption" color="#64748B" display="block">Balance</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A' }}>
+                      {log.balance.toFixed(2)} Sq.Ft
+                    </Typography>
+                  </Box>
+                </Box>
+              </Card>
+            ))
+          )}
+          <Paper elevation={0} sx={{ p: 2, borderRadius: 2.5, bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography variant="body2" fontWeight={700} color="#475569">Closing Balance</Typography>
+            <Typography sx={{ fontWeight: 900, color: remBalance > 0 ? '#16A34A' : '#DC2626', fontSize: '1rem' }}>
+              {remBalance.toFixed(2)} Sq.Ft
+            </Typography>
+          </Paper>
+        </Stack>
+      ) : (
+        <TableContainer component={Paper} elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', overflowX: 'auto', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <Table sx={{ minWidth: 650 }}>
+            <TableHead>
+              <TableRow sx={{ bgcolor: '#F8FAFC' }}>
+                <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Date</TableCell>
+                <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Project / Remarks</TableCell>
+                <TableCell sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Inward (+)</TableCell>
+                <TableCell sx={{ fontWeight: 800, color: '#DC2626', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Outward (-)</TableCell>
+                <TableCell sx={{ fontWeight: 800, color: '#2563EB', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Balance</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', py: 1.8 }}>Actions</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {ledgerRows.length === 0 ? (
+                <TableRow><TableCell colSpan={6} align="center" sx={{ py: 6, color: '#94A3B8' }}>No logs found for this item.</TableCell></TableRow>
+              ) : (
+                ledgerRows.map((log: any) => (
+                  <TableRow key={log.id} hover sx={{ '&:hover': { bgcolor: '#F8FAFC' } }}>
+                    <TableCell sx={{ whiteSpace: 'nowrap', py: 1.8 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <CalendarMonthRoundedIcon sx={{ fontSize: 16, color: '#94A3B8' }} />
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#334155' }}>
+                          {new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </Typography>
                       </Box>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-          <TableFooter sx={{ bgcolor: '#F8FAFC' }}>
-            <TableRow>
-              <TableCell sx={{ py: 2 }} />
-              <TableCell sx={{ py: 2 }} />
-              <TableCell sx={{ py: 2 }} />
-              <TableCell sx={{ py: 2 }} />
-              <TableCell sx={{ fontWeight: 900, color: remBalance > 0 ? '#16A34A' : '#DC2626', py: 2, fontSize: '0.95rem' }}>
-                {remBalance.toFixed(2)} Sq.Ft
-              </TableCell>
-              <TableCell sx={{ py: 2 }} />
-            </TableRow>
-          </TableFooter>
-        </Table>
-      </TableContainer>
+                    </TableCell>
+                    <TableCell sx={{ py: 1.8 }}>
+                      {renderRemarksCell(log.remarks)}
+                    </TableCell>
+                    <TableCell sx={{ color: '#16A34A', fontWeight: log.type === 'IN' ? 800 : 500, py: 1.8 }}>
+                      {log.type === 'IN' ? `+ ${log.quantity.toFixed(2)} Sq.Ft` : '-'}
+                    </TableCell>
+                    <TableCell sx={{ color: '#DC2626', fontWeight: log.type === 'OUT' ? 800 : 500, py: 1.8 }}>
+                      {log.type === 'OUT' ? `- ${log.quantity.toFixed(2)} Sq.Ft` : '-'}
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 800, color: '#0F172A', py: 1.8 }}>
+                      {log.balance.toFixed(2)} Sq.Ft
+                    </TableCell>
+                    <TableCell align="center" sx={{ py: 1.8 }}>
+                      {log.remarks === 'Initial stock addition' ? (
+                        <Chip label="Initial" size="small" sx={{ bgcolor: '#F1F5F9', color: '#64748B', fontWeight: 600, fontSize: '0.7rem' }} />
+                      ) : (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.5 }}>
+                          <IconButton size="small" onClick={() => handleEditClick(log)} sx={{ color: '#2563EB', '&:hover': { bgcolor: '#EFF6FF' } }}>
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                          <IconButton size="small" onClick={() => handleDelete(log.id)} sx={{ color: '#DC2626', '&:hover': { bgcolor: '#FEF2F2' } }}>
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Box>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+            <TableFooter sx={{ bgcolor: '#F8FAFC' }}>
+              <TableRow>
+                <TableCell sx={{ py: 2 }} />
+                <TableCell sx={{ py: 2 }} />
+                <TableCell sx={{ py: 2 }} />
+                <TableCell sx={{ py: 2 }} />
+                <TableCell sx={{ fontWeight: 900, color: remBalance > 0 ? '#16A34A' : '#DC2626', py: 2, fontSize: '0.95rem' }}>
+                  {remBalance.toFixed(2)} Sq.Ft
+                </TableCell>
+                <TableCell sx={{ py: 2 }} />
+              </TableRow>
+            </TableFooter>
+          </Table>
+        </TableContainer>
+      )}
 
       {/* Confirm Wastage Dialog */}
-      <Dialog open={openWastage} onClose={() => setOpenWastage(false)} maxWidth="xs" fullWidth>
+      <Dialog open={openWastage} onClose={() => setOpenWastage(false)} maxWidth="xs" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 } } } }}>
         <DialogTitle sx={{ fontWeight: 'bold', bgcolor: '#fff3e0', color: '#e65100' }}>
           Confirm Wastage
         </DialogTitle>
-        <DialogContent sx={{ p: 3, pt: 2 }}>
+        <DialogContent sx={{ p: { xs: 2, sm: 3 }, pt: 2 }}>
           <Typography variant="body1" sx={{ mb: 2 }}>
             Are you sure you want to mark the remaining stock as <strong>Wastage</strong>?
           </Typography>
@@ -886,7 +956,7 @@ const ItemLedger = () => {
             </Typography>
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 2.5, pt: 0 }}>
+        <DialogActions sx={{ p: { xs: 2, sm: 2.5 }, pt: 0, flexWrap: 'wrap', gap: 1 }}>
           <Button onClick={() => setOpenWastage(false)}>Cancel</Button>
           <Button 
             variant="contained" 
@@ -905,7 +975,8 @@ const ItemLedger = () => {
         onClose={() => setOpenDeduct(false)} 
         maxWidth="sm" 
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3.5 } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 } } } }}
       >
         <DialogTitle sx={{ fontWeight: 800, bgcolor: '#F8FAFC', color: '#0F172A', borderBottom: '1px solid #E2E8F0', py: 2 }}>
           {inventory?.blockNumber && inventory.blockNumber.trim() !== '' ? `Deduct Stock — Block ${inventory.blockNumber}` : `Deduct Stock — ${inventory?.itemName || 'Material'}`}
@@ -1189,7 +1260,7 @@ const ItemLedger = () => {
             })()}
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 0 }}>
+        <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: 0, flexWrap: 'wrap', gap: 1 }}>
           <Button onClick={() => {
             setOpenDeduct(false);
             setEditForm(null);

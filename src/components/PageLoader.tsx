@@ -14,7 +14,7 @@ const PageLoader: React.FC<PageLoaderProps> = ({ message = 'Loading...', isFullP
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        minHeight: isFullPage ? '100vh' : '60vh',
+        minHeight: isFullPage ? '100dvh' : '60dvh',
         width: '100%',
         gap: 2.5,
         p: 3,
@@ -33,7 +33,7 @@ const PageLoader: React.FC<PageLoaderProps> = ({ message = 'Loading...', isFullP
           }}
         />
       </Box>
-      <Box sx={{ width: '180px' }}>
+      <Box sx={{ width: '180px', maxWidth: '100%' }}>
         <LinearProgress
           sx={{
             height: 3,
@@ -53,6 +53,7 @@ const PageLoader: React.FC<PageLoaderProps> = ({ message = 'Loading...', isFullP
           letterSpacing: '0.05em',
           textTransform: 'uppercase',
           fontSize: '0.75rem',
+          textAlign: 'center',
         }}
       >
         {message}

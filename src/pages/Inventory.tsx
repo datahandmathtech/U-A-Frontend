@@ -4,7 +4,7 @@ import {
   Box, Typography, Paper, Table, TableBody, TableCell, TableContainer, 
   TableHead, TableRow, Tabs, Tab, Dialog, DialogTitle, DialogContent, 
   DialogActions, Button, IconButton, FormControl, InputLabel, Select, 
-  MenuItem, Grid, Chip, Avatar
+  MenuItem, Grid, Chip, Avatar, Card, Stack
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import AssignmentIcon from '@mui/icons-material/Assignment';
@@ -15,6 +15,7 @@ import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import { useGetInventoryQuery, useGetInventoryLogsQuery, useGetProjectsQuery } from '../store/apiSlice';
 import { MaterialPlanningModal } from '../components/MaterialPlanningModal';
+import { useResponsive } from '../utils/responsive';
 
 const MONTHS = [
   { value: 3, label: 'April' },
@@ -32,6 +33,7 @@ const MONTHS = [
 ];
 
 const Inventory: React.FC = () => {
+  const { isMobile, isCompact } = useResponsive();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(0);
   const [planningModalOpen, setPlanningModalOpen] = useState(false);
@@ -159,9 +161,9 @@ const Inventory: React.FC = () => {
     <Box sx={{ width: '100%', px: { xs: 0, sm: 0.5, md: 1 } }}>
       {/* 1. EXECUTIVE HEADER & CONTROLS */}
       <Box sx={{ mb: 3.5, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
-        <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Typography variant="h4" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.5px' }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+            <Typography variant="h4" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.5px', fontSize: { xs: '1.45rem', sm: '2.125rem' } }}>
               Inventory Management
             </Typography>
             <Chip 
@@ -183,7 +185,7 @@ const Inventory: React.FC = () => {
         </Box>
 
         {/* Action Button & Filters */}
-        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap', width: { xs: '100%', md: 'auto' } }}>
           <Button 
             variant="contained" 
             startIcon={<AssignmentIcon />} 
@@ -197,6 +199,7 @@ const Inventory: React.FC = () => {
               fontSize: '0.88rem',
               bgcolor: '#059669',
               color: '#FFFFFF',
+              width: { xs: '100%', sm: 'auto' },
               boxShadow: '0 4px 14px rgba(5, 150, 105, 0.25)',
               '&:hover': { bgcolor: '#047857' }
             }}
@@ -238,7 +241,7 @@ const Inventory: React.FC = () => {
 
       {/* 2. KPI SUMMARY METRIC CARDS */}
       <Grid container spacing={2} sx={{ mb: 3.5 }}>
-        <Grid size={{ xs: 12, sm: 4 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
           <Paper elevation={0} sx={{ p: 2.25, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 2, boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
             <Avatar sx={{ bgcolor: '#EFF6FF', color: '#1D4ED8', width: 44, height: 44 }}>
               <LayersRoundedIcon sx={{ fontSize: 22 }} />
@@ -254,7 +257,7 @@ const Inventory: React.FC = () => {
           </Paper>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 4 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
           <Paper elevation={0} sx={{ p: 2.25, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 2, boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
             <Avatar sx={{ bgcolor: '#FFFDF5', color: '#B38B36', width: 44, height: 44 }}>
               <Inventory2RoundedIcon sx={{ fontSize: 22 }} />
@@ -270,7 +273,7 @@ const Inventory: React.FC = () => {
           </Paper>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 4 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
           <Paper elevation={0} sx={{ p: 2.25, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 2, boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
             <Avatar sx={{ bgcolor: '#ECFDF5', color: '#059669', width: 44, height: 44 }}>
               <BusinessRoundedIcon sx={{ fontSize: 22 }} />
@@ -349,6 +352,75 @@ const Inventory: React.FC = () => {
             No inventory matches the selected filter for {activeTab === 0 ? 'Unnati Stock' : 'Client Material'}.
           </Typography>
         </Paper>
+      ) : isCompact ? (
+        <Stack spacing={1.5}>
+          {supplierRows.map((row: any) => (
+            <Card
+              key={row.key}
+              elevation={0}
+              onClick={() => navigate(`/inventory/ledger/${encodeURIComponent(row.ledgerIdentifier)}`)}
+              sx={{
+                p: 2,
+                borderRadius: 3,
+                border: '1px solid #E2E8F0',
+                bgcolor: '#FFFFFF',
+                cursor: 'pointer',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.02)'
+              }}
+            >
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1.25 }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.98rem', wordBreak: 'break-word' }}>
+                    {row.displayName}
+                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
+                    <CalendarMonthRoundedIcon sx={{ fontSize: 14, color: '#64748B' }} />
+                    <Typography sx={{ fontSize: '0.78rem', color: '#334155', fontWeight: 600 }}>
+                      {new Date(row.latestDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Chip 
+                  label={`${row.items.length} ${row.items.length === 1 ? 'Piece' : 'Pieces'}`}
+                  size="small"
+                  sx={{ 
+                    bgcolor: '#EFF6FF', 
+                    color: '#1D4ED8', 
+                    fontWeight: 700, 
+                    fontSize: '0.72rem', 
+                    borderRadius: 1.5,
+                    border: '1px solid #DBEAFE',
+                    flexShrink: 0
+                  }}
+                />
+              </Box>
+
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, pt: 1.25, borderTop: '1px solid #F1F5F9' }}>
+                <Box>
+                  <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, display: 'block' }}>Available Stock</Typography>
+                  <Typography sx={{ fontWeight: 800, color: '#059669', fontSize: '0.95rem' }}>
+                    {row.totalQty.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Sq.Ft</span>
+                  </Typography>
+                </Box>
+                <Button 
+                  variant="outlined" 
+                  size="small" 
+                  endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: 16 }} />}
+                  sx={{ 
+                    borderRadius: 2, 
+                    textTransform: 'none', 
+                    fontWeight: 700,
+                    fontSize: '0.78rem',
+                    borderColor: '#CBD5E1',
+                    color: '#0F172A'
+                  }}
+                >
+                  View Ledger
+                </Button>
+              </Box>
+            </Card>
+          ))}
+        </Stack>
       ) : (
         <Paper elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 3.5, overflow: 'hidden', bgcolor: '#FFFFFF', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
           <TableContainer sx={{ overflowX: 'auto' }}>
@@ -451,11 +523,12 @@ const Inventory: React.FC = () => {
         onClose={handleCloseDialog}
         maxWidth="lg"
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 4, minHeight: '60vh', bgcolor: '#FAFAFA' } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 4 }, minHeight: isMobile ? '100vh' : '60vh', bgcolor: '#FAFAFA' } } }}
       >
         <DialogTitle sx={{ bgcolor: '#FFF', borderBottom: '1px solid #E2E8F0', p: { xs: 2, sm: 3 }, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography variant="h5" fontWeight="bold" color="#0F172A">
+            <Typography variant="h5" fontWeight="bold" color="#0F172A" sx={{ wordBreak: 'break-word' }}>
               {selectedSupplier}
             </Typography>
             <Typography variant="body2" color="#64748B" sx={{ mt: 0.5 }}>
@@ -469,6 +542,36 @@ const Inventory: React.FC = () => {
         <DialogContent sx={{ p: { xs: 1.5, sm: 3, md: 4 } }}>
           {isLoadingLogs ? (
             <Typography align="center" sx={{ mt: 5 }}>Loading ledger...</Typography>
+          ) : isCompact ? (
+            <Stack spacing={1.25}>
+              {supplierLogs?.map((log: any, idx: number) => {
+                const item = log.inventory || {};
+                const isIN = log.type === 'IN';
+                return (
+                  <Card key={log.id || idx} elevation={0} sx={{ p: 1.75, border: '1px solid #E2E8F0', borderRadius: 2.5, bgcolor: '#FFF' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography fontWeight={700} sx={{ fontSize: '0.92rem', color: '#0F172A', wordBreak: 'break-word' }}>
+                          {item.itemName || '-'}
+                        </Typography>
+                        <Typography variant="caption" color="#64748B">
+                          {new Date(log.createdAt).toLocaleDateString('en-GB')} • Block: {item.blockNumber || '-'}
+                        </Typography>
+                      </Box>
+                      <Typography fontWeight="bold" sx={{ fontSize: '0.95rem', color: isIN ? '#059669' : '#DC2626', flexShrink: 0 }}>
+                        {isIN ? '+' : '-'} {log.quantity.toFixed(2)} {item.unit}
+                      </Typography>
+                    </Box>
+                    <Typography sx={{ fontSize: '0.82rem', color: '#475569' }}>
+                      L x W x T: {[item.length, item.width, item.thickness].filter(Boolean).join(' x ') || '-'}
+                    </Typography>
+                    {log.remarks && (
+                      <Typography sx={{ fontSize: '0.82rem', color: '#64748B', mt: 0.5 }}>{log.remarks}</Typography>
+                    )}
+                  </Card>
+                );
+              })}
+            </Stack>
           ) : (
             <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 3, overflowX: 'auto' }}>
               <Table size="medium" sx={{ minWidth: 680 }}>
@@ -529,8 +632,8 @@ const Inventory: React.FC = () => {
             </TableContainer>
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 3, bgcolor: '#FFF', borderTop: '1px solid #E2E8F0' }}>
-          <Button variant="outlined" size="large" onClick={handleCloseDialog} sx={{ borderRadius: 2, px: 4, textTransform: 'none', fontWeight: 700 }}>
+        <DialogActions sx={{ p: { xs: 2, sm: 3 }, bgcolor: '#FFF', borderTop: '1px solid #E2E8F0' }}>
+          <Button variant="outlined" size="large" onClick={handleCloseDialog} sx={{ borderRadius: 2, px: 4, textTransform: 'none', fontWeight: 700, width: { xs: '100%', sm: 'auto' } }}>
             Close Window
           </Button>
         </DialogActions>

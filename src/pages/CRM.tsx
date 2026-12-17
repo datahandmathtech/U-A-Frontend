@@ -30,8 +30,10 @@ import {
   Card,
   CircularProgress,
   FormControlLabel,
-  Switch
+  Switch,
+  Stack
 } from '@mui/material';
+import { useResponsive } from '../utils/responsive';
 
 // Icons
 import AddIcon from '@mui/icons-material/Add';
@@ -118,6 +120,7 @@ const SOURCE_ICONS: Record<string, any> = {
 };
 
 const CRM: React.FC = () => {
+  const { isMobile, isCompact } = useResponsive();
   const navigate = useNavigate();
   const { data: projects, isLoading } = useGetProjectsQuery();
   const [createProject] = useCreateProjectMutation();
@@ -422,9 +425,9 @@ const CRM: React.FC = () => {
           mb: 3
         }}
       >
-        <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.5px' }}>
+        <Box sx={{ minWidth: 0, flex: '1 1 260px' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.25 }}>
+            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.5px', fontSize: { xs: '1.45rem', sm: '1.85rem', md: '2.125rem' } }}>
               Enquiries & Lead Pipeline
             </Typography>
             <Chip
@@ -444,7 +447,7 @@ const CRM: React.FC = () => {
           </Typography>
         </Box>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.25, width: { xs: '100%', md: 'auto' }, justifyContent: { xs: 'space-between', sm: 'flex-end' } }}>
           {/* View Mode Toggle */}
           <ToggleButtonGroup
             value={viewMode}
@@ -456,9 +459,11 @@ const CRM: React.FC = () => {
               border: '1px solid #E2E8F0',
               borderRadius: 3,
               p: 0.5,
+              flex: { xs: '1 1 210px', sm: 'none' },
               '& .MuiToggleButton-root': {
                 border: 'none',
                 borderRadius: 2,
+                flex: { xs: 1, sm: 'none' },
                 px: 1.5,
                 py: 0.75,
                 color: '#64748B',
@@ -494,6 +499,7 @@ const CRM: React.FC = () => {
               fontSize: '0.9rem',
               px: 2.5,
               py: 1,
+              width: { xs: '100%', sm: 'auto' },
               borderRadius: 3,
               boxShadow: '0 4px 14px rgba(200, 159, 90, 0.35)',
               textTransform: 'none',
@@ -511,13 +517,14 @@ const CRM: React.FC = () => {
       </Box>
 
       {/* 2. Executive KPI Summary Cards */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
+      <Grid container spacing={{ xs: 1.5, sm: 2 }} sx={{ mb: 3 }}>
         {/* Total Active Enquiries */}
-        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+        <Grid size={{ xs: 12, sm: 4, lg: 2.4 }}>
           <Card
             onClick={() => setSelectedStage('All')}
             sx={{
-              p: 2,
+              p: { xs: 1.5, sm: 2 },
+              height: '100%',
               borderRadius: 3.5,
               bgcolor: selectedStage === 'All' ? '#FFFDF5' : '#FFFFFF',
               border: '1.5px solid',
@@ -528,15 +535,15 @@ const CRM: React.FC = () => {
               '&:hover': { transform: 'translateY(-2px)', borderColor: '#C89F5A' }
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                 Total Pipeline
               </Typography>
-              <Avatar sx={{ bgcolor: '#FFF4E5', color: '#B38B36', width: 34, height: 34 }}>
+              <Avatar sx={{ bgcolor: '#FFF4E5', color: '#B38B36', width: 34, height: 34, flexShrink: 0 }}>
                 <LayersIcon sx={{ fontSize: 18 }} />
               </Avatar>
             </Box>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1 }}>
+            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, fontSize: { xs: '1.45rem', sm: '1.85rem', lg: '2.125rem' } }}>
               {stats.total}
             </Typography>
             <Typography variant="caption" sx={{ color: '#64748B', mt: 0.5, display: 'block', fontWeight: 500 }}>
@@ -546,11 +553,12 @@ const CRM: React.FC = () => {
         </Grid>
 
         {/* Step 1: Enquiry */}
-        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+        <Grid size={{ xs: 6, sm: 4, lg: 2.4 }}>
           <Card
             onClick={() => setSelectedStage(selectedStage === 'enquiry' ? 'All' : 'enquiry')}
             sx={{
-              p: 2,
+              p: { xs: 1.5, sm: 2 },
+              height: '100%',
               borderRadius: 3.5,
               bgcolor: selectedStage === 'enquiry' ? '#F5F3FF' : '#FFFFFF',
               border: '1.5px solid',
@@ -561,15 +569,15 @@ const CRM: React.FC = () => {
               '&:hover': { transform: 'translateY(-2px)', borderColor: '#6366F1' }
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#6366F1', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#6366F1', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                 1. Enquiry Logged
               </Typography>
-              <Avatar sx={{ bgcolor: '#EEF2FF', color: '#6366F1', width: 34, height: 34 }}>
+              <Avatar sx={{ bgcolor: '#EEF2FF', color: '#6366F1', width: 34, height: 34, flexShrink: 0 }}>
                 <FolderSpecialIcon sx={{ fontSize: 18 }} />
               </Avatar>
             </Box>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1 }}>
+            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, fontSize: { xs: '1.45rem', sm: '1.85rem', lg: '2.125rem' } }}>
               {stats.enquiryCount}
             </Typography>
             <Typography variant="caption" sx={{ color: '#64748B', mt: 0.5, display: 'block', fontWeight: 500 }}>
@@ -579,11 +587,12 @@ const CRM: React.FC = () => {
         </Grid>
 
         {/* Step 2: Reference Image */}
-        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+        <Grid size={{ xs: 6, sm: 4, lg: 2.4 }}>
           <Card
             onClick={() => setSelectedStage(selectedStage === 'design_sharing' ? 'All' : 'design_sharing')}
             sx={{
-              p: 2,
+              p: { xs: 1.5, sm: 2 },
+              height: '100%',
               borderRadius: 3.5,
               bgcolor: selectedStage === 'design_sharing' ? '#F0F9FF' : '#FFFFFF',
               border: '1.5px solid',
@@ -594,15 +603,15 @@ const CRM: React.FC = () => {
               '&:hover': { transform: 'translateY(-2px)', borderColor: '#0284C7' }
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#0284C7', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#0284C7', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                 2. Reference Image
               </Typography>
-              <Avatar sx={{ bgcolor: '#F0F9FF', color: '#0284C7', width: 34, height: 34 }}>
+              <Avatar sx={{ bgcolor: '#F0F9FF', color: '#0284C7', width: 34, height: 34, flexShrink: 0 }}>
                 <CollectionsIcon sx={{ fontSize: 18 }} />
               </Avatar>
             </Box>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1 }}>
+            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, fontSize: { xs: '1.45rem', sm: '1.85rem', lg: '2.125rem' } }}>
               {stats.designCount}
             </Typography>
             <Typography variant="caption" sx={{ color: '#64748B', mt: 0.5, display: 'block', fontWeight: 500 }}>
@@ -612,11 +621,12 @@ const CRM: React.FC = () => {
         </Grid>
 
         {/* Step 3: Quotation Sharing */}
-        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+        <Grid size={{ xs: 6, sm: 6, lg: 2.4 }}>
           <Card
             onClick={() => setSelectedStage(selectedStage === 'quotation' ? 'All' : 'quotation')}
             sx={{
-              p: 2,
+              p: { xs: 1.5, sm: 2 },
+              height: '100%',
               borderRadius: 3.5,
               bgcolor: selectedStage === 'quotation' ? '#FFFBEB' : '#FFFFFF',
               border: '1.5px solid',
@@ -627,15 +637,15 @@ const CRM: React.FC = () => {
               '&:hover': { transform: 'translateY(-2px)', borderColor: '#D97706' }
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#D97706', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#D97706', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                 3. Quotation Sharing
               </Typography>
-              <Avatar sx={{ bgcolor: '#FFFBEB', color: '#D97706', width: 34, height: 34 }}>
+              <Avatar sx={{ bgcolor: '#FFFBEB', color: '#D97706', width: 34, height: 34, flexShrink: 0 }}>
                 <RequestQuoteIcon sx={{ fontSize: 18 }} />
               </Avatar>
             </Box>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1 }}>
+            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, fontSize: { xs: '1.45rem', sm: '1.85rem', lg: '2.125rem' } }}>
               {stats.quotationCount}
             </Typography>
             <Typography variant="caption" sx={{ color: '#64748B', mt: 0.5, display: 'block', fontWeight: 500 }}>
@@ -645,11 +655,12 @@ const CRM: React.FC = () => {
         </Grid>
 
         {/* Step 4: Costing & Advance */}
-        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+        <Grid size={{ xs: 6, sm: 6, lg: 2.4 }}>
           <Card
             onClick={() => setSelectedStage(selectedStage === 'advance_payment' ? 'All' : 'advance_payment')}
             sx={{
-              p: 2,
+              p: { xs: 1.5, sm: 2 },
+              height: '100%',
               borderRadius: 3.5,
               bgcolor: selectedStage === 'advance_payment' ? '#ECFDF5' : '#FFFFFF',
               border: '1.5px solid',
@@ -660,15 +671,15 @@ const CRM: React.FC = () => {
               '&:hover': { transform: 'translateY(-2px)', borderColor: '#059669' }
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                 4. Costing & Advance
               </Typography>
-              <Avatar sx={{ bgcolor: '#ECFDF5', color: '#059669', width: 34, height: 34 }}>
+              <Avatar sx={{ bgcolor: '#ECFDF5', color: '#059669', width: 34, height: 34, flexShrink: 0 }}>
                 <MonetizationOnIcon sx={{ fontSize: 18 }} />
               </Avatar>
             </Box>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1 }}>
+            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, fontSize: { xs: '1.45rem', sm: '1.85rem', lg: '2.125rem' } }}>
               {stats.advanceCount}
             </Typography>
             <Typography variant="caption" sx={{ color: '#64748B', mt: 0.5, display: 'block', fontWeight: 500 }}>
@@ -682,7 +693,7 @@ const CRM: React.FC = () => {
       <Paper
         elevation={0}
         sx={{
-          p: 2,
+          p: { xs: 1.5, sm: 2 },
           mb: 3,
           bgcolor: '#FFFFFF',
           borderRadius: 3.5,
@@ -738,7 +749,7 @@ const CRM: React.FC = () => {
             borderRadius: 2.5,
             bgcolor: '#F8FAFC',
             minWidth: { xs: 0, sm: 160 },
-            flex: { xs: '1 1 140px', sm: 'none' },
+            flex: { xs: '1 1 calc(50% - 6px)', sm: '0 0 auto' },
             '& fieldset': { borderColor: '#E2E8F0' },
             '& .MuiSelect-select': { py: 1, px: 1.5, display: 'flex', alignItems: 'center', gap: 1 }
           }}
@@ -772,7 +783,7 @@ const CRM: React.FC = () => {
             borderRadius: 2.5,
             bgcolor: '#F8FAFC',
             minWidth: { xs: 0, sm: 135 },
-            flex: { xs: '1 1 120px', sm: 'none' },
+            flex: { xs: '1 1 calc(50% - 6px)', sm: '0 0 auto' },
             '& fieldset': { borderColor: '#E2E8F0' },
             '& .MuiSelect-select': { py: 1, px: 1.5 }
           }}
@@ -796,7 +807,7 @@ const CRM: React.FC = () => {
             borderRadius: 2.5,
             bgcolor: '#F8FAFC',
             minWidth: { xs: 0, sm: 135 },
-            flex: { xs: '1 1 120px', sm: 'none' },
+            flex: { xs: '1 1 100%', sm: '0 0 auto' },
             '& fieldset': { borderColor: '#E2E8F0' },
             '& .MuiSelect-select': { py: 1, px: 1.5, fontWeight: 600 }
           }}
@@ -807,33 +818,32 @@ const CRM: React.FC = () => {
           <MenuItem value="FY 2027-28">FY 2027-28</MenuItem>
         </Select>
 
-        {/* Clear Filters Button */}
-        {isFiltered && (
-          <Button
-            size="small"
-            onClick={clearFilters}
-            startIcon={<ClearIcon />}
-            sx={{
-              color: '#EF4444',
-              bgcolor: '#FEF2F2',
-              borderRadius: 2.5,
-              px: 1.5,
-              py: 0.75,
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              '&:hover': { bgcolor: '#FEE2E2' }
-            }}
-          >
-            Reset
-          </Button>
-        )}
+        {/* Clear Filters + Count Indicator */}
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, width: { xs: '100%', md: 'auto' }, ml: { md: 'auto' } }}>
+          {isFiltered && (
+            <Button
+              size="small"
+              onClick={clearFilters}
+              startIcon={<ClearIcon />}
+              sx={{
+                color: '#EF4444',
+                bgcolor: '#FEF2F2',
+                borderRadius: 2.5,
+                px: 1.5,
+                py: 0.75,
+                fontWeight: 600,
+                fontSize: '0.8rem',
+                '&:hover': { bgcolor: '#FEE2E2' }
+              }}
+            >
+              Reset
+            </Button>
+          )}
 
-        <Box sx={{ flexGrow: 1 }} />
-
-        {/* Count Indicator */}
-        <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>
-          Showing <strong>{filteredEnquiries.length}</strong> of {allCRMProjects.length} enquiries
-        </Typography>
+          <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600, ml: 'auto' }}>
+            Showing <strong>{filteredEnquiries.length}</strong> of {allCRMProjects.length} enquiries
+          </Typography>
+        </Box>
       </Paper>
 
       {/* 4. MAIN CONTENT AREA: Table View or Kanban View */}
@@ -897,7 +907,115 @@ const CRM: React.FC = () => {
           )}
         </Paper>
       ) : viewMode === 'table' ? (
-        /* TABLE VIEW */
+        isCompact ? (
+          /* MOBILE / TABLET CARD LIST */
+          <Stack spacing={1.5}>
+            {filteredEnquiries.map((enq: any) => {
+              const stage = STAGE_CONFIG[enq.status] || STAGE_CONFIG.enquiry;
+              const StageIcon = stage.icon;
+              const SourceIcon = SOURCE_ICONS[enq.enquirySource] || PeopleIcon;
+              const photos = enq.customerPhoto ? enq.customerPhoto.split(',').filter(Boolean) : [];
+              return (
+                <Card
+                  key={enq.id}
+                  onClick={() => navigate(`/crm/${enq.id}`)}
+                  sx={{
+                    p: 1.75,
+                    borderRadius: 3,
+                    bgcolor: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0, flex: 1 }}>
+                      <Avatar sx={{ bgcolor: '#FFF4E5', color: '#B38B36', fontWeight: 700, fontSize: '0.85rem', width: 38, height: 38, border: '1.5px solid #FFE0B2', flexShrink: 0 }}>
+                        {enq.clientName ? enq.clientName.charAt(0).toUpperCase() : 'E'}
+                      </Avatar>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                          <Chip label={enq.projectId || 'ENQ'} size="small" sx={{ height: 20, fontSize: '0.68rem', fontWeight: 800, bgcolor: '#F1F5F9', color: '#475569', borderRadius: 1 }} />
+                          <Typography variant="body2" sx={{ fontWeight: 800, color: '#1E293B', wordBreak: 'break-word' }}>
+                            {enq.name}
+                          </Typography>
+                        </Box>
+                        <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, display: 'block', mt: 0.25 }}>
+                          {enq.clientName || 'Unnamed Client'}{enq.location ? ` • ${enq.location}` : ''}
+                        </Typography>
+                      </Box>
+                    </Box>
+                    <Chip
+                      icon={<StageIcon sx={{ fontSize: '14px !important', color: `${stage.color} !important` }} />}
+                      label={stage.label}
+                      size="small"
+                      sx={{ bgcolor: stage.bg, color: stage.color, fontWeight: 700, fontSize: '0.7rem', border: `1px solid ${stage.border}`, borderRadius: 2, flexShrink: 0 }}
+                    />
+                  </Box>
+
+                  {enq.description && (
+                    <Typography variant="caption" sx={{ color: '#64748B', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', mb: 1 }}>
+                      {enq.description}
+                    </Typography>
+                  )}
+
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75, mb: 1.25 }} onClick={(e) => e.stopPropagation()}>
+                    <Chip
+                      icon={<SourceIcon sx={{ fontSize: '13px !important' }} />}
+                      label={enq.enquirySource || 'Direct'}
+                      size="small"
+                      sx={{ bgcolor: '#F8FAFC', color: '#475569', fontWeight: 600, fontSize: '0.72rem', border: '1px solid #E2E8F0' }}
+                    />
+                    {enq.clientContact && (
+                      <Chip
+                        icon={<WhatsAppIcon sx={{ fontSize: '14px !important', color: '#10B981 !important' }} />}
+                        label={enq.clientContact}
+                        size="small"
+                        clickable
+                        onClick={(e) => openWhatsApp(enq.clientContact, enq.clientName, e)}
+                        sx={{ bgcolor: '#ECFDF5', color: '#059669', fontWeight: 700, fontSize: '0.72rem', border: '1px solid #A7F3D0' }}
+                      />
+                    )}
+                    {photos.length > 0 && (
+                      <Chip
+                        icon={<VisibilityIcon sx={{ fontSize: '13px !important' }} />}
+                        label={`${photos.length} Photo${photos.length > 1 ? 's' : ''}`}
+                        size="small"
+                        clickable
+                        onClick={() => setPreviewPhoto(photos[0])}
+                        sx={{ bgcolor: '#F0F9FF', color: '#0284C7', fontWeight: 700, fontSize: '0.72rem' }}
+                      />
+                    )}
+                  </Box>
+
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1, borderTop: '1px solid #F1F5F9', gap: 1 }} onClick={(e) => e.stopPropagation()}>
+                    <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
+                      {enq.createdAt ? new Date(enq.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        endIcon={<ArrowForwardIcon sx={{ fontSize: 15 }} />}
+                        onClick={() => navigate(`/crm/${enq.id}`)}
+                        sx={{ bgcolor: '#FFF4E5', color: '#B38B36', fontWeight: 800, boxShadow: 'none', border: '1px solid #FFE0B2', minHeight: 34, '&:hover': { bgcolor: '#FFE0B2', boxShadow: 'none' } }}
+                      >
+                        Open
+                      </Button>
+                      <IconButton size="small" aria-label="Edit Enquiry" onClick={(e) => handleOpenEdit(enq, e)} sx={{ color: '#64748B', border: '1px solid #E2E8F0', minWidth: 34, minHeight: 34 }}>
+                        <EditIcon sx={{ fontSize: 16 }} />
+                      </IconButton>
+                      <IconButton size="small" aria-label="Delete Enquiry" onClick={(e) => handleDelete(enq.id, e)} sx={{ color: '#EF4444', border: '1px solid #FECACA', minWidth: 34, minHeight: 34 }}>
+                        <DeleteIcon sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    </Box>
+                  </Box>
+                </Card>
+              );
+            })}
+          </Stack>
+        ) : (
+        /* DESKTOP TABLE VIEW */
         <TableContainer
           component={Paper}
           elevation={0}
@@ -1174,6 +1292,7 @@ const CRM: React.FC = () => {
             </TableBody>
           </Table>
         </TableContainer>
+        )
       ) : (
         /* KANBAN PIPELINE BOARD VIEW */
         <Grid container spacing={2.5}>
@@ -1182,7 +1301,7 @@ const CRM: React.FC = () => {
             const stageItems = filteredEnquiries.filter((p: any) => p.status === stageKey);
 
             return (
-              <Grid size={{ xs: 12, md: 3 }} key={stageKey}>
+              <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={stageKey}>
                 <Paper
                   elevation={0}
                   sx={{
@@ -1190,13 +1309,13 @@ const CRM: React.FC = () => {
                     borderRadius: 4,
                     bgcolor: '#F8FAFC',
                     border: '1px solid #E2E8F0',
-                    minHeight: 520,
+                    minHeight: { xs: 'auto', lg: 520 },
                     display: 'flex',
                     flexDirection: 'column'
                   }}
                 >
                   {/* Column Header */}
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, pb: 1.5, borderBottom: '1.5px solid #E2E8F0' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.75, mb: 2, pb: 1.5, borderBottom: '1.5px solid #E2E8F0' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Avatar sx={{ bgcolor: config.bg, color: config.color, width: 28, height: 28 }}>
                         <StageIcon sx={{ fontSize: 16 }} />
@@ -1318,7 +1437,7 @@ const CRM: React.FC = () => {
                             )}
 
                             {/* Card Footer */}
-                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid #F1F5F9' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.75, pt: 1, borderTop: '1px solid #F1F5F9' }}>
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                                 <Chip
                                   icon={<SourceIcon sx={{ fontSize: '12px !important' }} />}
@@ -1369,18 +1488,19 @@ const CRM: React.FC = () => {
         open={open}
         onClose={handleClose}
         fullWidth
+        fullScreen={isMobile}
         maxWidth="md"
         slotProps={{
           paper: {
             sx: {
-              borderRadius: 4,
+              borderRadius: { xs: 0, sm: 4 },
               boxShadow: '0 20px 40px rgba(0,0,0,0.12)'
             }
           }
         }}
       >
-        <DialogTitle sx={{ p: 2.5, pb: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Box>
+        <DialogTitle sx={{ p: { xs: 1.75, sm: 2.5 }, pb: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
             <Typography variant="h6" sx={{ fontWeight: 800, color: '#1E293B' }}>
               {editingId ? 'Edit Enquiry Details' : 'Create New Client Enquiry'}
             </Typography>
@@ -1388,12 +1508,12 @@ const CRM: React.FC = () => {
               Fill in client requirements to start the CRM flow (Reference designs, Quotations, and Work Orders).
             </Typography>
           </Box>
-          <IconButton onClick={handleClose} size="small" sx={{ color: '#94A3B8' }}>
+          <IconButton aria-label="Close" onClick={handleClose} size="small" sx={{ color: '#94A3B8', minWidth: 40, minHeight: 40, flexShrink: 0 }}>
             <CloseIcon />
           </IconButton>
         </DialogTitle>
 
-        <DialogContent dividers sx={{ p: 3 }}>
+        <DialogContent dividers sx={{ p: { xs: 1.75, sm: 3 } }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {/* Section 1: Project Basic Info */}
             <Box>
@@ -1411,7 +1531,7 @@ const CRM: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   />
                 </Grid>
-                <Grid size={{ xs: 6, sm: 3 }}>
+                <Grid size={{ xs: 12, sm: 3 }}>
                   <TextField
                     label="Enquiry Date"
                     type="date"
@@ -1425,7 +1545,7 @@ const CRM: React.FC = () => {
                     }}
                   />
                 </Grid>
-                <Grid size={{ xs: 6, sm: 3 }}>
+                <Grid size={{ xs: 12, sm: 3 }}>
                   <TextField
                     label="End Date (Target)"
                     type="date"
@@ -1600,13 +1720,14 @@ const CRM: React.FC = () => {
               )}
 
               {/* Upload & Camera Buttons */}
-              <Box sx={{ display: 'flex', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
                 <Button
                   variant="outlined"
                   component="label"
                   disabled={isUploading}
                   sx={{
-                    height: 80,
+                    minHeight: 72,
+                    py: 1.5,
                     flex: 1,
                     border: '1.5px dashed #CBD5E1',
                     bgcolor: '#F8FAFC',
@@ -1658,7 +1779,8 @@ const CRM: React.FC = () => {
                   disabled={isUploading}
                   onClick={startCamera}
                   sx={{
-                    height: 80,
+                    minHeight: 72,
+                    py: 1.5,
                     flex: 1,
                     border: '1.5px dashed #CBD5E1',
                     bgcolor: '#F8FAFC',
@@ -1693,21 +1815,24 @@ const CRM: React.FC = () => {
               <Paper
                 elevation={0}
                 sx={{
-                  p: 2,
+                  p: { xs: 1.5, sm: 2 },
                   borderRadius: 2.5,
                   border: formData.hasChatRoom ? '1.5px solid #86EFAC' : '1px solid #E2E8F0',
                   bgcolor: formData.hasChatRoom ? '#F0FDF4' : '#F8FAFC',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 1.5,
                   transition: 'all 0.2s ease'
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: '1 1 200px' }}>
                   <Box
                     sx={{
                       width: 42,
                       height: 42,
+                      flexShrink: 0,
                       borderRadius: '50%',
                       bgcolor: formData.hasChatRoom ? '#DCFCE7' : '#E2E8F0',
                       display: 'flex',
@@ -1718,7 +1843,7 @@ const CRM: React.FC = () => {
                   >
                     <ChatBubbleOutlineRoundedIcon sx={{ fontSize: 22 }} />
                   </Box>
-                  <Box>
+                  <Box sx={{ minWidth: 0 }}>
                     <Typography sx={{ fontWeight: 700, fontSize: '0.9rem', color: '#1E293B' }}>
                       Add Project Chat Room
                     </Typography>
@@ -1743,8 +1868,8 @@ const CRM: React.FC = () => {
           </Box>
         </DialogContent>
 
-        <DialogActions sx={{ p: 2.5, bgcolor: '#F8FAFC' }}>
-          <Button onClick={handleClose} sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none' }}>
+        <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, bgcolor: '#F8FAFC', flexDirection: { xs: 'column-reverse', sm: 'row' }, gap: 1 }}>
+          <Button onClick={handleClose} sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none', width: { xs: '100%', sm: 'auto' } }}>
             Cancel
           </Button>
           <Button
@@ -1755,6 +1880,7 @@ const CRM: React.FC = () => {
               color: '#FFF',
               fontWeight: 700,
               px: 3,
+              width: { xs: '100%', sm: 'auto' },
               borderRadius: 2.5,
               textTransform: 'none',
               boxShadow: '0 4px 12px rgba(200, 159, 90, 0.3)',
@@ -1772,12 +1898,13 @@ const CRM: React.FC = () => {
         onClose={stopCamera}
         maxWidth="sm"
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
             sx: {
               bgcolor: '#0F172A',
               color: '#FFF',
-              borderRadius: 4,
+              borderRadius: { xs: 0, sm: 4 },
               border: '1px solid #334155'
             }
           }
@@ -1785,11 +1912,11 @@ const CRM: React.FC = () => {
       >
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700 }}>
           Capture Client Photo
-          <IconButton onClick={stopCamera} sx={{ color: '#FFF' }}>
+          <IconButton aria-label="Close Camera" onClick={stopCamera} sx={{ color: '#FFF', minWidth: 40, minHeight: 40 }}>
             <CloseIcon />
           </IconButton>
         </DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', p: 3 }}>
+        <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: { xs: 1.75, sm: 3 } }}>
           <Box
             sx={{
               width: '100%',
@@ -1804,7 +1931,7 @@ const CRM: React.FC = () => {
               border: '1.5px solid #334155'
             }}
           >
-            <video ref={videoRef} autoPlay playsInline style={{ width: '100%', height: 'auto', maxHeight: 380, objectFit: 'cover' }} />
+            <video ref={videoRef} autoPlay playsInline style={{ width: '100%', height: 'auto', maxHeight: isMobile ? '60dvh' : 380, objectFit: 'cover' }} />
             <canvas ref={canvasRef} style={{ display: 'none' }} />
           </Box>
           <Button
@@ -1816,8 +1943,9 @@ const CRM: React.FC = () => {
               bgcolor: '#10B981',
               color: '#FFF',
               fontWeight: 700,
-              px: 5,
+              px: { xs: 3, sm: 5 },
               py: 1.25,
+              width: { xs: '100%', sm: 'auto' },
               borderRadius: 3,
               textTransform: 'none',
               '&:hover': { bgcolor: '#059669' }
@@ -1834,10 +1962,11 @@ const CRM: React.FC = () => {
         onClose={() => setPreviewPhoto(null)}
         maxWidth="md"
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
             sx: {
-              borderRadius: 3,
+              borderRadius: { xs: 0, sm: 3 },
               bgcolor: '#000',
               color: '#FFF',
               overflow: 'hidden'
@@ -1845,14 +1974,17 @@ const CRM: React.FC = () => {
           }
         }}
       >
-        <Box sx={{ position: 'relative' }}>
+        <Box sx={{ position: 'relative', minHeight: isMobile ? '100dvh' : 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <IconButton
+            aria-label="Close Lightbox"
             onClick={() => setPreviewPhoto(null)}
             size="small"
             sx={{
               position: 'absolute',
               top: 12,
               right: 12,
+              minWidth: 40,
+              minHeight: 40,
               bgcolor: 'rgba(0,0,0,0.6)',
               color: '#FFF',
               zIndex: 10,
@@ -1868,7 +2000,7 @@ const CRM: React.FC = () => {
               style={{
                 width: '100%',
                 height: 'auto',
-                maxHeight: '85vh',
+                maxHeight: isMobile ? '92dvh' : '85dvh',
                 objectFit: 'contain',
                 display: 'block'
               }}

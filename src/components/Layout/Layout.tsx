@@ -45,7 +45,7 @@ const Layout: React.FC = () => {
 
     // If on Dashboard root '/' but '/' is not permitted in modulesAccess
     if (currentPath === '/' && !user.modulesAccess.includes('/')) {
-      return <Navigate to={safePath} replace />;
+      return <Navigate to={`${safePath}${location.search}`} replace />;
     }
 
     // Check if the current route is authorized
@@ -73,7 +73,7 @@ const Layout: React.FC = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex' }}>
+    <Box sx={{ display: 'flex', width: '100%', minWidth: 0, minHeight: '100dvh' }}>
       <Topbar handleDrawerToggle={handleDrawerToggle} drawerWidth={drawerWidth} />
       <Sidebar mobileOpen={mobileOpen} handleDrawerToggle={handleDrawerToggle} drawerWidth={drawerWidth} />
       <Box
@@ -81,12 +81,13 @@ const Layout: React.FC = () => {
         sx={{
           flexGrow: 1,
           p: { xs: 1.25, sm: 2, md: 2.5 },
+          pb: { xs: 'calc(16px + env(safe-area-inset-bottom))', sm: 2.5 },
           width: { xs: '100%', md: `calc(100% - ${drawerWidth}px)` },
           minWidth: 0,
           overflowX: 'clip'
         }}
       >
-        <Toolbar />
+        <Toolbar sx={{ minHeight: { xs: 56, sm: 64 } }} />
         <Suspense fallback={<PageLoader />}>
           <Outlet />
         </Suspense>

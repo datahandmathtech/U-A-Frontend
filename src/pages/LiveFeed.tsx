@@ -19,6 +19,7 @@ import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded';
 import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
 import { useGetLiveFeedQuery, useGetProjectsQuery, useApproveMachineLogMutation, useRejectMachineLogMutation, useGetMachinesQuery, useGetProjectByIdQuery } from '../store/apiSlice';
 import { getOptimizedUrl, getFullQualityUrl } from '../utils/cloudinary';
+import { useResponsive } from '../utils/responsive';
 
 const formatYMD = (date: Date) => {
   const d = new Date(date);
@@ -79,6 +80,7 @@ const getTotalContinuousDurationStr = (startTime: string | Date | null, endTime:
 };
 
 const LiveFeed: React.FC = () => {
+  const { isMobile } = useResponsive();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [filterType, setFilterType] = useState<'running' | 'idle' | 'completed'>('running');
   
@@ -208,9 +210,9 @@ const LiveFeed: React.FC = () => {
       
       {/* 1. EXECUTIVE HEADER & CONTROLS */}
       <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
-        <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Typography variant="h4" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.5px' }}>
+        <Box sx={{ minWidth: 0, flex: '1 1 240px' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            <Typography variant="h4" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.5px', fontSize: { xs: '1.35rem', sm: '2rem' } }}>
               Factory Live Feed
             </Typography>
             <Chip 
@@ -234,7 +236,7 @@ const LiveFeed: React.FC = () => {
         </Box>
         
         {/* Luxury Date Stepper */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' }, justifyContent: { xs: 'space-between', sm: 'flex-start' } }}>
           {!isToday && (
             <Button
               size="small"
@@ -489,17 +491,17 @@ const LiveFeed: React.FC = () => {
                     }} />
 
                     {/* Header Row */}
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5, pl: 1 }}>
-                      <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1, mb: 1.5, pl: 1 }}>
+                      <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', minWidth: 0 }}>
                         <Avatar sx={{ 
                           bgcolor: isActive ? '#ECFDF5' : (isCompleted ? '#EFF6FF' : '#FFFBEB'), 
                           color: isActive ? '#059669' : (isCompleted ? '#0284C7' : '#D97706'), 
-                          width: 44, height: 44 
+                          width: 44, height: 44, flexShrink: 0 
                         }}>
                           <PrecisionManufacturingIcon sx={{ fontSize: 22 }} />
                         </Avatar>
-                        <Box>
-                          <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.95rem' }}>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.95rem', wordBreak: 'break-word' }}>
                             {machineName}
                           </Typography>
                           <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, display: 'block' }}>
@@ -509,7 +511,7 @@ const LiveFeed: React.FC = () => {
                       </Box>
 
                       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
-                        <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}>
+                        <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                           {isMultiDay && (
                             <Chip 
                               label="CARRY FORWARD" 
@@ -544,19 +546,19 @@ const LiveFeed: React.FC = () => {
                     </Box>
 
                     {/* Project & Product Row */}
-                    <Box sx={{ pl: 1, py: 1.25, my: 1, bgcolor: '#F8FAFC', borderRadius: 2, border: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Box sx={{ overflow: 'hidden' }}>
+                    <Box sx={{ pl: 1, pr: 1, py: 1.25, my: 1, bgcolor: '#F8FAFC', borderRadius: 2, border: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                      <Box sx={{ overflow: 'hidden', flex: '1 1 150px', minWidth: 0 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                          <LayersRoundedIcon sx={{ fontSize: 15, color: '#B38B36' }} />
-                          <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.82rem' }}>
+                          <LayersRoundedIcon sx={{ fontSize: 15, color: '#B38B36', flexShrink: 0 }} />
+                          <Typography variant="body2" noWrap sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.82rem' }}>
                             {log.project?.projectId || log.project?.name || 'General Production'}
                           </Typography>
                         </Box>
-                        <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                        <Typography variant="caption" noWrap sx={{ color: '#64748B', fontWeight: 600, display: 'block' }}>
                           {log.productName || log.project?.clientName || 'Standard Job Work'}
                         </Typography>
                       </Box>
-                      <Box sx={{ textAlign: 'right', pr: 1, minWidth: 90 }}>
+                      <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
                         <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 800, fontSize: '0.68rem', display: 'block', textTransform: 'uppercase' }}>
                           {durationLabel}
                         </Typography>
@@ -572,8 +574,8 @@ const LiveFeed: React.FC = () => {
                     </Box>
 
                     {/* Shift Times & Proof Photos Row */}
-                    <Box sx={{ pl: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1.5 }}>
-                      <Box sx={{ flex: 1, pr: 1 }}>
+                    <Box sx={{ pl: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mt: 1.5 }}>
+                      <Box sx={{ flex: '1 1 180px', minWidth: 0 }}>
                         {isCompleted ? (
                           <>
                             <Typography variant="caption" sx={{ fontWeight: 800, color: '#059669', display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.74rem' }}>
@@ -716,18 +718,19 @@ const LiveFeed: React.FC = () => {
         onClose={() => setSelectedLog(null)} 
         maxWidth="md" 
         fullWidth 
-        slotProps={{ paper: { sx: { borderRadius: 4, p: 1 } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 4 }, p: { xs: 0, sm: 1 } } } }}
       >
         {selectedLog && (
           <>
-            <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', pb: 2 }}>
-              <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-                <Avatar sx={{ bgcolor: '#0F172A', color: '#C89F5A', width: 44, height: 44, fontWeight: 800 }}>
+            <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, borderBottom: '1px solid #E2E8F0', pb: 2 }}>
+              <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', minWidth: 0, flex: 1 }}>
+                <Avatar sx={{ bgcolor: '#0F172A', color: '#C89F5A', width: 44, height: 44, fontWeight: 800, flexShrink: 0 }}>
                   {selectedLog.operator?.name?.charAt(0) || 'U'}
                 </Avatar>
-                <Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#0F172A' }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#0F172A', wordBreak: 'break-word' }}>
                       {selectedLog.operator?.name || 'Operator Shift Details'}
                     </Typography>
                     {selectedLog.status === 'active' && (
@@ -743,17 +746,17 @@ const LiveFeed: React.FC = () => {
                   </Typography>
                 </Box>
               </Box>
-              <IconButton onClick={() => setSelectedLog(null)} sx={{ color: '#64748B' }}>
+              <IconButton onClick={() => setSelectedLog(null)} sx={{ color: '#64748B', width: 40, height: 40 }}>
                 <CloseIcon />
               </IconButton>
             </DialogTitle>
 
-            <DialogContent sx={{ p: 3, mt: 1 }}>
-              <Paper elevation={0} sx={{ p: 2.5, bgcolor: '#F8FAFC', borderRadius: 3, border: '1px solid #E2E8F0' }}>
+            <DialogContent sx={{ p: { xs: 1.5, sm: 3 }, mt: 1 }}>
+              <Paper elevation={0} sx={{ p: { xs: 1.5, sm: 2.5 }, bgcolor: '#F8FAFC', borderRadius: 3, border: '1px solid #E2E8F0' }}>
                 <Grid container spacing={2.5}>
                   {/* PUNCH IN PANEL */}
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <Paper elevation={0} sx={{ p: 2.5, bgcolor: '#FFFFFF', borderRadius: 3, height: '100%', border: '1px solid #E2E8F0' }}>
+                    <Paper elevation={0} sx={{ p: { xs: 1.75, sm: 2.5 }, bgcolor: '#FFFFFF', borderRadius: 3, height: '100%', border: '1px solid #E2E8F0' }}>
                       <Typography variant="caption" sx={{ color: '#059669', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 0.75, letterSpacing: 0.5, mb: 1.5 }}>
                         🟢 SHIFT START (PUNCH IN)
                       </Typography>
@@ -822,17 +825,17 @@ const LiveFeed: React.FC = () => {
                       )}
 
                       {/* 3 Photos side-by-side */}
-                      <Box sx={{ display: 'flex', gap: 1.5 }}>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
                         {[
                           { url: selectedLog.machinePhotoUrl, label: 'MACHINE' },
                           { url: selectedLog.unitPhotoUrl, label: 'STONE/UNIT' },
                           { url: selectedLog.softwarePhotoUrl, label: 'SOFTWARE' }
                         ].map((photo, i) => (
-                          <Box key={i} sx={{ textAlign: 'center' }}>
+                          <Box key={i} sx={{ textAlign: 'center', minWidth: 0 }}>
                             <Box 
                               onClick={() => photo.url && setPreviewPhoto(photo.url)}
                               sx={{ 
-                                width: 72, height: 72, borderRadius: 2.5, mb: 0.75, overflow: 'hidden', 
+                                width: '100%', height: { xs: 76, sm: 86 }, borderRadius: 2.5, mb: 0.75, overflow: 'hidden', 
                                 bgcolor: '#F1F5F9', border: '1px solid #E2E8F0',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 cursor: photo.url ? 'pointer' : 'default',
@@ -845,7 +848,7 @@ const LiveFeed: React.FC = () => {
                                 <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.65rem' }}>No Photo</Typography>
                               )}
                             </Box>
-                            <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, fontSize: '0.65rem', letterSpacing: 0.5 }}>
+                            <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, fontSize: '0.62rem', letterSpacing: 0.4, display: 'block' }}>
                               {photo.label}
                             </Typography>
                           </Box>
@@ -856,7 +859,7 @@ const LiveFeed: React.FC = () => {
 
                   {/* PUNCH OUT PANEL */}
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <Paper elevation={0} sx={{ p: 2.5, bgcolor: '#FFFFFF', borderRadius: 3, height: '100%', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column' }}>
+                    <Paper elevation={0} sx={{ p: { xs: 1.75, sm: 2.5 }, bgcolor: '#FFFFFF', borderRadius: 3, height: '100%', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column' }}>
                       <Typography variant="caption" sx={{ color: '#DC2626', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 0.75, letterSpacing: 0.5, mb: 1.5 }}>
                         🛑 SHIFT END (PUNCH OUT)
                       </Typography>
@@ -874,17 +877,17 @@ const LiveFeed: React.FC = () => {
                           <Typography variant="body2" sx={{ mb: 2, p: 1.5, bgcolor: '#F8FAFC', borderRadius: 2, fontStyle: 'italic', color: '#475569', border: '1px solid #E2E8F0' }}>
                             "{selectedLog.remarks || 'No remarks provided'}"
                           </Typography>
-                          <Box sx={{ display: 'flex', gap: 1.5 }}>
+                          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
                             {[
                               { url: selectedLog.endMachinePhotoUrl, label: 'END MACHINE' },
                               { url: selectedLog.endUnitPhotoUrl, label: 'END STONE' },
                               { url: selectedLog.endSoftwarePhotoUrl, label: 'END SOFT.' }
                             ].map((photo, i) => (
-                              <Box key={i} sx={{ textAlign: 'center' }}>
+                              <Box key={i} sx={{ textAlign: 'center', minWidth: 0 }}>
                                 <Box 
                                   onClick={() => photo.url && setPreviewPhoto(photo.url)}
                                   sx={{ 
-                                    width: 72, height: 72, borderRadius: 2.5, mb: 0.75, overflow: 'hidden', 
+                                    width: '100%', height: { xs: 76, sm: 86 }, borderRadius: 2.5, mb: 0.75, overflow: 'hidden', 
                                     bgcolor: '#F1F5F9', border: '1px solid #E2E8F0',
                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     cursor: photo.url ? 'pointer' : 'default',
@@ -897,7 +900,7 @@ const LiveFeed: React.FC = () => {
                                     <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.65rem' }}>No Photo</Typography>
                                   )}
                                 </Box>
-                                <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, fontSize: '0.65rem', letterSpacing: 0.5 }}>
+                                <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, fontSize: '0.62rem', letterSpacing: 0.4, display: 'block' }}>
                                   {photo.label}
                                 </Typography>
                               </Box>
@@ -986,9 +989,10 @@ const LiveFeed: React.FC = () => {
         onClose={() => setPreviewPhoto(null)} 
         maxWidth="md" 
         fullWidth 
+        fullScreen={isMobile}
         slotProps={{ 
           backdrop: { sx: { bgcolor: 'rgba(0, 0, 0, 0.85)' } },
-          paper: { sx: { bgcolor: '#0F172A', borderRadius: 3, overflow: 'hidden', p: 0, boxShadow: '0 24px 60px rgba(0,0,0,0.6)' } } 
+          paper: { sx: { bgcolor: '#0F172A', borderRadius: { xs: 0, sm: 3 }, overflow: 'hidden', p: 0, boxShadow: '0 24px 60px rgba(0,0,0,0.6)' } } 
         }}
       >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: 2.5, py: 1.5, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>

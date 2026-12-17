@@ -145,19 +145,19 @@ const SlabApprovalCard: React.FC<SlabApprovalCardProps> = React.memo(({
           borderBottom: isCollapsed ? 'none' : '1.5px solid #E2E8F0'
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, flex: '1 1 200px', minWidth: 0 }}>
           <IconButton
             onClick={() => toggleCollapseSlab(slab.id)}
-            sx={{ color: '#64748B', p: 0.5 }}
+            sx={{ color: '#64748B', p: 0.5, flexShrink: 0 }}
           >
             {isCollapsed ? <KeyboardArrowDownIcon sx={{ fontSize: 28 }} /> : <KeyboardArrowUpIcon sx={{ fontSize: 28 }} />}
           </IconButton>
 
-          <LayersIcon sx={{ color: '#0284C7', fontSize: 28 }} />
+          <LayersIcon sx={{ color: '#0284C7', fontSize: 26, mt: 0.25, flexShrink: 0 }} />
 
-          <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-              <Typography variant="h6" sx={{ fontWeight: 900, color: '#0F172A', fontSize: '1.25rem' }}>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <Typography variant="h6" sx={{ fontWeight: 900, color: '#0F172A', fontSize: { xs: '1.05rem', sm: '1.25rem' }, wordBreak: 'break-word' }}>
                 {slab.name || 'Unnamed Slab'}
               </Typography>
               <Chip
@@ -180,7 +180,7 @@ const SlabApprovalCard: React.FC<SlabApprovalCardProps> = React.memo(({
               )}
             </Box>
             {slab.size && (
-              <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600, mt: 0.3 }}>
+              <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600, mt: 0.3, wordBreak: 'break-word' }}>
                 Specification: {slab.size}
               </Typography>
             )}
@@ -194,6 +194,7 @@ const SlabApprovalCard: React.FC<SlabApprovalCardProps> = React.memo(({
             size="small"
             onClick={() => toggleSlabForCurrentStage(slab)}
             sx={{
+              width: { xs: '100%', sm: 'auto' },
               borderRadius: 2.5,
               textTransform: 'none',
               fontWeight: 800,
@@ -230,7 +231,7 @@ const SlabApprovalCard: React.FC<SlabApprovalCardProps> = React.memo(({
                 const globalSerial = pieceSerialMap.get(piece.id) || (piece.pieceNumber || pIdx + 1);
 
                 return (
-                  <Grid size={{ xs: 12, md: 6 }} key={piece.id || pIdx}>
+                  <Grid size={{ xs: 12, lg: 6 }} key={piece.id || pIdx}>
                     <Card
                       onClick={() => {
                         if (!isDone) toggleKey(piece.id, selectedStageFilter);
@@ -250,10 +251,10 @@ const SlabApprovalCard: React.FC<SlabApprovalCardProps> = React.memo(({
                         }
                       }}
                     >
-                      <CardContent sx={{ p: 2.5, pb: '20px !important' }}>
-                        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.75 }}>
-                            <Box sx={{ mt: 0.25 }}>
+                      <CardContent sx={{ p: { xs: 1.75, sm: 2.5 }, pb: { xs: '14px !important', sm: '20px !important' } }}>
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.25 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, flex: '1 1 200px', minWidth: 0 }}>
+                            <Box sx={{ mt: 0.25, flexShrink: 0 }}>
                               {isDone ? (
                                 <CheckCircleRoundedIcon sx={{ fontSize: 28, color: '#059669' }} />
                               ) : isSelected ? (
@@ -277,8 +278,8 @@ const SlabApprovalCard: React.FC<SlabApprovalCardProps> = React.memo(({
                               )}
                             </Box>
 
-                            <Box>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                            <Box sx={{ minWidth: 0, flex: 1 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
                                 <Chip
                                   label={`#${globalSerial}`}
                                   size="small"
@@ -291,20 +292,20 @@ const SlabApprovalCard: React.FC<SlabApprovalCardProps> = React.memo(({
                                     sx={{ fontWeight: 700, fontSize: '0.72rem', bgcolor: '#EFF6FF', color: '#1D4ED8', height: 22 }}
                                   />
                                 )}
-                                <Typography variant="h6" sx={{ fontWeight: 900, color: '#0F172A', fontSize: '1.1rem', lineHeight: 1.2 }}>
+                                <Typography variant="h6" sx={{ fontWeight: 900, color: '#0F172A', fontSize: { xs: '0.98rem', sm: '1.1rem' }, lineHeight: 1.2, wordBreak: 'break-word' }}>
                                   {piece.productName || `Piece #${piece.pieceNumber || (pIdx + 1)}`}
                                 </Typography>
                               </Box>
 
                               {piece.size && (
-                                <Typography variant="body2" sx={{ color: '#475569', fontWeight: 700, mt: 0.5, fontSize: '0.92rem' }}>
+                                <Typography variant="body2" sx={{ color: '#475569', fontWeight: 700, mt: 0.5, fontSize: { xs: '0.84rem', sm: '0.92rem' }, wordBreak: 'break-word' }}>
                                   Dimensions: <span style={{ color: '#0F172A' }}>{piece.size}</span>
                                 </Typography>
                               )}
                             </Box>
                           </Box>
 
-                          <Box sx={{ textAlign: 'right' }}>
+                          <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
                             {isDone ? (
                               <Chip
                                 label={`✓ ${selectedStageFilter} Done`}
@@ -886,7 +887,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
   }, [selectedStageFilter, scopedPendingProjectKeys, scopedStagePendingMap, selectedKeys]);
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1400, mx: 'auto', pb: 10, width: '100%' }}>
+    <Box sx={{ p: { xs: 1.5, sm: 2.5, md: 3 }, maxWidth: 1400, mx: 'auto', pb: { xs: 4, sm: 10 }, width: '100%' }}>
       {/* Toast Notification */}
       <Snackbar 
         open={toast.open} 
@@ -903,21 +904,21 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
       <Paper 
         elevation={0} 
         sx={{ 
-          p: { xs: 2.5, sm: 3.5 }, 
+          p: { xs: 2, sm: 3.5 }, 
           mb: 3, 
-          borderRadius: 4, 
+          borderRadius: { xs: 3, sm: 4 }, 
           border: '1.5px solid #E2E8F0', 
           bgcolor: '#FFFFFF',
           boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 2.5 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Box sx={{ p: 1.25, bgcolor: '#ECFDF5', color: '#059669', borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <FlashOnRoundedIcon sx={{ fontSize: 32 }} />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.25, sm: 2 }, minWidth: 0, flex: 1 }}>
+            <Box sx={{ p: { xs: 1, sm: 1.25 }, bgcolor: '#ECFDF5', color: '#059669', borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <FlashOnRoundedIcon sx={{ fontSize: { xs: 26, sm: 32 } }} />
             </Box>
-            <Box>
-              <Typography variant="h5" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.3px', fontSize: { xs: '1.3rem', sm: '1.6rem' } }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h5" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.3px', fontSize: { xs: '1.15rem', sm: '1.6rem' } }}>
                 Direct Manual Approval
               </Typography>
               <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600, mt: 0.2 }}>
@@ -926,7 +927,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
             </Box>
           </Box>
           {isDialog && onClose && (
-            <IconButton onClick={onClose} size="medium" sx={{ border: '1px solid #E2E8F0', bgcolor: '#F8FAFC', '&:hover': { bgcolor: '#F1F5F9' } }}>
+            <IconButton onClick={onClose} size="medium" sx={{ border: '1px solid #E2E8F0', bgcolor: '#F8FAFC', width: 40, height: 40, flexShrink: 0, '&:hover': { bgcolor: '#F1F5F9' } }}>
               <CloseRoundedIcon />
             </IconButton>
           )}
@@ -934,7 +935,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
 
         {/* Project Selector, Category Filter & Search */}
         <Grid container spacing={2} sx={{ alignItems: 'center' }}>
-          <Grid size={{ xs: 12, md: selectedProjectId ? 5 : 12 }}>
+          <Grid size={{ xs: 12, lg: selectedProjectId ? 5 : 12 }}>
             <Autocomplete
               options={projects && Array.isArray(projects) ? projects.filter((p: any) => p.status !== 'cancelled') : []}
               getOptionLabel={(option: any) => {
@@ -985,7 +986,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
 
           {/* Category Selector (Allows separate selection + range approval when project has multiple categories) */}
           {selectedProjectId && (
-            <Grid size={{ xs: 12, sm: 6, md: 3.5 }}>
+            <Grid size={{ xs: 12, sm: 6, lg: 3.5 }}>
               <FormControl fullWidth sx={{ bgcolor: '#F8FAFC', borderRadius: 3 }}>
                 <InputLabel sx={{ fontWeight: 700 }}>Slab Category</InputLabel>
                 <Select
@@ -1009,7 +1010,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
 
           {/* Quick Search */}
           {selectedProjectId && (
-            <Grid size={{ xs: 12, sm: 6, md: 3.5 }}>
+            <Grid size={{ xs: 12, sm: 6, lg: 3.5 }}>
               <TextField
                 fullWidth
                 placeholder="Search by piece name, serial, size..."
@@ -1046,8 +1047,8 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                   border: '1px solid #E2E8F0'
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#334155', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#334155', fontSize: '0.8rem', whiteSpace: 'nowrap', width: { xs: '100%', sm: 'auto' } }}>
                     View Pieces Range #:
                   </Typography>
                   <TextField
@@ -1058,7 +1059,8 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                     onChange={(e) => setViewFrom(e.target.value)}
                     slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInScope) } }}
                     sx={{
-                      width: { xs: 112, sm: 135 },
+                      flex: { xs: '1 1 95px', sm: 'none' },
+                      width: { xs: 'auto', sm: 135 },
                       bgcolor: '#FFFFFF',
                       '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.85rem', fontWeight: 700 }
                     }}
@@ -1072,7 +1074,8 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                     onChange={(e) => setViewTo(e.target.value)}
                     slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInScope) } }}
                     sx={{
-                      width: { xs: 112, sm: 135 },
+                      flex: { xs: '1 1 95px', sm: 'none' },
+                      width: { xs: 'auto', sm: 135 },
                       bgcolor: '#FFFFFF',
                       '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.85rem', fontWeight: 700 }
                     }}
@@ -1145,13 +1148,16 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
               label={`All Products (${totalPiecesInProject} pcs)`}
               sx={{
                 fontWeight: 800,
-                fontSize: '0.86rem',
-                height: 36,
+                fontSize: { xs: '0.8rem', sm: '0.86rem' },
+                minHeight: 36,
+                height: 'auto',
+                maxWidth: '100%',
                 px: 1,
                 borderRadius: 2.5,
                 bgcolor: selectedCategory === 'All' ? '#0F172A' : '#FFFFFF',
                 color: selectedCategory === 'All' ? '#FFFFFF' : '#334155',
                 border: selectedCategory === 'All' ? '1.5px solid #0F172A' : '1.5px solid #CBD5E1',
+                '& .MuiChip-label': { whiteSpace: 'normal', py: 0.4 },
                 '&:hover, &.Mui-focusVisible': {
                   bgcolor: selectedCategory === 'All' ? '#0F172A' : '#F1F5F9'
                 }
@@ -1167,14 +1173,17 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                   label={`${cat.name} (#1–#${cat.pieces} • ${cat.pieces} pcs)`}
                   sx={{
                     fontWeight: 800,
-                    fontSize: '0.86rem',
-                    height: 36,
+                    fontSize: { xs: '0.8rem', sm: '0.86rem' },
+                    minHeight: 36,
+                    height: 'auto',
+                    maxWidth: '100%',
                     px: 1,
                     borderRadius: 2.5,
                     bgcolor: isCatActive ? '#0284C7' : '#FFFFFF',
                     color: isCatActive ? '#FFFFFF' : '#0F172A',
                     border: isCatActive ? '1.5px solid #0284C7' : '1.5px solid #BAE6FD',
                     boxShadow: isCatActive ? '0 4px 12px rgba(2, 132, 199, 0.25)' : 'none',
+                    '& .MuiChip-label': { whiteSpace: 'normal', py: 0.4 },
                     '&:hover, &.Mui-focusVisible': {
                       bgcolor: isCatActive ? '#0369A1' : '#F0F9FF'
                     }
@@ -1202,7 +1211,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
               const pendingCount = (scopedStagePendingMap.get(stg.name) || []).length;
 
               return (
-                <Grid size={{ xs: 12, sm: 6, md: 3 }} key={stg.name}>
+                <Grid size={{ xs: 12, sm: 6, lg: 4 }} key={stg.name}>
                   <Card
                     onClick={() => {
                       if (selectedStageFilter === stg.name) {
@@ -1228,7 +1237,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                       }
                     }}
                   >
-                    <CardContent sx={{ p: 2.5, pb: '20px !important', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <CardContent sx={{ p: { xs: 1.75, sm: 2.5 }, pb: { xs: '14px !important', sm: '20px !important' }, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.25 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                         <Box sx={{ 
                           p: 1.5, 
@@ -1289,9 +1298,10 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
 
             {/* Quick Action: Select Range + Select All in Stage */}
             {currentStagePendingCount > 0 && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
                 <Box
                   sx={{
+                    width: { xs: '100%', sm: 'auto' },
                     display: 'flex',
                     alignItems: 'center',
                     gap: 1,
@@ -1303,7 +1313,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                     border: '1.5px solid #CBD5E1'
                   }}
                 >
-                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap', width: { xs: '100%', sm: 'auto' } }}>
                     Select Range #:
                   </Typography>
                   <TextField
@@ -1317,7 +1327,8 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                     }}
                     slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInScope) } }}
                     sx={{
-                      width: { xs: 96, sm: 108 },
+                      flex: { xs: '1 1 85px', sm: 'none' },
+                      width: { xs: 'auto', sm: 108 },
                       '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.84rem', fontWeight: 700, bgcolor: '#F8FAFC' }
                     }}
                   />
@@ -1333,7 +1344,8 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                     }}
                     slotProps={{ htmlInput: { min: 1, max: Math.max(1, totalPiecesInScope) } }}
                     sx={{
-                      width: { xs: 96, sm: 108 },
+                      flex: { xs: '1 1 85px', sm: 'none' },
+                      width: { xs: 'auto', sm: 108 },
                       '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.84rem', fontWeight: 700, bgcolor: '#F8FAFC' }
                     }}
                   />
@@ -1342,6 +1354,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                     variant="contained"
                     onClick={() => applySelectRange('select')}
                     sx={{
+                      width: { xs: '100%', sm: 'auto' },
                       borderRadius: 2,
                       textTransform: 'none',
                       fontWeight: 800,
@@ -1383,6 +1396,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                   onClick={toggleSelectAllCurrentStage}
                   startIcon={<DoneAllIcon />}
                   sx={{
+                    width: { xs: '100%', sm: 'auto' },
                     borderRadius: 2.5,
                     px: 2.5,
                     py: 0.8,
@@ -1454,7 +1468,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                 }}
               />
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
                 <Button
                   size="small"
                   onClick={() => setSelectedKeys(new Set())}
@@ -1469,6 +1483,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                   onClick={handleBulkApprove}
                   startIcon={isApproving ? <CircularProgress size={18} color="inherit" /> : <DoneAllIcon />}
                   sx={{
+                    flex: { xs: 1, sm: 'none' },
                     borderRadius: 3,
                     bgcolor: '#059669',
                     color: '#FFFFFF',
@@ -1665,7 +1680,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
           />
 
           {/* Actions */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
             <Button
               size="small"
               onClick={() => setSelectedKeys(new Set())}
@@ -1680,6 +1695,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
               onClick={handleBulkApprove}
               startIcon={isApproving ? <CircularProgress size={18} color="inherit" /> : <DoneAllIcon />}
               sx={{
+                flex: { xs: 1, sm: 'none' },
                 borderRadius: 3,
                 bgcolor: '#059669',
                 color: '#FFFFFF',

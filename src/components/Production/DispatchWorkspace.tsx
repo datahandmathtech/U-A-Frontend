@@ -3,8 +3,9 @@ import {
   Box, Typography, Paper, Grid, Button, Chip, TextField,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Checkbox, IconButton, InputAdornment, Snackbar, Alert, Divider,
-  Dialog, DialogTitle, DialogContent, DialogActions, Tooltip
+  Dialog, DialogTitle, DialogContent, DialogActions, Tooltip, Card, Stack
 } from '@mui/material';
+import { useResponsive } from '../../utils/responsive';
 import DirectionsCarRoundedIcon from '@mui/icons-material/DirectionsCarRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
@@ -72,6 +73,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
   onRefresh
 }) => {
   const navigate = useNavigate();
+  const { isMobile, isCompact } = useResponsive();
   const [dispatchBoxes, { isLoading: isDispatching }] = useDispatchBoxesMutation();
   const [deleteProductionLog] = useDeleteProductionLogMutation();
   const { data: projectData } = useGetProjectByIdQuery(projectId, { skip: !projectId });
@@ -476,7 +478,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
         >
           <ArrowBackRoundedIcon fontSize="small" />
         </IconButton>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.85rem', fontWeight: 600, color: '#64748B' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, fontSize: '0.85rem', fontWeight: 600, color: '#64748B', minWidth: 0 }}>
           <Typography 
             component="span" 
             onClick={() => navigate('/projects')}
@@ -502,8 +504,8 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
       {/* 1. TOP HEADER & METRICS (Change 8: Cleaned up extra info) */}
       <Paper elevation={0} sx={{ p: { xs: 2, sm: 3 }, mb: 3, borderRadius: 4, border: '1.5px solid #E2E8F0', bgcolor: '#FFFFFF' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2, mb: 2.5 }}>
-          <Box>
-            <Typography variant="h5" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.3px' }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h5" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.3px', fontSize: { xs: '1.25rem', sm: '1.5rem' }, wordBreak: 'break-word' }}>
               Dispatch - {slab?.name || projectName}
             </Typography>
           </Box>
@@ -604,6 +606,94 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
               )}
             </Box>
 
+            {isCompact ? (
+              <Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 1.5, py: 0.75, mb: 1.25, bgcolor: '#F8FAFC', borderRadius: 2, border: '1px solid #E2E8F0' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Checkbox
+                      size="small"
+                      checked={isAllUndispatchedSelected}
+                      indeterminate={selectedBoxNames.length > 0 && selectedBoxNames.length < undispatchedBoxes.length}
+                      onChange={handleToggleSelectAll}
+                      disabled={undispatchedBoxes.length === 0}
+                      sx={{ p: 0.5, color: '#CBD5E1', '&.Mui-checked': { color: '#059669' } }}
+                    />
+                    <Typography variant="caption" sx={{ fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>
+                      Select All Ready ({undispatchedBoxes.length})
+                    </Typography>
+                  </Box>
+                </Box>
+
+                {packedBoxes.length === 0 ? (
+                  <Paper elevation={0} sx={{ p: 4, textAlign: 'center', color: '#94A3B8', borderRadius: 2.5, border: '1px solid #E2E8F0' }}>
+                    {isDirectDispatchMode
+                      ? 'No completed main stones found yet. Complete Production first to load directly into the truck.'
+                      : 'No packed boxes found. Please pack pieces first in the Packing Workspace.'}
+                  </Paper>
+                ) : (
+                  <Stack spacing={1.25}>
+                    {packedBoxes.map((b: any) => {
+                      const isDispatched = dispatchedBoxNames.has(b.boxName);
+                      const isChecked = selectedBoxNames.includes(b.boxName);
+                      return (
+                        <Card
+                          key={b.logId}
+                          elevation={0}
+                          onClick={() => handleToggleBox(b.boxName)}
+                          sx={{
+                            p: 1.5,
+                            borderRadius: 2.5,
+                            border: '1.5px solid',
+                            borderColor: isChecked ? '#059669' : '#E2E8F0',
+                            bgcolor: isChecked ? '#F0FDF4' : (isDispatched ? '#F8FAFC' : '#FFFFFF'),
+                            opacity: isDispatched ? 0.85 : 1,
+                            cursor: isDispatched ? 'default' : 'pointer'
+                          }}
+                        >
+                          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, flex: 1, minWidth: 0 }}>
+                              <Checkbox
+                                size="small"
+                                checked={isChecked}
+                                disabled={isDispatched}
+                                sx={{ p: 0.25, color: '#CBD5E1', '&.Mui-checked': { color: '#059669' } }}
+                              />
+                              <Box sx={{ flex: 1, minWidth: 0 }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                                  {b.isDirectStone ? (
+                                    <LayersRoundedIcon sx={{ color: isDispatched ? '#059669' : '#0284C7', fontSize: 18 }} />
+                                  ) : (
+                                    <Inventory2RoundedIcon sx={{ color: isDispatched ? '#059669' : '#0284C7', fontSize: 18 }} />
+                                  )}
+                                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', wordBreak: 'break-word' }}>
+                                    {b.boxName}
+                                  </Typography>
+                                </Box>
+                                <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mt: 0.75 }}>
+                                  <Chip label={b.boxSize || 'Standard'} size="small" sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 700, fontSize: '0.7rem', height: 20 }} />
+                                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#334155' }}>
+                                    {b.pieceCount} {b.pieceCount === 1 ? 'Piece' : 'Pieces'} • {b.area} Sq.Ft
+                                  </Typography>
+                                </Box>
+                              </Box>
+                            </Box>
+                            {isDispatched ? (
+                              <Chip label="Dispatched" size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, fontSize: '0.7rem', flexShrink: 0 }} />
+                            ) : (
+                              <Chip
+                                label={b.isDirectStone ? 'Ready for Truck' : 'Packed'}
+                                size="small"
+                                sx={{ bgcolor: '#ECFDF5', color: '#059669', fontWeight: 800, fontSize: '0.7rem', flexShrink: 0 }}
+                              />
+                            )}
+                          </Box>
+                        </Card>
+                      );
+                    })}
+                  </Stack>
+                )}
+              </Box>
+            ) : (
             <TableContainer sx={{ border: '1px solid #E2E8F0', borderRadius: 2.5, overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 640 }}>
                 <TableHead sx={{ bgcolor: '#F8FAFC' }}>
@@ -715,6 +805,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
                 </TableBody>
               </Table>
             </TableContainer>
+            )}
           </Paper>
         </Box>
 
@@ -735,7 +826,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
 
             <Grid container spacing={2}>
               {/* Vehicle Number */}
-              <Grid item xs={12} sm={6}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <Typography variant="caption" sx={{ fontWeight: 800, color: '#475569', mb: 0.5, display: 'block' }}>
                   Vehicle Number *
                 </Typography>
@@ -760,7 +851,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
               </Grid>
 
               {/* Driver Name */}
-              <Grid item xs={12} sm={6}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <Typography variant="caption" sx={{ fontWeight: 800, color: '#475569', mb: 0.5, display: 'block' }}>
                   Driver Name *
                 </Typography>
@@ -785,7 +876,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
               </Grid>
 
               {/* Dispatch Date & Time */}
-              <Grid item xs={12} sm={6}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <Typography variant="caption" sx={{ fontWeight: 800, color: '#475569', mb: 0.5, display: 'block' }}>
                   Dispatch Date *
                 </Typography>
@@ -808,7 +899,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <Typography variant="caption" sx={{ fontWeight: 800, color: '#475569', mb: 0.5, display: 'block' }}>
                   Dispatch Time *
                 </Typography>
@@ -833,7 +924,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
               </Grid>
 
               {/* Transport / LR No. */}
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Typography variant="caption" sx={{ fontWeight: 800, color: '#475569', mb: 0.5, display: 'block' }}>
                   Transport / LR No. (Optional)
                 </Typography>
@@ -857,7 +948,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
               </Grid>
 
               {/* Remarks */}
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Typography variant="caption" sx={{ fontWeight: 800, color: '#475569', mb: 0.5, display: 'block' }}>
                   Remarks (Optional)
                 </Typography>
@@ -947,6 +1038,48 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
           </Button>
         </Box>
 
+        {isCompact ? (
+          dispatchBatches.length === 0 ? (
+            <Paper elevation={0} sx={{ p: 4, textAlign: 'center', color: '#94A3B8', borderRadius: 2.5, border: '1px solid #E2E8F0' }}>
+              No vehicle dispatches created yet. Select packed boxes above and tap "+ Add to Dispatch".
+            </Paper>
+          ) : (
+            <Stack spacing={1.5}>
+              {dispatchBatches.map((batch: any, bIdx: number) => (
+                <Card key={batch.id} elevation={0} sx={{ p: 1.75, borderRadius: 2.5, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                        <Chip label={`#${bIdx + 1}`} size="small" sx={{ fontWeight: 800, height: 20, bgcolor: '#F1F5F9', color: '#475569' }} />
+                        <DirectionsCarRoundedIcon sx={{ color: '#059669', fontSize: 18 }} />
+                        <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A' }}>{batch.vehicleNumber}</Typography>
+                      </Box>
+                      <Typography variant="caption" sx={{ display: 'block', color: '#334155', fontWeight: 600, mt: 0.5 }}>
+                        Driver: {batch.driverName} • {batch.dispatchTime}
+                      </Typography>
+                      <Typography variant="caption" sx={{ display: 'block', color: '#0284C7', fontWeight: 700, mt: 0.25 }}>
+                        {batch.pieceCount} Pieces • {batch.area} Sq.Ft
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
+                      <IconButton size="small" onClick={() => setViewSlipBatch(batch)} aria-label="View Slip" sx={{ width: 34, height: 34, color: '#0284C7', bgcolor: '#F0F9FF' }}>
+                        <VisibilityRoundedIcon fontSize="small" />
+                      </IconButton>
+                      <IconButton size="small" onClick={() => handleDeleteBatch(batch.id, batch.vehicleNumber)} aria-label="Delete Dispatch" sx={{ width: 34, height: 34, color: '#DC2626', bgcolor: '#FEF2F2' }}>
+                        <DeleteOutlineRoundedIcon fontSize="small" />
+                      </IconButton>
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
+                    {batch.boxCodes.map((code: string) => (
+                      <Chip key={code} label={code} size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, fontSize: '0.72rem' }} />
+                    ))}
+                  </Box>
+                </Card>
+              ))}
+            </Stack>
+          )
+        ) : (
         <TableContainer sx={{ border: '1px solid #E2E8F0', borderRadius: 2.5, overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 780 }}>
             <TableHead sx={{ bgcolor: '#F8FAFC' }}>
@@ -1018,18 +1151,19 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
             </TableBody>
           </Table>
         </TableContainer>
+        )}
       </Paper>
 
       {/* 5. DOCKED BOTTOM BAR (Image 5) */}
       <Paper
         elevation={4}
         sx={{
-          position: 'sticky',
+          position: { xs: 'static', sm: 'sticky' },
           bottom: 16,
           width: '100%',
           mt: 4,
-          p: 2,
-          px: 3,
+          p: { xs: 1.75, sm: 2 },
+          px: { xs: 2, sm: 3 },
           borderRadius: 3.5,
           border: '1.5px solid',
           borderColor: dispatchBatches.length > 0 ? '#86EFAC' : '#E2E8F0',
@@ -1038,7 +1172,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: 2,
+          gap: 1.5,
           zIndex: 1000,
           boxShadow: '0 8px 30px rgba(0,0,0,0.1)'
         }}
@@ -1058,11 +1192,12 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
           </Typography>
         </Box>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
           <Button
             variant="outlined"
             onClick={() => navigate(`/projects/${projectId}`)}
             sx={{
+              flex: { xs: '1 1 auto', sm: 'none' },
               borderRadius: 2,
               fontWeight: 700,
               textTransform: 'none',
@@ -1080,6 +1215,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
             startIcon={<LocalShippingRoundedIcon />}
             onClick={handleCompleteDispatch}
             sx={{
+              flex: { xs: '1 1 auto', sm: 'none' },
               bgcolor: '#059669',
               color: '#FFFFFF',
               fontWeight: 800,
@@ -1097,7 +1233,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
       </Paper>
 
       {/* 6. VIEW DISPATCH SLIP MODAL (Change 7: Uniform UI, Client Name auto-fetched, Pieces count only, Box count shown) */}
-      <Dialog open={Boolean(viewSlipBatch)} onClose={() => setViewSlipBatch(null)} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 3.5, p: 1 } } }}>
+      <Dialog open={Boolean(viewSlipBatch)} onClose={() => setViewSlipBatch(null)} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 }, p: { xs: 0, sm: 1 } } } }}>
         <DialogTitle sx={{ fontWeight: 900, color: '#0F172A', display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1.5, borderBottom: '1px solid #F1F5F9' }}>
           Dispatch Challan / Gate Pass
           <IconButton onClick={() => setViewSlipBatch(null)} size="small"><CloseRoundedIcon fontSize="small" /></IconButton>
@@ -1156,11 +1292,11 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
             </Box>
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button startIcon={<PrintRoundedIcon />} onClick={() => window.print()} variant="outlined" sx={{ fontWeight: 700, textTransform: 'none' }}>
+        <DialogActions sx={{ p: 2, flexWrap: 'wrap', gap: 1 }}>
+          <Button startIcon={<PrintRoundedIcon />} onClick={() => window.print()} variant="outlined" sx={{ fontWeight: 700, textTransform: 'none', width: { xs: '100%', sm: 'auto' } }}>
             Print Gate Pass
           </Button>
-          <Button onClick={() => setViewSlipBatch(null)} variant="contained" sx={{ bgcolor: '#0284C7', fontWeight: 800, textTransform: 'none' }}>
+          <Button onClick={() => setViewSlipBatch(null)} variant="contained" sx={{ bgcolor: '#0284C7', fontWeight: 800, textTransform: 'none', width: { xs: '100%', sm: 'auto' } }}>
             Close
           </Button>
         </DialogActions>

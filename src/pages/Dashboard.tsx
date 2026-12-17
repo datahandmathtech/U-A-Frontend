@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Typography,
@@ -18,10 +18,12 @@ import {
   Tooltip,
   Dialog,
   Badge,
+  Snackbar,
+  Alert,
   useTheme,
   useMediaQuery
 } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 
 // Icons
@@ -43,6 +45,7 @@ import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsActiveRounded';
 
 import {
   useGetChatRoomsSummaryQuery,
@@ -51,6 +54,13 @@ import {
 } from '../store/apiSlice';
 import ChatRoomThread from '../components/Chat/ChatRoomThread';
 import { calculateOrderProgress } from '../utils/progressCalculator';
+import {
+  enablePushNotifications,
+  getNotificationPermissionState,
+  isPushNotificationSupported,
+  sendTestPushNotification,
+  updateAppBadge
+} from '../utils/pushNotifications';
 
 const MONTH_NAME_MAP: Record<number, string> = {
   0: 'January',
@@ -101,7 +111,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
 }) => (
   <Card
     sx={{
-      p: 2.5,
+      p: { xs: 1.75, sm: 2.5 },
       borderRadius: 3.5,
       bgcolor: '#FFFFFF',
       border: '1px solid #E2E8F0',
@@ -118,7 +128,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
       }
     }}
   >
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
       <Typography
         variant="caption"
         sx={{
@@ -126,19 +136,20 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
           color: '#64748B',
           textTransform: 'uppercase',
           letterSpacing: 0.5,
-          fontSize: '0.72rem'
+          fontSize: '0.72rem',
+          minWidth: 0
         }}
       >
         {title}
       </Typography>
-      <Avatar sx={{ bgcolor: bgHint, color: colorHint, width: 36, height: 36, border: `1px solid ${borderHint}` }}>
+      <Avatar sx={{ bgcolor: bgHint, color: colorHint, width: 36, height: 36, border: `1px solid ${borderHint}`, flexShrink: 0 }}>
         <Icon sx={{ fontSize: 20 }} />
       </Avatar>
     </Box>
     {loading ? (
       <Skeleton variant="text" width="60%" height={40} />
     ) : (
-      <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, mb: 0.5 }}>
+      <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, mb: 0.5, fontSize: { xs: '1.4rem', sm: '1.65rem', lg: '2rem' }, wordBreak: 'break-word' }}>
         {value}
       </Typography>
     )}
@@ -173,6 +184,23 @@ const Dashboard: React.FC = () => {
   const [chatFilter, setChatFilter] = useState<'active' | 'unread' | 'completed'>('active');
   const [selectedRoom, setSelectedRoom] = useState<any | null>(null);
   const [isUnnatiChatOpen, setIsUnnatiChatOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [pushPerm, setPushPerm] = useState<NotificationPermission | 'unsupported'>(() =>
+    getNotificationPermissionState()
+  );
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushBannerDismissed, setPushBannerDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('unnati_push_banner_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [pushFeedback, setPushFeedback] = useState<{
+    open: boolean;
+    message: string;
+    severity: 'success' | 'info' | 'warning' | 'error';
+  }>({ open: false, message: '', severity: 'info' });
 
   const { data: summary, isLoading, isFetching } = useGetDashboardSummaryQuery(
     { fy: selectedFY, month: selectedMonth },
@@ -264,6 +292,89 @@ const Dashboard: React.FC = () => {
     [activeChatRooms]
   );
 
+  // Sync PWA Home Screen App Icon Badge number with total active unread messages
+  useEffect(() => {
+    if (!chatRoomsData) return;
+    void updateAppBadge(totalUnreadMessages);
+  }, [chatRoomsData, totalUnreadMessages]);
+
+  // Open Unnati Chat & target Work Order room directly when launched from a push notification
+  useEffect(() => {
+    const openChatParam = searchParams.get('openChat');
+    const targetProjectId = searchParams.get('projectId');
+    const targetSlabId = searchParams.get('slabId');
+    if (openChatParam !== '1' && !targetProjectId) return;
+
+    setIsUnnatiChatOpen(true);
+
+    if (targetProjectId) {
+      const matched =
+        activeChatRooms.find((r: any) => String(r.projectId) === String(targetProjectId)) ||
+        completedChatRooms.find((r: any) => String(r.projectId) === String(targetProjectId));
+      if (matched) {
+        setSelectedRoom(matched);
+      } else {
+        setSelectedRoom({
+          projectId: targetProjectId,
+          slabId: targetSlabId || targetProjectId,
+          projectName: 'Unnati Chat'
+        });
+      }
+    }
+
+    if (!isChatRoomsLoading) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('openChat');
+      next.delete('projectId');
+      next.delete('slabId');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams, activeChatRooms, completedChatRooms, isChatRoomsLoading]);
+
+  const handleEnableDashboardPush = async () => {
+    setPushBusy(true);
+    try {
+      const res = await enablePushNotifications();
+      setPushPerm(getNotificationPermissionState());
+      setPushFeedback({
+        open: true,
+        message: res.message || (res.status === 'enabled' ? 'Mobile alerts enabled!' : 'Failed to enable alerts.'),
+        severity: res.status === 'enabled' ? 'success' : res.status === 'error' ? 'error' : 'warning'
+      });
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleSendDashboardTestPush = async () => {
+    setPushBusy(true);
+    try {
+      const res = await sendTestPushNotification();
+      setPushFeedback({
+        open: true,
+        message: res.message || (res.success ? 'Test notification sent!' : 'Could not send test alert.'),
+        severity: res.success ? 'success' : 'warning'
+      });
+    } catch {
+      setPushFeedback({
+        open: true,
+        message: 'Could not send test notification.',
+        severity: 'error'
+      });
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const dismissPushBanner = () => {
+    setPushBannerDismissed(true);
+    try {
+      localStorage.setItem('unnati_push_banner_dismissed', '1');
+    } catch {
+      // Ignore storage failures
+    }
+  };
+
   // Keep selectedRoom metadata synchronized with live room updates without auto-selecting on initial load
   const currentSelectedRoom = useMemo(() => {
     if (!selectedRoom) return null;
@@ -311,7 +422,7 @@ const Dashboard: React.FC = () => {
         </Box>
 
         {/* Date Filter Selectors */}
-        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
+        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', width: { xs: '100%', md: 'auto' } }}>
           <Select
             size="small"
             value={selectedFY}
@@ -322,9 +433,9 @@ const Dashboard: React.FC = () => {
               borderRadius: 2.5,
               fontWeight: 600,
               minWidth: { xs: 0, sm: 150 },
-              flex: { xs: '1 1 130px', sm: 'none' },
+              flex: { xs: '1 1 130px', md: 'none' },
               '& fieldset': { borderColor: '#E2E8F0' },
-              '& .MuiSelect-select': { py: 1, px: 1.5 }
+              '& .MuiSelect-select': { py: { xs: 1.15, md: 1 }, px: 1.5, minHeight: { xs: 22, md: 'auto' } }
             }}
           >
             {fyOptions.map((fyOpt) => (
@@ -344,9 +455,9 @@ const Dashboard: React.FC = () => {
               borderRadius: 2.5,
               fontWeight: 600,
               minWidth: { xs: 0, sm: 140 },
-              flex: { xs: '1 1 120px', sm: 'none' },
+              flex: { xs: '1 1 120px', md: 'none' },
               '& fieldset': { borderColor: '#E2E8F0' },
-              '& .MuiSelect-select': { py: 1, px: 1.5 }
+              '& .MuiSelect-select': { py: { xs: 1.15, md: 1 }, px: 1.5, minHeight: { xs: 22, md: 'auto' } }
             }}
           >
             <MenuItem value={3}>April</MenuItem>
@@ -373,7 +484,7 @@ const Dashboard: React.FC = () => {
       </Box>
       <Grid container spacing={2.5} sx={{ mb: 3 }}>
         {/* Card 1: Total Enquiries */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <DashboardCard
             icon={FilterAltRoundedIcon}
             title="TOTAL ENQUIRIES"
@@ -387,7 +498,7 @@ const Dashboard: React.FC = () => {
         </Grid>
 
         {/* Card 2: Active Work Orders */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <DashboardCard
             icon={DashboardRoundedIcon}
             title="ACTIVE WORK ORDERS"
@@ -401,7 +512,7 @@ const Dashboard: React.FC = () => {
         </Grid>
 
         {/* Card 3: Completed Orders */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <DashboardCard
             icon={CheckCircleRoundedIcon}
             title="COMPLETED ORDERS"
@@ -415,7 +526,7 @@ const Dashboard: React.FC = () => {
         </Grid>
 
         {/* Card 4: Total Orders */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <DashboardCard
             icon={LayersRoundedIcon}
             title="TOTAL ORDERS"
@@ -437,7 +548,7 @@ const Dashboard: React.FC = () => {
       </Box>
       <Grid container spacing={2.5} sx={{ mb: 4 }}>
         {/* Card 5: Petty Book Cash in Hand (Month) */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <DashboardCard
             icon={AccountBalanceWalletRoundedIcon}
             title="PETTY BOOK CASH IN HAND"
@@ -451,7 +562,7 @@ const Dashboard: React.FC = () => {
         </Grid>
 
         {/* Card 6: Material Outward (Month) */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <DashboardCard
             icon={LocalShippingRoundedIcon}
             title="MATERIAL OUTWARD FOR MONTH"
@@ -465,7 +576,7 @@ const Dashboard: React.FC = () => {
         </Grid>
 
         {/* Card 7: Factory Expenses (Month) */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <DashboardCard
             icon={BuildCircleRoundedIcon}
             title="FACTORY EXPENSES"
@@ -479,7 +590,7 @@ const Dashboard: React.FC = () => {
         </Grid>
 
         {/* Card 8: Material Inward (Month) */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <DashboardCard
             icon={Inventory2RoundedIcon}
             title="MATERIAL INWARD FOR MONTH"
@@ -493,9 +604,66 @@ const Dashboard: React.FC = () => {
         </Grid>
       </Grid>
 
-      {/* 4. Compact Unnati Chat Launcher Box (Opens WhatsApp-Style Chat Popup on Click) */}
+      {/* 4. Mobile Push Opt-in Banner (when supported & not yet enabled) */}
+      {isPushNotificationSupported() && pushPerm === 'default' && !pushBannerDismissed && (
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 1.5, sm: 2 },
+            mb: 2.5,
+            borderRadius: 3,
+            bgcolor: '#ECFDF5',
+            border: '1.5px solid #6EE7B7',
+            display: 'flex',
+            alignItems: { xs: 'stretch', sm: 'center' },
+            justifyContent: 'space-between',
+            flexDirection: { xs: 'column', sm: 'row' },
+            gap: 1.5
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+            <Avatar sx={{ bgcolor: '#075E54', color: '#FFFFFF', width: 38, height: 38, flexShrink: 0 }}>
+              <NotificationsActiveRoundedIcon fontSize="small" />
+            </Avatar>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#065F46' }}>
+                Enable Unnati Chat Mobile Notifications &amp; App Icon Badge
+              </Typography>
+              <Typography variant="caption" sx={{ color: '#047857', fontWeight: 600, display: 'block' }}>
+                Get instant phone alerts for new team messages &amp; see unread counts directly on the app icon.
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+            <Button
+              variant="contained"
+              size="small"
+              disabled={pushBusy}
+              onClick={handleEnableDashboardPush}
+              sx={{
+                bgcolor: '#075E54',
+                color: '#FFFFFF',
+                fontWeight: 800,
+                textTransform: 'none',
+                borderRadius: 2,
+                px: 2,
+                minHeight: 38,
+                flex: { xs: 1, sm: 'none' },
+                '&:hover': { bgcolor: '#064E46' }
+              }}
+            >
+              {pushBusy ? 'Enabling...' : 'Enable Mobile Alerts'}
+            </Button>
+            <IconButton size="small" aria-label="Dismiss" onClick={dismissPushBanner} sx={{ color: '#065F46' }}>
+              <CloseRoundedIcon fontSize="small" />
+            </IconButton>
+          </Box>
+        </Paper>
+      )}
+
+      {/* 5. Compact Unnati Chat Launcher Box (Opens WhatsApp-Style Chat Popup on Click) */}
       <Grid container spacing={2.5}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Card
             onClick={() => {
               setIsUnnatiChatOpen(true);
@@ -524,8 +692,8 @@ const Dashboard: React.FC = () => {
               }
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -556,6 +724,7 @@ const Dashboard: React.FC = () => {
                 badgeContent={totalUnreadMessages}
                 max={99}
                 sx={{
+                  flexShrink: 0,
                   '& .MuiBadge-badge': {
                     bgcolor: '#25D366',
                     color: '#FFFFFF',
@@ -565,7 +734,7 @@ const Dashboard: React.FC = () => {
                   }
                 }}
               >
-                <Avatar sx={{ bgcolor: '#075E54', color: '#FFFFFF', width: 38, height: 38 }}>
+                <Avatar sx={{ bgcolor: '#075E54', color: '#FFFFFF', width: 38, height: 38, flexShrink: 0 }}>
                   <ForumRoundedIcon sx={{ fontSize: 20 }} />
                 </Avatar>
               </Badge>
@@ -655,7 +824,7 @@ const Dashboard: React.FC = () => {
                 <Typography variant="h6" sx={{ fontWeight: 800, color: '#0F172A', lineHeight: 1.2, fontSize: { xs: '0.96rem', sm: '1.05rem' } }}>
                   Unnati Chat
                 </Typography>
-                <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 500, display: { xs: 'none', sm: 'block' } }}>
+                <Typography variant="caption" noWrap sx={{ color: '#64748B', fontWeight: 500, display: { xs: 'none', lg: 'block' } }}>
                   Live Work Orders &amp; saved Completed Order chats • Blue-tick read receipts
                 </Typography>
               </Box>
@@ -667,6 +836,8 @@ const Dashboard: React.FC = () => {
               onClick={() => setIsUnnatiChatOpen(false)}
               sx={{
                 display: { xs: 'inline-flex', md: 'none' },
+                minWidth: 40,
+                minHeight: 40,
                 bgcolor: '#F1F5F9',
                 color: '#475569',
                 flexShrink: 0,
@@ -701,7 +872,7 @@ const Dashboard: React.FC = () => {
                   ),
                   endAdornment: chatSearch ? (
                     <InputAdornment position="end">
-                      <IconButton size="small" onClick={() => setChatSearch('')}>
+                      <IconButton size="small" onClick={() => setChatSearch('')} sx={{ minWidth: 36, minHeight: 36 }}>
                         <ClearRoundedIcon sx={{ fontSize: 16 }} />
                       </IconButton>
                     </InputAdornment>
@@ -709,12 +880,12 @@ const Dashboard: React.FC = () => {
                 }
               }}
               sx={{
-                width: { xs: '100%', md: 280 },
+                width: { xs: '100%', md: 220, lg: 280 },
                 '& .MuiOutlinedInput-root': {
                   bgcolor: '#FFFFFF',
                   borderRadius: 2.5,
-                  fontSize: '0.82rem',
-                  height: 36,
+                  fontSize: { xs: '1rem', sm: '0.84rem' },
+                  height: { xs: 42, md: 36 },
                   '& fieldset': { borderColor: '#CBD5E1' },
                   '&:hover fieldset': { borderColor: '#94A3B8' },
                   '&.Mui-focused fieldset': { borderColor: '#075E54' }
@@ -774,6 +945,43 @@ const Dashboard: React.FC = () => {
                 }
               }}
             />
+            {isPushNotificationSupported() && pushPerm === 'default' && (
+              <Chip
+                icon={<NotificationsActiveRoundedIcon sx={{ fontSize: '15px !important', color: '#FFFFFF !important' }} />}
+                label={pushBusy ? 'Enabling...' : 'Enable Alerts'}
+                size="small"
+                clickable
+                disabled={pushBusy}
+                onClick={handleEnableDashboardPush}
+                sx={{
+                  bgcolor: '#075E54',
+                  color: '#FFFFFF',
+                  fontWeight: 800,
+                  fontSize: '0.74rem',
+                  '&:hover': { bgcolor: '#064E46' }
+                }}
+              />
+            )}
+            {isPushNotificationSupported() && pushPerm === 'granted' && (
+              <Tooltip title="Mobile alerts active — tap to send a test push & badge">
+                <Chip
+                  icon={<NotificationsActiveRoundedIcon sx={{ fontSize: '15px !important', color: '#059669 !important' }} />}
+                  label={pushBusy ? 'Testing...' : 'Push On • Test'}
+                  size="small"
+                  clickable
+                  disabled={pushBusy}
+                  onClick={handleSendDashboardTestPush}
+                  sx={{
+                    bgcolor: '#ECFDF5',
+                    color: '#065F46',
+                    border: '1px solid #6EE7B7',
+                    fontWeight: 700,
+                    fontSize: '0.74rem',
+                    '&:hover': { bgcolor: '#D1FAE5' }
+                  }}
+                />
+              </Tooltip>
+            )}
             <Tooltip title="Close Unnati Chat">
               <IconButton
                 size="small"
@@ -829,8 +1037,9 @@ const Dashboard: React.FC = () => {
                   clickable
                   onClick={() => setChatFilter('active')}
                   sx={{
+                    height: { xs: 34, md: 26 },
                     fontWeight: 700,
-                    fontSize: '0.72rem',
+                    fontSize: { xs: '0.8rem', md: '0.72rem' },
                     bgcolor: chatFilter === 'active' ? '#075E54' : '#F1F5F9',
                     color: chatFilter === 'active' ? '#FFFFFF' : '#475569',
                     '&:hover, &.Mui-focusVisible': {
@@ -844,8 +1053,9 @@ const Dashboard: React.FC = () => {
                   clickable
                   onClick={() => setChatFilter('unread')}
                   sx={{
+                    height: { xs: 34, md: 26 },
                     fontWeight: 700,
-                    fontSize: '0.72rem',
+                    fontSize: { xs: '0.8rem', md: '0.72rem' },
                     bgcolor: chatFilter === 'unread' ? '#25D366' : '#F1F5F9',
                     color: chatFilter === 'unread' ? '#FFFFFF' : '#475569',
                     '&:hover, &.Mui-focusVisible': {
@@ -859,8 +1069,9 @@ const Dashboard: React.FC = () => {
                   clickable
                   onClick={() => setChatFilter('completed')}
                   sx={{
+                    height: { xs: 34, md: 26 },
                     fontWeight: 700,
-                    fontSize: '0.72rem',
+                    fontSize: { xs: '0.8rem', md: '0.72rem' },
                     bgcolor: chatFilter === 'completed' ? '#334155' : '#F1F5F9',
                     color: chatFilter === 'completed' ? '#FFFFFF' : '#475569',
                     '&:hover, &.Mui-focusVisible': {
@@ -1164,6 +1375,22 @@ const Dashboard: React.FC = () => {
           </Box>
         </Box>
       </Dialog>
+
+      <Snackbar
+        open={pushFeedback.open}
+        autoHideDuration={4500}
+        onClose={() => setPushFeedback((prev) => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          severity={pushFeedback.severity}
+          variant="filled"
+          onClose={() => setPushFeedback((prev) => ({ ...prev, open: false }))}
+          sx={{ fontWeight: 700, borderRadius: 2 }}
+        >
+          {pushFeedback.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

@@ -71,7 +71,7 @@ const Login: React.FC = () => {
   return (
     <Box
       sx={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         width: '100%',
         display: 'flex',
         alignItems: 'center',
@@ -79,6 +79,7 @@ const Login: React.FC = () => {
         bgcolor: '#F8FAFC',
         background: 'radial-gradient(circle at 50% 0%, rgba(200, 159, 90, 0.08) 0%, transparent 50%), #F8FAFC',
         p: { xs: 2, sm: 3 },
+        py: { xs: 'max(16px, env(safe-area-inset-top))', sm: 3 },
       }}
     >
       <Paper
@@ -86,7 +87,7 @@ const Login: React.FC = () => {
         sx={{
           width: '100%',
           maxWidth: 440,
-          p: { xs: 3.5, sm: 4.5 },
+          p: { xs: 2.5, sm: 4 },
           borderRadius: 4,
           bgcolor: '#FFFFFF',
           border: '1px solid #E2E8F0',
@@ -242,8 +243,7 @@ const Login: React.FC = () => {
                       <IconButton
                         onClick={() => setShowPassword(!showPassword)}
                         edge="end"
-                        size="small"
-                        sx={{ color: '#94A3B8', '&:hover': { color: '#64748B' } }}
+                        sx={{ minWidth: 40, minHeight: 40, color: '#94A3B8', '&:hover': { color: '#64748B' } }}
                         tabIndex={-1}
                       >
                         {showPassword ? (
@@ -294,7 +294,7 @@ const Login: React.FC = () => {
                   size="small"
                   sx={{
                     color: '#CBD5E1',
-                    p: 0.5,
+                    p: { xs: 1, sm: 0.5 },
                     mr: 0.5,
                     '&.Mui-checked': {
                       color: '#C89F5A',
@@ -362,7 +362,7 @@ const Login: React.FC = () => {
           }}
         >
           <ShieldOutlinedIcon sx={{ fontSize: 14, color: '#94A3B8' }} />
-          <Typography sx={{ color: '#94A3B8', fontSize: '0.74rem', fontWeight: 500 }}>
+          <Typography sx={{ color: '#94A3B8', fontSize: { xs: '0.82rem', sm: '0.75rem' }, fontWeight: 500 }}>
             256-Bit Encrypted Secure Session
           </Typography>
         </Box>

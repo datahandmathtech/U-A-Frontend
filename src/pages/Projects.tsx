@@ -31,8 +31,10 @@ import {
   Card,
   Skeleton,
   Tabs,
-  Tab
+  Tab,
+  Stack
 } from '@mui/material';
+import { useResponsive } from '../utils/responsive';
 
 // Icons
 import AddIcon from '@mui/icons-material/Add';
@@ -210,6 +212,7 @@ export const parseSafeDate = (dInput: any): Date | null => {
 };
 
 const Projects: React.FC = () => {
+  const { isMobile, isCompact } = useResponsive();
   const navigate = useNavigate();
   const { data: projects, isLoading, isError, refetch } = useGetProjectsQuery(undefined, {
     refetchOnMountOrArgChange: true
@@ -834,9 +837,9 @@ const Projects: React.FC = () => {
           mb: 3
         }}
       >
-        <Box sx={{ minWidth: 0 }}>
+        <Box sx={{ minWidth: 0, flex: '1 1 240px' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.5px' }}>
+            <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.5px', fontSize: { xs: '1.45rem', sm: '1.85rem', md: '2.125rem' } }}>
               Active Work Orders
             </Typography>
             <Chip
@@ -869,6 +872,7 @@ const Projects: React.FC = () => {
               borderRadius: 2.5,
               px: 2.5,
               py: 1,
+              width: { xs: '100%', sm: 'auto' },
               boxShadow: '0 4px 14px rgba(179, 139, 54, 0.25)',
               '&:hover': { bgcolor: '#96722B' }
             }}
@@ -879,29 +883,30 @@ const Projects: React.FC = () => {
       </Box>
 
       {/* 2. Executive KPI Cards Ribbon */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
+      <Grid container spacing={{ xs: 1.5, sm: 2 }} sx={{ mb: 3 }}>
         {activeTab === 'completed' ? (
           <>
             {/* Completed Box 0: Total Completed Orders */}
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
               <Card
                 sx={{
-                  p: 2,
+                  p: { xs: 1.5, sm: 2 },
+                  height: '100%',
                   borderRadius: 3.5,
                   bgcolor: '#FFFFFF',
                   border: '1px solid #A7F3D0',
                   boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                     Completed Work Orders
                   </Typography>
-                  <Avatar sx={{ bgcolor: '#ECFDF5', color: '#059669', width: 34, height: 34 }}>
+                  <Avatar sx={{ bgcolor: '#ECFDF5', color: '#059669', width: 34, height: 34, flexShrink: 0 }}>
                     <CheckCircleIcon sx={{ fontSize: 18 }} />
                   </Avatar>
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: '#065F46', lineHeight: 1.1 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: '#065F46', lineHeight: 1.1, fontSize: { xs: '1.3rem', sm: '1.7rem', lg: '2rem' }, wordBreak: 'break-word' }}>
                   {completedStats.totalCompletedOrders}
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#64748B', mt: 0.5, display: 'block', fontWeight: 500 }}>
@@ -911,25 +916,26 @@ const Projects: React.FC = () => {
             </Grid>
 
             {/* Completed Box 1: Total Completed Pieces */}
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
               <Card
                 sx={{
-                  p: 2,
+                  p: { xs: 1.5, sm: 2 },
+                  height: '100%',
                   borderRadius: 3.5,
                   bgcolor: '#FFFFFF',
                   border: '1px solid #E2E8F0',
                   boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#0284C7', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#0284C7', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                     Total Completed Pieces
                   </Typography>
-                  <Avatar sx={{ bgcolor: '#F0F9FF', color: '#0284C7', width: 34, height: 34 }}>
+                  <Avatar sx={{ bgcolor: '#F0F9FF', color: '#0284C7', width: 34, height: 34, flexShrink: 0 }}>
                     <PrecisionManufacturingIcon sx={{ fontSize: 18 }} />
                   </Avatar>
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, fontSize: { xs: '1.3rem', sm: '1.7rem', lg: '2rem' }, wordBreak: 'break-word' }}>
                   {completedStats.totalPieces}
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#64748B', mt: 0.5, display: 'block', fontWeight: 500 }}>
@@ -939,25 +945,26 @@ const Projects: React.FC = () => {
             </Grid>
 
             {/* Completed Box 2: Total Work Size */}
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
               <Card
                 sx={{
-                  p: 2,
+                  p: { xs: 1.5, sm: 2 },
+                  height: '100%',
                   borderRadius: 3.5,
                   bgcolor: '#FFFFFF',
                   border: '1px solid #E2E8F0',
                   boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#B38B36', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#B38B36', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                     Total Work Size
                   </Typography>
-                  <Avatar sx={{ bgcolor: '#FFF4E5', color: '#B38B36', width: 34, height: 34 }}>
+                  <Avatar sx={{ bgcolor: '#FFF4E5', color: '#B38B36', width: 34, height: 34, flexShrink: 0 }}>
                     <WorkIcon sx={{ fontSize: 18 }} />
                   </Avatar>
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, fontSize: { xs: '1.15rem', sm: '1.5rem', lg: '1.85rem' }, wordBreak: 'break-word' }}>
                   {completedStats.totalSqFt > 0 ? `${completedStats.totalSqFt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Sq.Ft` : '—'}
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#64748B', mt: 0.5, display: 'block', fontWeight: 500 }}>
@@ -967,10 +974,11 @@ const Projects: React.FC = () => {
             </Grid>
 
             {/* Completed Box 3: Delivery Performance */}
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
               <Card
                 sx={{
-                  p: 2,
+                  p: { xs: 1.5, sm: 2 },
+                  height: '100%',
                   borderRadius: 3.5,
                   bgcolor: completedStats.delayedCount > 0 ? '#FEF2F2' : '#F0FDF4',
                   border: '1px solid',
@@ -978,15 +986,15 @@ const Projects: React.FC = () => {
                   boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: completedStats.delayedCount > 0 ? '#DC2626' : '#059669', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: completedStats.delayedCount > 0 ? '#DC2626' : '#059669', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                     Delivery Performance
                   </Typography>
-                  <Avatar sx={{ bgcolor: completedStats.delayedCount > 0 ? '#FEE2E2' : '#DCFCE7', color: completedStats.delayedCount > 0 ? '#DC2626' : '#059669', width: 34, height: 34 }}>
+                  <Avatar sx={{ bgcolor: completedStats.delayedCount > 0 ? '#FEE2E2' : '#DCFCE7', color: completedStats.delayedCount > 0 ? '#DC2626' : '#059669', width: 34, height: 34, flexShrink: 0 }}>
                     {completedStats.delayedCount > 0 ? <WarningAmberIcon sx={{ fontSize: 18 }} /> : <CheckCircleIcon sx={{ fontSize: 18 }} />}
                   </Avatar>
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: completedStats.delayedCount > 0 ? '#DC2626' : '#065F46', lineHeight: 1.1 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: completedStats.delayedCount > 0 ? '#DC2626' : '#065F46', lineHeight: 1.1, fontSize: { xs: '1.25rem', sm: '1.65rem', lg: '2rem' }, wordBreak: 'break-word' }}>
                   {completedStats.onTimeCount} On-Time
                 </Typography>
                 <Typography variant="caption" sx={{ color: completedStats.delayedCount > 0 ? '#DC2626' : '#059669', mt: 0.5, display: 'block', fontWeight: 600 }}>
@@ -998,25 +1006,26 @@ const Projects: React.FC = () => {
         ) : (
           <>
             {/* Total Active Orders */}
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
               <Card
                 sx={{
-                  p: 2,
+                  p: { xs: 1.5, sm: 2 },
+                  height: '100%',
                   borderRadius: 3.5,
                   bgcolor: '#FFFFFF',
                   border: '1px solid #EAE0D5',
                   boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                     Active Work Orders
                   </Typography>
-                  <Avatar sx={{ bgcolor: '#FFF4E5', color: '#B38B36', width: 34, height: 34 }}>
+                  <Avatar sx={{ bgcolor: '#FFF4E5', color: '#B38B36', width: 34, height: 34, flexShrink: 0 }}>
                     <WorkIcon sx={{ fontSize: 18 }} />
                   </Avatar>
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, fontSize: { xs: '1.35rem', sm: '1.7rem', lg: '2rem' } }}>
                   {stats.totalOrders}
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#64748B', mt: 0.5, display: 'block', fontWeight: 500 }}>
@@ -1026,25 +1035,26 @@ const Projects: React.FC = () => {
             </Grid>
 
             {/* Box 1: Total Main Stones */}
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
               <Card
                 sx={{
-                  p: 2,
+                  p: { xs: 1.5, sm: 2 },
+                  height: '100%',
                   borderRadius: 3.5,
                   bgcolor: '#FFFFFF',
                   border: '1px solid #E2E8F0',
                   boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#0284C7', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#0284C7', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                     Total Main Stones
                   </Typography>
-                  <Avatar sx={{ bgcolor: '#F0F9FF', color: '#0284C7', width: 34, height: 34 }}>
+                  <Avatar sx={{ bgcolor: '#F0F9FF', color: '#0284C7', width: 34, height: 34, flexShrink: 0 }}>
                     <PrecisionManufacturingIcon sx={{ fontSize: 18 }} />
                   </Avatar>
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, fontSize: { xs: '1.35rem', sm: '1.7rem', lg: '2rem' } }}>
                   {stats.totalMainStones}
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#64748B', mt: 0.5, display: 'block', fontWeight: 500 }}>
@@ -1054,25 +1064,26 @@ const Projects: React.FC = () => {
             </Grid>
 
             {/* Box 2: Completed Main Stones */}
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
               <Card
                 sx={{
-                  p: 2,
+                  p: { xs: 1.5, sm: 2 },
+                  height: '100%',
                   borderRadius: 3.5,
                   bgcolor: '#FFFFFF',
                   border: '1px solid #E2E8F0',
                   boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                     Completed Main Stones
                   </Typography>
-                  <Avatar sx={{ bgcolor: '#ECFDF5', color: '#059669', width: 34, height: 34 }}>
+                  <Avatar sx={{ bgcolor: '#ECFDF5', color: '#059669', width: 34, height: 34, flexShrink: 0 }}>
                     <CheckCircleIcon sx={{ fontSize: 18 }} />
                   </Avatar>
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.1, fontSize: { xs: '1.35rem', sm: '1.7rem', lg: '2rem' } }}>
                   {stats.completedMainStones}
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#059669', mt: 0.5, display: 'block', fontWeight: 600 }}>
@@ -1082,10 +1093,11 @@ const Projects: React.FC = () => {
             </Grid>
 
             {/* Box 3: Attention / Overdue */}
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
               <Card
                 sx={{
-                  p: 2,
+                  p: { xs: 1.5, sm: 2 },
+                  height: '100%',
                   borderRadius: 3.5,
                   bgcolor: stats.overdueCount > 0 ? '#FEF2F2' : '#FFFFFF',
                   border: '1px solid',
@@ -1093,15 +1105,15 @@ const Projects: React.FC = () => {
                   boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: stats.overdueCount > 0 ? '#DC2626' : '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: stats.overdueCount > 0 ? '#DC2626' : '#64748B', textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 0 }}>
                     Attention / Overdue
                   </Typography>
-                  <Avatar sx={{ bgcolor: stats.overdueCount > 0 ? '#FEE2E2' : '#F1F5F9', color: stats.overdueCount > 0 ? '#DC2626' : '#94A3B8', width: 34, height: 34 }}>
+                  <Avatar sx={{ bgcolor: stats.overdueCount > 0 ? '#FEE2E2' : '#F1F5F9', color: stats.overdueCount > 0 ? '#DC2626' : '#94A3B8', width: 34, height: 34, flexShrink: 0 }}>
                     <WarningAmberIcon sx={{ fontSize: 18 }} />
                   </Avatar>
                 </Box>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: stats.overdueCount > 0 ? '#DC2626' : '#1E293B', lineHeight: 1.1 }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: stats.overdueCount > 0 ? '#DC2626' : '#1E293B', lineHeight: 1.1, fontSize: { xs: '1.35rem', sm: '1.7rem', lg: '2rem' } }}>
                   {stats.overdueCount}
                 </Typography>
                 <Typography variant="caption" sx={{ color: stats.overdueCount > 0 ? '#DC2626' : '#64748B', mt: 0.5, display: 'block', fontWeight: 500 }}>
@@ -1197,15 +1209,16 @@ const Projects: React.FC = () => {
       <Paper
         elevation={0}
         sx={{
-          p: 2,
+          p: { xs: 1.5, sm: 2 },
           mb: 3,
           bgcolor: '#FFFFFF',
           borderRadius: 3.5,
           border: '1px solid #E2E8F0',
           boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
           display: 'flex',
+          flexWrap: 'wrap',
           alignItems: 'center',
-          gap: 2
+          gap: 1.5
         }}
       >
         <TextField
@@ -1214,7 +1227,7 @@ const Projects: React.FC = () => {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           sx={{
-            flex: 1,
+            flex: { xs: '1 1 100%', sm: 1 },
             '& .MuiOutlinedInput-root': {
               borderRadius: 2.5,
               bgcolor: '#F8FAFC',
@@ -1239,19 +1252,198 @@ const Projects: React.FC = () => {
             }
           }}
         />
-        <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>
+        <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, width: { xs: '100%', sm: 'auto' }, textAlign: { xs: 'right', sm: 'left' } }}>
           Showing <strong>{filteredWorkOrders.length}</strong> of {currentTabOrders.length} orders
         </Typography>
       </Paper>
 
-      {/* 4. Work Orders Table */}
-      <TableContainer
-        component={Paper}
+      {/* 4. Work Orders View (Mobile/Tablet Cards vs Desktop Table with Fixed Pagination Footer) */}
+      <Paper
         elevation={0}
         sx={{
           borderRadius: 4,
-          border: '1px solid #E2E8F0',
-          boxShadow: '0 4px 18px rgba(0,0,0,0.03)',
+          border: '1px solid',
+          overflow: 'hidden',
+          bgcolor: isCompact ? 'transparent' : '#FFFFFF',
+          borderColor: isCompact ? 'transparent' : '#E2E8F0',
+          boxShadow: isCompact ? 'none' : '0 4px 18px rgba(0,0,0,0.03)'
+        }}
+      >
+      {isCompact ? (
+        <Stack spacing={1.5}>
+          {isLoading ? (
+            [1, 2, 3].map((k) => (
+              <Card key={k} sx={{ p: 2, borderRadius: 3, border: '1px solid #E2E8F0' }}>
+                <Skeleton variant="text" width="60%" height={26} />
+                <Skeleton variant="text" width="40%" height={20} />
+                <Skeleton variant="rectangular" height={12} sx={{ borderRadius: 1, mt: 1.5 }} />
+              </Card>
+            ))
+          ) : isError ? (
+            <Paper sx={{ p: 4, textAlign: 'center', borderRadius: 3.5, border: '1px solid #FECACA' }}>
+              <Typography variant="body1" color="error" sx={{ fontWeight: 'bold', mb: 1.5 }}>
+                Failed to load work orders from server.
+              </Typography>
+              <Button variant="outlined" color="primary" onClick={() => refetch()} sx={{ borderRadius: 2, fontWeight: 'bold', textTransform: 'none' }}>
+                Retry Loading
+              </Button>
+            </Paper>
+          ) : filteredWorkOrders.length === 0 ? (
+            <Paper sx={{ p: 4, textAlign: 'center', borderRadius: 3.5, border: '1px dashed #CBD5E1' }}>
+              <Avatar sx={{ bgcolor: '#FFF4E5', color: '#B38B36', width: 52, height: 52, mx: 'auto', mb: 1.5 }}>
+                <WorkIcon sx={{ fontSize: 26 }} />
+              </Avatar>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: '#1E293B', mb: 0.5 }}>
+                No Work Orders Found
+              </Typography>
+              <Typography variant="body2" sx={{ color: '#64748B' }}>
+                {searchQuery ? 'Try clearing your search query.' : 'Create a Direct Work Order or convert an enquiry.'}
+              </Typography>
+            </Paper>
+          ) : (
+            filteredWorkOrders.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((project: any) => {
+              const stoneProg = calculateOrderProgress(project);
+              const percent = activeTab === 'completed' ? 100 : stoneProg.overallProgressPercent;
+              const finalEndDate = project.deadline || project.deliveryDate;
+              let statusChip = { label: 'On Schedule', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' };
+              if (finalEndDate) {
+                const today = new Date();
+                const delivery = parseSafeDate(finalEndDate);
+                if (delivery) {
+                  const diffDays = Math.ceil((delivery.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                  if (diffDays < 0 && project.status !== 'completed') {
+                    statusChip = { label: `Overdue by ${Math.abs(diffDays)}d`, color: '#DC2626', bg: '#FEF2F2', border: '#FCA5A5' };
+                  } else if (diffDays <= 3 && project.status !== 'completed') {
+                    statusChip = { label: `Due in ${diffDays}d`, color: '#D97706', bg: '#FFFBEB', border: '#FDE68A' };
+                  }
+                }
+              }
+              const completedDate = project.completedAt || project.projectClosure?.completedAt || project.updatedAt;
+              let isLateCompletion = false;
+              let completionDiffDays = 0;
+              if (finalEndDate && completedDate) {
+                const targetD = parseSafeDate(finalEndDate);
+                const actualD = parseSafeDate(completedDate);
+                if (targetD && actualD) {
+                  targetD.setHours(23, 59, 59, 999);
+                  if (actualD.getTime() > targetD.getTime()) {
+                    isLateCompletion = true;
+                    completionDiffDays = Math.ceil((actualD.getTime() - targetD.getTime()) / (1000 * 60 * 60 * 24));
+                  }
+                }
+              }
+
+              return (
+                <Card
+                  key={project.id}
+                  onClick={() => navigate(`/projects/${project.id}`)}
+                  sx={{
+                    p: 1.75,
+                    borderRadius: 3,
+                    bgcolor: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0, flex: 1 }}>
+                      <Avatar sx={{ bgcolor: '#FFF4E5', color: '#B38B36', fontWeight: 700, fontSize: '0.85rem', width: 38, height: 38, border: '1.5px solid #FFE0B2', flexShrink: 0 }}>
+                        {project.name ? project.name.charAt(0).toUpperCase() : 'W'}
+                      </Avatar>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                          <Chip label={project.projectId || 'WO'} size="small" sx={{ height: 20, fontSize: '0.68rem', fontWeight: 800, bgcolor: '#FFF4E5', color: '#B38B36', borderRadius: 1 }} />
+                          <Typography variant="body2" sx={{ fontWeight: 800, color: '#1E293B', wordBreak: 'break-word' }}>
+                            {project.name}
+                          </Typography>
+                        </Box>
+                        {(project.clientName || project.clientHandle) && (
+                          <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, display: 'block', mt: 0.25 }}>
+                            Client: {project.clientName || project.clientHandle}
+                          </Typography>
+                        )}
+                      </Box>
+                    </Box>
+                    <Chip
+                      label={calculateProjectWorkSize(project)}
+                      size="small"
+                      sx={{ bgcolor: '#F0F9FF', color: '#0369A1', border: '1px solid #BAE6FD', fontWeight: 800, fontSize: '0.72rem', flexShrink: 0 }}
+                    />
+                  </Box>
+
+                  <Box sx={{ mb: 1.25 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                      <Typography variant="caption" sx={{ fontWeight: 700, color: '#1E293B' }}>
+                        {activeTab === 'completed' ? `${stoneProg.totalProductRows}.00 / ${stoneProg.totalProductRows}` : stoneProg.productionProgressDisplay}
+                      </Typography>
+                      <Typography variant="caption" sx={{ fontWeight: 800, color: percent === 100 ? '#059669' : '#B38B36' }}>
+                        {percent}%
+                      </Typography>
+                    </Box>
+                    <LinearProgress
+                      variant="determinate"
+                      value={percent}
+                      sx={{ height: 7, borderRadius: 3, bgcolor: '#E2E8F0', '& .MuiLinearProgress-bar': { bgcolor: percent === 100 ? '#10B981' : '#C89F5A', borderRadius: 3 } }}
+                    />
+                  </Box>
+
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.25 }}>
+                    <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
+                      Start: {project.startDate && parseSafeDate(project.startDate) ? parseSafeDate(project.startDate)!.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '—'} • End: {finalEndDate && parseSafeDate(finalEndDate) ? parseSafeDate(finalEndDate)!.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : 'No deadline'}
+                    </Typography>
+                    {activeTab === 'completed' ? (
+                      completedDate && parseSafeDate(completedDate) ? (
+                        <Chip
+                          label={isLateCompletion ? `Completed (+${completionDiffDays}d)` : 'Completed'}
+                          size="small"
+                          sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700, bgcolor: isLateCompletion ? '#FEF2F2' : '#ECFDF5', color: isLateCompletion ? '#DC2626' : '#059669', border: `1px solid ${isLateCompletion ? '#FCA5A5' : '#A7F3D0'}` }}
+                        />
+                      ) : null
+                    ) : (
+                      finalEndDate && (
+                        <Chip label={statusChip.label} size="small" sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700, bgcolor: statusChip.bg, color: statusChip.color, border: `1px solid ${statusChip.border}` }} />
+                      )
+                    )}
+                  </Box>
+
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1, borderTop: '1px solid #F1F5F9', gap: 0.75 }} onClick={(e) => e.stopPropagation()}>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<ChatBubbleOutlineRoundedIcon sx={{ fontSize: 15 }} />}
+                      onClick={(e) => handleOpenChat(e, project)}
+                      sx={{ color: '#C89F5A', borderColor: '#FDE68A', bgcolor: '#FFFDF9', fontWeight: 700, minHeight: 34 }}
+                    >
+                      Chat
+                    </Button>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        endIcon={<ArrowForwardIcon sx={{ fontSize: 15 }} />}
+                        onClick={() => navigate(`/projects/${project.id}`)}
+                        sx={{ bgcolor: '#FFF4E5', color: '#B38B36', fontWeight: 800, boxShadow: 'none', border: '1px solid #FFE0B2', minHeight: 34, '&:hover': { bgcolor: '#FFE0B2', boxShadow: 'none' } }}
+                      >
+                        Open
+                      </Button>
+                      <IconButton size="small" aria-label="Edit Work Order" onClick={(e) => { e.stopPropagation(); handleOpen(project); }} sx={{ color: '#64748B', border: '1px solid #E2E8F0', minWidth: 34, minHeight: 34 }}>
+                        <EditIcon sx={{ fontSize: 16 }} />
+                      </IconButton>
+                      <IconButton size="small" aria-label="Delete Work Order" onClick={(e) => handleDelete(e, project.id)} sx={{ color: '#EF4444', border: '1px solid #FECACA', minWidth: 34, minHeight: 34 }}>
+                        <DeleteIcon sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    </Box>
+                  </Box>
+                </Card>
+              );
+            })
+          )}
+        </Stack>
+      ) : (
+      <TableContainer
+        elevation={0}
+        sx={{
           overflowX: 'auto'
         }}
       >
@@ -1593,41 +1785,45 @@ const Projects: React.FC = () => {
             )}
           </TableBody>
         </Table>
-
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 2, bgcolor: '#FFFFFF', borderTop: '1px solid #E2E8F0' }}>
-          <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
-            Total Work Orders: <strong>{filteredWorkOrders.length}</strong>
-          </Typography>
-          <TablePagination
-            component="div"
-            count={filteredWorkOrders.length}
-            page={page}
-            onPageChange={handleChangePage}
-            rowsPerPage={rowsPerPage}
-            onRowsPerPageChange={handleChangeRowsPerPage}
-            rowsPerPageOptions={[5, 10, 25]}
-            sx={{ borderBottom: 'none' }}
-          />
-        </Box>
       </TableContainer>
+      )}
+
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1, px: { xs: 1, sm: 2 }, py: 1.25, mt: isCompact ? 1.5 : 0, bgcolor: '#FFFFFF', borderRadius: isCompact ? 3 : 0, border: isCompact ? '1px solid #E2E8F0' : 'none', borderTop: '1px solid #E2E8F0' }}>
+        <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>
+          Total Work Orders: <strong>{filteredWorkOrders.length}</strong>
+        </Typography>
+        <TablePagination
+          component="div"
+          count={filteredWorkOrders.length}
+          page={page}
+          onPageChange={handleChangePage}
+          rowsPerPage={rowsPerPage}
+          onRowsPerPageChange={handleChangeRowsPerPage}
+          rowsPerPageOptions={[5, 10, 25]}
+          labelRowsPerPage={isMobile ? 'Rows:' : 'Rows per page:'}
+          sx={{ borderBottom: 'none', ml: { xs: 'auto', sm: 0 }, '& .MuiTablePagination-toolbar': { flexWrap: 'wrap', pl: { xs: 0.5, sm: 2 }, pr: { xs: 0.5, sm: 1 } } }}
+        />
+      </Box>
+      </Paper>
 
       {/* 5. Add / Edit Direct Work Order Dialog */}
       <Dialog
         open={open}
         onClose={handleClose}
         fullWidth
+        fullScreen={isMobile}
         maxWidth="md"
         slotProps={{
           paper: {
             sx: {
-              borderRadius: 4,
+              borderRadius: { xs: 0, sm: 4 },
               boxShadow: '0 20px 40px rgba(0,0,0,0.12)'
             }
           }
         }}
       >
-        <DialogTitle sx={{ p: 2.5, pb: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Box>
+        <DialogTitle sx={{ p: { xs: 1.75, sm: 2.5 }, pb: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
             <Typography variant="h6" sx={{ fontWeight: 800, color: '#1E293B' }}>
               {editingProjectId ? 'Edit Work Order Details' : 'Create Direct Work Order'}
             </Typography>
@@ -1635,12 +1831,12 @@ const Projects: React.FC = () => {
               Setup project items, slab sizes, and production schedule directly.
             </Typography>
           </Box>
-          <IconButton onClick={handleClose} size="small" sx={{ color: '#94A3B8' }}>
+          <IconButton aria-label="Close" onClick={handleClose} size="small" sx={{ color: '#94A3B8', minWidth: 40, minHeight: 40, flexShrink: 0 }}>
             <CloseIcon />
           </IconButton>
         </DialogTitle>
 
-        <DialogContent dividers sx={{ p: 3 }}>
+        <DialogContent dividers sx={{ p: { xs: 1.75, sm: 3 } }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {/* Section 1: Project Information */}
             <Box>
@@ -1712,7 +1908,7 @@ const Projects: React.FC = () => {
 
             {/* Section 2: Products & Slabs */}
             <Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#B38B36', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: '0.75rem' }}>
                   2. Product Slabs & Dimensions
                 </Typography>
@@ -1742,6 +1938,7 @@ const Projects: React.FC = () => {
                       fontWeight: 700,
                       borderRadius: 2,
                       border: '1px solid #FFE0B2',
+                      width: { xs: '100%', sm: 'auto' },
                       textTransform: 'none',
                       '&:hover': { bgcolor: '#FFF4E5' }
                     }}
@@ -1773,37 +1970,38 @@ const Projects: React.FC = () => {
                         key={index}
                         elevation={0}
                         sx={{
-                          p: 2,
+                          p: { xs: 1.5, sm: 2 },
                           bgcolor: '#F8FAFC',
                           border: '1px solid #E2E8F0',
-                          borderRadius: 3,
-                          position: 'relative'
+                          borderRadius: 3
                         }}
                       >
                         {formData.products.length > 1 && (
-                          <IconButton
-                            size="small"
-                            onClick={() => {
-                              const newProds = [...formData.products];
-                              newProds.splice(index, 1);
-                              setFormData({ ...formData, products: newProds });
-                            }}
-                            sx={{
-                              position: 'absolute',
-                              top: 8,
-                              right: 8,
-                              bgcolor: '#FEF2F2',
-                              color: '#EF4444',
-                              p: 0.4,
-                              '&:hover': { bgcolor: '#FEE2E2' }
-                            }}
-                          >
-                            <CloseIcon sx={{ fontSize: 14 }} />
-                          </IconButton>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25 }}>
+                            <Chip label={`Slab #${index + 1}`} size="small" sx={{ fontWeight: 700, fontSize: '0.7rem', bgcolor: '#E2E8F0', color: '#334155', height: 22 }} />
+                            <IconButton
+                              size="small"
+                              aria-label={`Remove Slab ${index + 1}`}
+                              onClick={() => {
+                                const newProds = [...formData.products];
+                                newProds.splice(index, 1);
+                                setFormData({ ...formData, products: newProds });
+                              }}
+                              sx={{
+                                bgcolor: '#FEF2F2',
+                                color: '#EF4444',
+                                width: 32,
+                                height: 32,
+                                '&:hover': { bgcolor: '#FEE2E2' }
+                              }}
+                            >
+                              <CloseIcon sx={{ fontSize: 16 }} />
+                            </IconButton>
+                          </Box>
                         )}
 
                         <Grid container spacing={1.5} sx={{ alignItems: 'center' }}>
-                          <Grid size={{ xs: 12, sm: 3 }}>
+                          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                             <TextField
                               label="Product / Material Name"
                               fullWidth
@@ -1817,7 +2015,7 @@ const Projects: React.FC = () => {
                               }}
                             />
                           </Grid>
-                          <Grid size={{ xs: 6, sm: isPieces ? 2 : 3 }}>
+                          <Grid size={{ xs: 6, sm: 6, md: isPieces ? 2 : 3 }}>
                             <FormControl fullWidth size="small">
                               <InputLabel>Unit</InputLabel>
                               <Select
@@ -1845,7 +2043,7 @@ const Projects: React.FC = () => {
                           </Grid>
                           {isPieces && (
                             <>
-                              <Grid size={{ xs: 6, sm: 1.5 }}>
+                              <Grid size={{ xs: 6, sm: 4, md: 1.5 }}>
                                 <TextField
                                   label="No. of Pieces"
                                   size="small"
@@ -1860,7 +2058,7 @@ const Projects: React.FC = () => {
                                   }}
                                 />
                               </Grid>
-                              <Grid size={{ xs: 6, sm: 1.5 }}>
+                              <Grid size={{ xs: 6, sm: 4, md: 1.5 }}>
                                 <FormControl fullWidth size="small">
                                   <InputLabel>Dimension In</InputLabel>
                                   <Select
@@ -1889,7 +2087,7 @@ const Projects: React.FC = () => {
                               </Grid>
                             </>
                           )}
-                          <Grid size={{ xs: 6, sm: isPieces ? 1.5 : 2 }}>
+                          <Grid size={{ xs: 6, sm: 4, md: isPieces ? 1.5 : 2 }}>
                             <TextField
                               label="Length (L)"
                               size="small"
@@ -1903,7 +2101,7 @@ const Projects: React.FC = () => {
                               }}
                             />
                           </Grid>
-                          <Grid size={{ xs: 6, sm: isPieces ? 1.5 : 2 }}>
+                          <Grid size={{ xs: 6, sm: 4, md: isPieces ? 1.5 : 2 }}>
                             <TextField
                               label="Width (W)"
                               size="small"
@@ -1917,7 +2115,7 @@ const Projects: React.FC = () => {
                               }}
                             />
                           </Grid>
-                          <Grid size={{ xs: 6, sm: isPieces ? 1.5 : 2 }}>
+                          <Grid size={{ xs: 6, sm: 4, md: isPieces ? 1.5 : 2 }}>
                             <TextField
                               label="Thickness (MM)"
                               size="small"
@@ -1947,7 +2145,10 @@ const Projects: React.FC = () => {
                                 border: '1px solid #FFE0B2',
                                 color: '#B38B36',
                                 fontWeight: 700,
-                                fontSize: '0.72rem'
+                                fontSize: '0.72rem',
+                                maxWidth: '100%',
+                                height: 'auto',
+                                '& .MuiChip-label': { whiteSpace: 'normal', py: 0.4 }
                               }}
                             />
                           </Box>
@@ -1960,8 +2161,8 @@ const Projects: React.FC = () => {
           </Box>
         </DialogContent>
 
-        <DialogActions sx={{ p: 2.5, bgcolor: '#F8FAFC' }}>
-          <Button onClick={handleClose} sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none' }}>
+        <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, bgcolor: '#F8FAFC', flexDirection: { xs: 'column-reverse', sm: 'row' }, gap: 1 }}>
+          <Button onClick={handleClose} sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none', width: { xs: '100%', sm: 'auto' } }}>
             Cancel
           </Button>
           <Button
@@ -1972,6 +2173,7 @@ const Projects: React.FC = () => {
               color: '#FFF',
               fontWeight: 700,
               px: 3,
+              width: { xs: '100%', sm: 'auto' },
               borderRadius: 2.5,
               textTransform: 'none',
               boxShadow: '0 4px 12px rgba(200, 159, 90, 0.3)',

@@ -4,8 +4,9 @@ import {
   TableRow, Paper, IconButton, Chip, Dialog, DialogTitle, DialogContent, 
   Button, Grid, TextField, Tooltip, Snackbar, Alert,
   DialogActions, MenuItem as MuiMenuItem, Select, FormControl, InputAdornment,
-  CircularProgress, Autocomplete
+  CircularProgress, Autocomplete, Card, Stack
 } from '@mui/material';
+import { useResponsive } from '../utils/responsive';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import CloseIcon from '@mui/icons-material/Close';
@@ -214,6 +215,7 @@ const LogBook = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const { isMobile, isCompact } = useResponsive();
   const [viewMode, setViewMode] = useState<'day' | 'month'>('day');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
@@ -628,26 +630,26 @@ const LogBook = () => {
   };
 
   return (
-    <Box sx={{ minHeight: 'calc(100vh - 64px)', p: { xs: 1, sm: 2.5, md: 4 } }}>
+    <Box sx={{ minHeight: 'calc(100dvh - 64px)', p: { xs: 1.5, sm: 2.5, md: 3 } }}>
       
       {/* Header Area */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Box sx={{ bgcolor: 'rgba(46, 125, 50, 0.1)', p: 1.5, borderRadius: 2, border: '1px solid rgba(46, 125, 50, 0.2)' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Box sx={{ bgcolor: 'rgba(46, 125, 50, 0.1)', p: 1.25, borderRadius: 2, border: '1px solid rgba(46, 125, 50, 0.2)', flexShrink: 0 }}>
             <CalendarTodayIcon sx={{ color: '#2E7D32' }} />
           </Box>
           <Box>
             <Typography variant="overline" sx={{ color: 'text.secondary', fontWeight: 600, letterSpacing: 1 }}>
               OPERATIONAL INSIGHTS
             </Typography>
-            <Typography variant="h4" sx={{ fontWeight: 900, color: 'text.primary' }}>
+            <Typography variant="h4" sx={{ fontWeight: 900, color: 'text.primary', fontSize: { xs: '1.35rem', sm: '2rem' } }}>
               Overall Log Book
             </Typography>
           </Box>
         </Box>
 
         {/* Filter Controls */}
-        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', flexWrap: 'wrap', width: { xs: '100%', lg: 'auto' } }}>
           {/* Search Input */}
           <TextField
             placeholder="Search Logs..."
@@ -670,7 +672,8 @@ const LogBook = () => {
               size="small"
               sx={{ 
                 bgcolor: viewMode === 'day' ? 'rgba(46, 125, 50, 0.08)' : '#fff', 
-                width: 145,
+                flex: { xs: '1 1 135px', sm: 'none' },
+                width: { xs: 'auto', sm: 145 },
                 '& .MuiOutlinedInput-root': { 
                   borderRadius: 8, 
                   fontWeight: viewMode === 'day' ? 700 : 500,
@@ -681,8 +684,8 @@ const LogBook = () => {
           </Tooltip>
 
           {/* Month & Year Selects */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <FormControl size="small">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flex: { xs: '1 1 180px', sm: 'none' } }}>
+            <FormControl size="small" sx={{ flex: { xs: 1, sm: 'none' } }}>
               <Select 
                 value={selectedMonth} 
                 onChange={(e) => handleMonthChange(Number(e.target.value))}
@@ -696,7 +699,7 @@ const LogBook = () => {
                 {months.map((m, i) => <MuiMenuItem key={m} value={i}>{m}</MuiMenuItem>)}
               </Select>
             </FormControl>
-            <FormControl size="small">
+            <FormControl size="small" sx={{ flex: { xs: 1, sm: 'none' } }}>
               <Select 
                 value={selectedYear} 
                 onChange={(e) => handleYearChange(Number(e.target.value))}
@@ -749,6 +752,7 @@ const LogBook = () => {
             }}
             startIcon={<PlayArrowIcon sx={{ fontSize: '18px !important' }} />}
             sx={{
+              flex: { xs: '1 1 130px', sm: 'none' },
               borderRadius: 8,
               px: 2.2,
               py: 0.8,
@@ -774,6 +778,7 @@ const LogBook = () => {
             }}
             startIcon={<StopIcon sx={{ fontSize: '18px !important' }} />}
             sx={{
+              flex: { xs: '1 1 130px', sm: 'none' },
               borderRadius: 8,
               px: 2.2,
               py: 0.8,
@@ -793,7 +798,7 @@ const LogBook = () => {
         </Box>
       </Box>
 
-      {/* Machine Log Table */}
+      {/* Machine Log Table / Mobile Card List */}
       <Paper elevation={0} sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
         <Box sx={{ p: { xs: 1.5, sm: 2.5 }, borderBottom: '1px solid', borderColor: 'divider', display: 'flex', gap: 1.5, flexWrap: 'wrap', bgcolor: '#FDFBF7', alignItems: 'center' }}>
           <Typography sx={{ color: 'text.primary', fontWeight: 'bold' }}>Machine Log</Typography>
@@ -801,6 +806,102 @@ const LogBook = () => {
             {logs?.length || 0} records • {viewMode === 'day' ? `${formatDMY(selectedDate)} (Day View)` : `${months[selectedMonth]} ${selectedYear} (Full Month View)`}
           </Typography>
         </Box>
+          {isCompact ? (
+            <Box sx={{ p: 1.5 }}>
+              {isLoading ? (
+                <Typography align="center" sx={{ color: 'text.secondary', py: 4 }}>Loading logs...</Typography>
+              ) : (!logs || logs.length === 0) ? (
+                <Typography align="center" sx={{ color: 'text.secondary', py: 4 }}>
+                  No logs found for this {viewMode === 'day' ? 'date' : 'month'}.
+                </Typography>
+              ) : (
+                <Stack spacing={1.5}>
+                  {logs.map((log: any) => {
+                    const durMs = log.dayDurationMs !== undefined ? log.dayDurationMs : Math.max(0, (log.endTime ? new Date(log.endTime).getTime() : Date.now()) - new Date(log.startTime).getTime());
+                    const actHrs = Math.floor(durMs / (1000 * 60 * 60));
+                    const actMins = Math.floor((durMs % (1000 * 60 * 60)) / (1000 * 60));
+                    return (
+                      <Card key={log.uniqueKey || log.id} elevation={0} sx={{ p: 1.75, borderRadius: 2.5, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                          <Box sx={{ minWidth: 0, flex: 1 }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0F172A', wordBreak: 'break-word' }}>
+                              {log.clientName || (log.project?.clientName ? `${log.project.clientName} (${log.project.name})` : log.project?.name || 'Walk-in')}
+                            </Typography>
+                            {(log.slabName || log.productName || log.project?.projectId) && (
+                              <Typography variant="caption" sx={{ fontWeight: 700, color: 'primary.main', display: 'block' }}>
+                                {log.slabName || log.productName || log.project?.projectId}
+                              </Typography>
+                            )}
+                            <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, display: 'block', mt: 0.25 }}>
+                              {formatDMY(new Date(log.entryDate || log.startTime))} • {log.operator?.name || '—'}{log.operator?.staffId ? ` (${log.operator.staffId})` : ''}
+                            </Typography>
+                          </Box>
+                          <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
+                            <IconButton onClick={() => handleOpenDetails(log)} size="small" aria-label="View Details"
+                              sx={{ width: 34, height: 34, color: 'primary.main', bgcolor: 'rgba(25,118,210,0.08)', borderRadius: 1.5 }}>
+                              <VisibilityIcon fontSize="small" />
+                            </IconButton>
+                            <IconButton size="small" aria-label="Edit Log" onClick={() => { setLogToEdit(log); setEditQty(log.quantityProduced || ''); setEditRemarks(log.remarks || ''); setEditDialogOpen(true); }}
+                              sx={{ width: 34, height: 34, color: '#ed6c02', bgcolor: 'rgba(237,108,2,0.08)', borderRadius: 1.5 }}>
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                            <IconButton size="small" aria-label="Delete Log" onClick={() => { setLogToDelete(log); setDeleteConfirmOpen(true); }}
+                              sx={{ width: 34, height: 34, color: 'error.main', bgcolor: 'rgba(211,47,47,0.08)', borderRadius: 1.5 }}>
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Box>
+                        </Box>
+
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75, mt: 1 }}>
+                          <Chip
+                            label={log.machine?.name ? log.machine.name.replace(/Machine\s*/i, '').replace(/M\s*/i, '') : '—'}
+                            size="small"
+                            sx={{ fontWeight: 800, fontSize: '0.72rem', bgcolor: '#F8FAFC', color: '#5c4033', border: '1px solid #E2E8F0' }}
+                          />
+                          {log.isCarryForwardToday && (
+                            <Chip label="CARRY FORWARD" size="small" sx={{ bgcolor: '#FEF3C7', color: '#B45309', border: '1px solid #FCD34D', fontWeight: 800, fontSize: '0.65rem', height: 22 }} />
+                          )}
+                          {(log.isDayRunning || !log.dayEndTime) && (
+                            <Chip label="RUNNING NOW" size="small" sx={{ bgcolor: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0', fontWeight: 800, fontSize: '0.68rem', height: 22 }} />
+                          )}
+                          {log.dayEndTime && log.isMultiDay && (
+                            <Chip label="SPLIT" size="small" sx={{ bgcolor: '#EDE9FE', color: '#6D28D9', border: '1px solid #DDD6FE', fontWeight: 800, fontSize: '0.65rem', height: 22 }} />
+                          )}
+                        </Box>
+
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1, mt: 1.25, pt: 1, borderTop: '1px solid #F1F5F9' }}>
+                          <Box>
+                            <Typography variant="caption" sx={{ color: '#64748B', display: 'block', fontSize: '0.68rem' }}>Punch In / Out</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#2E7D32', display: 'block' }}>
+                              {formatTime(log.dayStartTime || log.startTime)}
+                            </Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#1976D2', display: 'block' }}>
+                              {log.dayEndTime ? formatTime(log.dayEndTime) : 'Active'}
+                            </Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant="caption" sx={{ color: '#64748B', display: 'block', fontSize: '0.68rem' }}>Qty / Est.</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A' }}>
+                              {log.quantityProduced || 0} PCS
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: '#64748B' }}>
+                              Est: {log.estimatedHours ? `${Number(log.estimatedHours).toFixed(1).replace('.0', '')}h` : '—'}
+                            </Typography>
+                          </Box>
+                          <Box sx={{ textAlign: 'right' }}>
+                            <Typography variant="caption" sx={{ color: '#64748B', display: 'block', fontSize: '0.68rem' }}>Act. Time</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A' }}>
+                              {`${actHrs}h ${actMins}m`}
+                            </Typography>
+                          </Box>
+                        </Box>
+                      </Card>
+                    );
+                  })}
+                </Stack>
+              )}
+            </Box>
+          ) : (
           <TableContainer>
             <Table sx={{ minWidth: 1000 }}>
               <TableHead>
@@ -967,11 +1068,12 @@ const LogBook = () => {
               </TableBody>
             </Table>
           </TableContainer>
+          )}
         </Paper>
 
       {/* Machine Log Evidence Dialog */}
-      <Dialog open={Boolean(selectedLog)} onClose={() => setSelectedLog(null)} maxWidth="lg" fullWidth
-        slotProps={{ paper: { sx: { bgcolor: '#FAFAFA', borderRadius: 4 } } }}>
+      <Dialog open={Boolean(selectedLog)} onClose={() => setSelectedLog(null)} maxWidth="lg" fullWidth fullScreen={isMobile}
+        slotProps={{ paper: { sx: { bgcolor: '#FAFAFA', borderRadius: { xs: 0, sm: 4 } } } }}>
         {selectedLog && (
           <>
             <DialogTitle sx={{ borderBottom: '1px solid', borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, p: { xs: 2, sm: 3 }, bgcolor: '#fff' }}>
@@ -1129,9 +1231,10 @@ const LogBook = () => {
         onClose={() => setPreviewPhoto(null)} 
         maxWidth="md" 
         fullWidth 
+        fullScreen={isMobile}
         slotProps={{ 
           backdrop: { sx: { bgcolor: 'rgba(0, 0, 0, 0.85)' } },
-          paper: { sx: { bgcolor: '#0F172A', borderRadius: 3, overflow: 'hidden', p: 0, boxShadow: '0 24px 60px rgba(0,0,0,0.6)' } } 
+          paper: { sx: { bgcolor: '#0F172A', borderRadius: { xs: 0, sm: 3 }, overflow: 'hidden', p: 0, boxShadow: '0 24px 60px rgba(0,0,0,0.6)' } } 
         }}
       >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: 2.5, py: 1.5, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
@@ -1192,13 +1295,14 @@ const LogBook = () => {
         onClose={() => setStartMachineDialogOpen(false)}
         maxWidth="sm"
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
             sx: {
-              borderRadius: { xs: 3, sm: 4 },
+              borderRadius: { xs: 0, sm: 4 },
               overflow: 'hidden',
               boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.25)',
-              border: '1px solid #E2E8F0'
+              border: { xs: 'none', sm: '1px solid #E2E8F0' }
             }
           }
         }}
@@ -1431,7 +1535,7 @@ const LogBook = () => {
               <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 1, fontSize: '0.72rem' }}>
                 Upload or capture photos of Machine, Stone/Unit, or CNC Software screen.
               </Typography>
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
                 <LogPhotoUploadBox
                   label="MACHINE"
                   previewUrl={photos.machine}
@@ -1455,11 +1559,11 @@ const LogBook = () => {
           </Box>
         </DialogContent>
 
-        <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, px: { xs: 2, sm: 3 }, bgcolor: '#F8FAFC', borderTop: '1px solid #E2E8F0', justifyContent: 'space-between' }}>
+        <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, px: { xs: 2, sm: 3 }, bgcolor: '#F8FAFC', borderTop: '1px solid #E2E8F0', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
           <Button
             onClick={() => setStartMachineDialogOpen(false)}
             size="small"
-            sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none' }}
+            sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none', width: { xs: '100%', sm: 'auto' } }}
           >
             Cancel
           </Button>
@@ -1469,6 +1573,7 @@ const LogBook = () => {
             disabled={!selectedMachine || clockingIn}
             startIcon={!clockingIn && <PlayArrowIcon sx={{ fontSize: 18 }} />}
             sx={{
+              width: { xs: '100%', sm: 'auto' },
               px: 3,
               py: 0.9,
               borderRadius: 2.5,
@@ -1500,13 +1605,14 @@ const LogBook = () => {
         onClose={() => setEndMachineDialogOpen(false)}
         maxWidth="sm"
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
             sx: {
-              borderRadius: { xs: 3, sm: 4 },
+              borderRadius: { xs: 0, sm: 4 },
               overflow: 'hidden',
               boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.25)',
-              border: '1px solid #E2E8F0'
+              border: { xs: 'none', sm: '1px solid #E2E8F0' }
             }
           }
         }}
@@ -1649,7 +1755,7 @@ const LogBook = () => {
               <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 1, fontSize: '0.72rem' }}>
                 Upload or capture closing photos of machine, finished stones, or software.
               </Typography>
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
                 <LogPhotoUploadBox
                   label="END MACHINE"
                   previewUrl={endPhotos.machine}
@@ -1673,11 +1779,11 @@ const LogBook = () => {
           </Box>
         </DialogContent>
 
-        <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, px: { xs: 2, sm: 3 }, bgcolor: '#F8FAFC', borderTop: '1px solid #E2E8F0', justifyContent: 'space-between' }}>
+        <DialogActions sx={{ p: { xs: 1.5, sm: 2.5 }, px: { xs: 2, sm: 3 }, bgcolor: '#F8FAFC', borderTop: '1px solid #E2E8F0', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
           <Button
             onClick={() => setEndMachineDialogOpen(false)}
             size="small"
-            sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none' }}
+            sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none', width: { xs: '100%', sm: 'auto' } }}
           >
             Cancel
           </Button>
@@ -1687,6 +1793,7 @@ const LogBook = () => {
             disabled={!selectedEndLogId || !endQuantity || clockingOut}
             startIcon={!clockingOut && <StopIcon sx={{ fontSize: 18 }} />}
             sx={{
+              width: { xs: '100%', sm: 'auto' },
               px: 3,
               py: 0.9,
               borderRadius: 2.5,

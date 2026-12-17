@@ -1885,7 +1885,7 @@ const Approvals: React.FC = () => {
         <DialogContent sx={{ p: { xs: 2, md: 3 } }}>
           {/* STEP 1: PROJECT SELECTION & STAGE CONFIG */}
           <Grid container spacing={2.5} sx={{ mb: 3 }}>
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#334155', mb: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <FolderSpecialIcon sx={{ fontSize: 18, color: '#059669' }} /> Select Active Project *
               </Typography>
@@ -1919,7 +1919,7 @@ const Approvals: React.FC = () => {
               />
             </Grid>
 
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#334155', mb: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <AssignmentTurnedInIcon sx={{ fontSize: 18, color: '#0284C7' }} /> Target Approval Stage *
               </Typography>

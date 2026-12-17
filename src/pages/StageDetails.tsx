@@ -6,8 +6,9 @@ import {
   TableContainer, TableHead, TableRow, IconButton, TextField, 
   Switch, FormControlLabel, Breadcrumbs, Link, Chip, Dialog, DialogTitle, DialogContent, DialogActions,
   ToggleButton, ToggleButtonGroup, Tooltip, FormControl, InputLabel, Select, MenuItem, Grid, LinearProgress, InputAdornment, Avatar, Divider,
-  Tabs, Tab, CircularProgress
+  Tabs, Tab, CircularProgress, Card, Stack
 } from '@mui/material';
+import { useResponsive } from '../utils/responsive';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
@@ -53,6 +54,7 @@ const StageDetails = () => {
   const { id: projectId, slabId, stageName } = useParams();
   const navigate = useNavigate();
   const currentUser = useSelector((state: any) => state.auth?.user);
+  const { isMobile, isCompact } = useResponsive();
   
   const { data: project } = useGetProjectByIdQuery(projectId as string, { skip: !projectId });
   const { data: slabs, refetch: refetchSlabs } = useGetSlabsQuery(projectId as string, { skip: !projectId });
@@ -792,7 +794,7 @@ const StageDetails = () => {
   const matchedProductForUI = project?.quotations?.[0]?.products?.find((p: any) => p.category === slab?.name);
   const qtyToProcess = matchedProductForUI?.qty ? Number(matchedProductForUI.qty) : 1;
 
-  const renderTableRows = () => {
+  const getFilteredPieceModels = () => {
     const piecesList = visibleSlabPieces;
     const filteredPieces = piecesList.filter((p: any) => {
       if (!searchQuery.trim()) return true;
@@ -804,7 +806,368 @@ const StageDetails = () => {
       return pName.includes(q) || mName.includes(q) || vendor.includes(q) || size.includes(q);
     });
 
-    if (filteredPieces.length === 0) {
+    const formatDateTime = (dateString?: string) => {
+      if (!dateString) return '-';
+      const d = new Date(dateString);
+      return `${d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })} | ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
+    };
+
+    const stages = ['Production', 'Bridge Cutting', 'Polishing', 'Packing', 'Dispatch'];
+
+    return filteredPieces.map((p: any, idx: number) => {
+      let pLog = logs.find((log: any) => log.pieceIds?.includes(p.id) || (!log.pieceIds?.length && (log.slabId === p.id || log.productId === p.id)));
+      if (!pLog && logs.length > 0) {
+        pLog = logs.find((log: any) => !log.pieceIds || log.pieceIds.length === 0);
+      }
+
+      const mLog = (pLog?.parentLogId ? machineLogs?.find((m: any) => m.id === pLog.parentLogId) : null)
+        || machineLogs?.find((m: any) => m.productId === p.id);
+      const mName = mLog?.machine?.name || machines.find((m: any) => (m.id || m._id) === mLog?.machineId)?.name || pLog?.machine?.name || '';
+      const vendorName = pLog?.vendorName || '';
+
+      const startDate = mLog?.startTime
+        ? new Date(mLog.startTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) + ' ' + new Date(mLog.startTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+        : (p.logs && p.logs[0]?.startTime ? new Date(p.logs[0].startTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) + ' ' + new Date(p.logs[0].startTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '-');
+
+      const endDate = mLog?.endTime
+        ? new Date(mLog.endTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) + ' ' + new Date(mLog.endTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+        : (mLog?.status === 'active' || p.status === 'in_progress' ? 'Running (ON)...' : (p.logs && p.logs[0]?.endTime ? new Date(p.logs[0].endTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) + ' ' + new Date(p.logs[0].endTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '-'));
+
+      const pieceProductionLogs = productionLogs?.filter((l: any) => l.pieceIds?.includes(p.id) || (!l.pieceIds?.length && (l.slabId === p.id || l.productId === p.id))) || [];
+      const stageLogs = pieceProductionLogs.filter((l: any) =>
+        l.stage === stageFormatted ||
+        l.stage === `${stageFormatted} Work` ||
+        String(l.stage || '').toLowerCase().startsWith(stageFormatted.toLowerCase())
+      );
+      const outLog = stageLogs.find((l: any) => l.transactionType === 'OUT' && l.approvalStatus === 'approved');
+      const inLog = stageLogs.find((l: any) => l.transactionType === 'IN' && l.approvalStatus === 'approved');
+      const stagePieceLog = (p.logs && Array.isArray(p.logs))
+        ? p.logs.find((l: any) => String(l.stage || '').toLowerCase().startsWith(stageFormatted.toLowerCase()) && (l.status === 'completed' || l.status === 'approved'))
+        : null;
+
+      const outDate = formatDateTime(outLog?.createdAt);
+      const inDate = formatDateTime(inLog?.createdAt || stagePieceLog?.endTime || stagePieceLog?.createdAt);
+
+      const pieceStageNorm = (p.stage || 'Production').split(' - ')[0].replace(' Work', '').trim();
+      const pieceIdx = stages.indexOf(pieceStageNorm);
+      const viewIdx = stages.indexOf(stageFormatted);
+      const hasStageLogDone = p.logs && p.logs.some((l: any) => {
+        const lStage = (l.stage || '').split(' - ')[0].replace(' Work', '').trim();
+        return (lStage === stageFormatted || lStage.startsWith(stageFormatted)) && (l.status === 'completed' || l.status === 'approved');
+      });
+
+      let displayStatus = 'pending';
+      if (p.status !== 'pending' && p.status !== 'not_started') {
+        if (hasStageLogDone || pieceIdx > viewIdx) displayStatus = 'completed';
+        else if (pieceIdx === viewIdx) displayStatus = p.status;
+      }
+
+      const cleanPieceName = String(p.productName || (p.pieceNumber ? `Piece ${p.pieceNumber}` : '')).replace(' (Cut Piece)', '').replace(' (Full Slab)', '').replace('(Cut Piece)', '').replace('(Full Slab)', '').trim();
+
+      return { p, idx, pLog, mLog, mName, vendorName, startDate, endDate, inDate, outDate, displayStatus, pieceProductionLogs, cleanPieceName };
+    });
+  };
+
+  const renderWorkstationChip = (item: ReturnType<typeof getFilteredPieceModels>[number]) => {
+    const { p, pLog, mLog, mName, vendorName, displayStatus, pieceProductionLogs } = item;
+    if (mName) {
+      return (
+        <Chip
+          label={mName}
+          size="small"
+          sx={{
+            bgcolor: (mLog?.status === 'active' || p.status === 'in_progress') ? '#FEF3C7' : '#F1F5F9',
+            color: (mLog?.status === 'active' || p.status === 'in_progress') ? '#B45309' : '#1E293B',
+            border: (mLog?.status === 'active' || p.status === 'in_progress') ? '1px solid #FCD34D' : 'none',
+            fontWeight: 800,
+            fontSize: '0.72rem',
+            borderRadius: 1
+          }}
+        />
+      );
+    }
+    if (vendorName) {
+      return <Chip label={vendorName} size="small" sx={{ bgcolor: '#F8FAFC', color: '#334155', fontWeight: 700, fontSize: '0.72rem', borderRadius: 1 }} />;
+    }
+    if (displayStatus === 'completed' || p.status === 'completed') {
+      return (
+        <Chip
+          label={pLog?.worker?.name || pLog?.operator?.name || pieceProductionLogs?.[0]?.worker?.name || currentUser?.name || 'Admin User'}
+          size="small"
+          sx={{ bgcolor: '#F0FDF4', color: '#166534', border: '1px solid #BBF7D0', fontWeight: 700, fontSize: '0.72rem', height: 22, borderRadius: 1 }}
+        />
+      );
+    }
+    return <Typography variant="caption" sx={{ color: '#94A3B8' }}>Unassigned</Typography>;
+  };
+
+  const renderStageResourceCell = (item: ReturnType<typeof getFilteredPieceModels>[number]) => {
+    const { p, pLog, vendorName, displayStatus, pieceProductionLogs, cleanPieceName } = item;
+    if (stageFormatted === 'Polishing' || stageFormatted === 'Bridge Cutting') {
+      const polishLog = pieceProductionLogs.find((l: any) => (l.stage?.startsWith(stageFormatted) || l.stage === stageFormatted) && (l.approvalStatus === 'approved' || l.approvalStatus === 'completed'));
+      const isVendor = !!(polishLog?.vendorName || p.vendorName || (vendorName && !pLog?.machine));
+      const vendorLabel = polishLog?.vendorName || p.vendorName || vendorName;
+      const isCompletedOrLogged = displayStatus === 'completed' || !!polishLog;
+
+      if (isVendor && vendorLabel) {
+        return (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap' }}>
+            <Typography variant="body2" sx={{ fontWeight: 700, color: '#0F172A', fontSize: '0.85rem' }}>
+              {vendorLabel}
+            </Typography>
+            <Chip label="Job Work" size="small" sx={{ height: 18, fontSize: '0.65rem', fontWeight: 800, bgcolor: '#FFF7ED', color: '#EA580C', border: '1px solid #FFEDD5' }} />
+          </Box>
+        );
+      }
+      if (isCompletedOrLogged) {
+        const loggedName = polishLog?.worker?.name || polishLog?.operator?.name || pieceProductionLogs?.[0]?.worker?.name || currentUser?.name || 'Admin User';
+        return (
+          <Chip
+            label={loggedName}
+            size="small"
+            sx={{ bgcolor: '#F0FDF4', color: '#166534', border: '1px solid #BBF7D0', fontWeight: 700, fontSize: '0.72rem', height: 22, borderRadius: 1 }}
+          />
+        );
+      }
+      return <Typography variant="caption" sx={{ color: '#94A3B8' }}>—</Typography>;
+    }
+
+    const hasAllocatedMaterial = Boolean(
+      (p.sourceMaterialId && p.sourceMaterial) ||
+      (p.sourceMaterial?.inventory) ||
+      (p.vendorName && p.sourceMaterial)
+    );
+    if (!hasAllocatedMaterial) return <Typography variant="caption" sx={{ color: '#94A3B8' }}>—</Typography>;
+
+    const rawDimStr = p.vendorName || (p.sourceMaterial?.inventory ? `${p.sourceMaterial.inventory.length}ft x ${p.sourceMaterial.inventory.width}ft${p.sourceMaterial.inventory.thickness ? ` | ${p.sourceMaterial.inventory.thickness}MM` : ''}` : '');
+    const matName = p.sourceMaterial?.inventory?.itemName || slab?.inventory?.itemName || '';
+    const blockNum = p.sourceMaterial?.inventory?.blockNumber || slab?.inventory?.blockNumber || '';
+    if (!rawDimStr && !matName) return <Typography variant="caption" sx={{ color: '#94A3B8' }}>—</Typography>;
+
+    let rawSqFt = 0;
+    let primaryDim = '';
+    let thickStr = '';
+
+    if (rawDimStr) {
+      if (rawDimStr.includes('|')) {
+        const afterPipe = rawDimStr.split('|')[1]?.trim();
+        const tMatch = afterPipe?.match(/(\d+(?:\.\d+)?)\s*MM/i);
+        if (tMatch) thickStr = `${tMatch[1]}MM`;
+      }
+      if (!thickStr && p.sourceMaterial?.inventory?.thickness) thickStr = `${p.sourceMaterial.inventory.thickness}MM`;
+      if (!thickStr && p.size && p.size.includes('|')) {
+        const tMatch = p.size.split('|')[1]?.match(/(\d+(?:\.\d+)?)\s*MM/i);
+        if (tMatch) thickStr = `${tMatch[1]}MM`;
+      }
+      const sqftMatch = rawDimStr.match(/(\d+(?:\.\d+)?)\s*Sq\.?Ft/i);
+      if (sqftMatch) rawSqFt = parseFloat(sqftMatch[1]);
+      const cleanMain = rawDimStr.split('|')[0].replace(/\([^)]+\)/g, '').trim();
+      primaryDim = cleanMain;
+
+      if (rawSqFt === 0) {
+        const parts = cleanMain.split(/\s*[xX×]\s*/);
+        let l = 0, w = 0;
+        if (parts.length >= 2) {
+          const lMatch = parts[0].match(/(\d+(?:\.\d+)?)/);
+          const wMatch = parts[1].match(/(\d+(?:\.\d+)?)/);
+          l = lMatch ? parseFloat(lMatch[1]) : 0;
+          w = wMatch ? parseFloat(wMatch[1]) : 0;
+        }
+        if (l > 0 && w > 0) {
+          const rawDimMainLower = (cleanMain.split('(')[0] || '').toLowerCase();
+          const hasExplicitInch = rawDimMainLower.includes('inch') || rawDimMainLower.includes('"');
+          const isFt = !hasExplicitInch && (/\b(?:ft|feet)\b/i.test(rawDimMainLower) || rawDimMainLower.includes('(ft)'));
+          const isMM = !hasExplicitInch && !isFt && (/\bmm\b/i.test(rawDimMainLower) || ((l > 120 || w > 120) && !rawDimStr.toLowerCase().includes('inch')));
+          rawSqFt = isMM ? (l * w) / 92903.04 : isFt ? l * w : (l * w) / 144;
+        }
+      }
+    }
+
+    const displayDim = primaryDim ? `${primaryDim}${thickStr && !primaryDim.includes(thickStr) ? ` | ${thickStr}` : ''}` : '';
+    if (!displayDim && !rawDimStr && rawSqFt === 0) return <Typography variant="caption" sx={{ color: '#94A3B8' }}>—</Typography>;
+
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap' }}>
+          <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.84rem' }}>
+            {displayDim || rawDimStr}
+          </Typography>
+          {rawSqFt > 0 && (
+            <Chip
+              label={`${rawSqFt.toFixed(2)} Sq.Ft`}
+              size="small"
+              sx={{ height: 18, fontSize: '0.68rem', fontWeight: 800, bgcolor: '#EFF6FF', color: '#1D4ED8', borderRadius: 1 }}
+            />
+          )}
+          <Tooltip title="Remove / Unlink Raw Block">
+            <IconButton
+              size="small"
+              onClick={async (e) => {
+                e.stopPropagation();
+                if (window.confirm(`Unlink raw block from ${cleanPieceName}?`)) {
+                  await updatePiece({ id: p.id, vendorName: null, sourceMaterialId: null });
+                  refetchSlabs();
+                }
+              }}
+              sx={{ p: 0.2, color: '#94A3B8', '&:hover': { color: '#EF4444' } }}
+            >
+              <CloseIcon sx={{ fontSize: 13 }} />
+            </IconButton>
+          </Tooltip>
+        </Box>
+        {matName && (
+          <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, fontSize: '0.72rem' }}>
+            {matName}{blockNum ? ` • Block ${blockNum}` : ''}
+          </Typography>
+        )}
+      </Box>
+    );
+  };
+
+  const renderPieceDimensionsCell = (p: any) => {
+    if (!p.size) return <Typography variant="caption" sx={{ color: '#94A3B8' }}>Standard</Typography>;
+    const cleanSizeStr = String(p.size)
+      .replace(/\s*\((?:mm|inch|inches|sq_ft|ft)\)/gi, '')
+      .replace(/ x (\d+MM)/i, ' | $1')
+      .replace(/ × (\d+MM)/i, ' | $1')
+      .trim();
+    const sizeLower = (p.size || '').toLowerCase();
+    const pDimsPart = (sizeLower.split('|')[0].split('(')[0] || '').replace(/\s*x\s*\d+\s*mm/gi, '');
+    let pUnit = dimensionUnitName;
+    if (pDimsPart.includes('(inch)') || pDimsPart.includes('(inches)') || pDimsPart.includes('inch') || pDimsPart.includes('"')) {
+      pUnit = 'Inches';
+    } else if (pDimsPart.includes('(ft)') || pDimsPart.includes('(feet)') || pDimsPart.includes('feet') || /\bft\b/.test(pDimsPart) || pDimsPart.includes('sq_ft') || pDimsPart.includes('sqft') || pDimsPart.includes("'")) {
+      pUnit = 'Feet';
+    } else if (pDimsPart.includes('(mm)') || /\bmm\b/.test(pDimsPart)) {
+      pUnit = 'MM';
+    } else if ((p as any).unit) {
+      const u = String((p as any).unit).toLowerCase();
+      pUnit = u === 'mm' ? 'MM' : u === 'inch' ? 'Inches' : (u === 'feet' || u === 'ft' || u === 'sq_ft' || u === 'sqft') ? 'Feet' : dimensionUnitName;
+    }
+    const pArea = calculateAreaFromSize(p.size as string, pUnit.toLowerCase(), { ...matchedProduct, dimensionUnit: effectiveDimUnit });
+
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap' }}>
+        <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155', fontSize: '0.84rem' }}>
+          {cleanSizeStr}
+        </Typography>
+        <Chip label={pUnit} size="small" sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 700, fontSize: '0.68rem', height: 18, borderRadius: 1 }} />
+        {pArea > 0 && (
+          <Chip label={`${pArea} Sq.Ft`} size="small" sx={{ bgcolor: '#EFF6FF', color: '#1D4ED8', fontWeight: 800, fontSize: '0.68rem', height: 18, borderRadius: 1 }} />
+        )}
+      </Box>
+    );
+  };
+
+  const renderPieceStatusChip = (displayStatus: string) => (
+    <Chip
+      icon={displayStatus === 'completed' ? <CheckCircleRoundedIcon sx={{ fontSize: '13px !important', color: '#059669 !important' }} /> : <CircleIcon sx={{ fontSize: '7px !important', color: displayStatus === 'pending' ? '#94A3B8 !important' : '#D97706 !important' }} />}
+      label={displayStatus === 'completed' ? 'Completed' : displayStatus === 'pending' ? 'Not Started' : 'In Progress'}
+      size="small"
+      sx={{
+        fontWeight: 800,
+        fontSize: '0.72rem',
+        height: 22,
+        borderRadius: 1.5,
+        ...(displayStatus === 'completed' ? { bgcolor: '#ECFDF5', color: '#059669' } :
+            displayStatus === 'pending' ? { bgcolor: '#F1F5F9', color: '#64748B' } :
+            { bgcolor: '#FFFBEB', color: '#D97706' })
+      }}
+    />
+  );
+
+  const renderMobilePieceCards = () => {
+    const models = getFilteredPieceModels();
+    if (models.length === 0) {
+      return (
+        <Box sx={{ py: 5, px: 2, textAlign: 'center', color: '#94A3B8' }}>
+          <LayersRoundedIcon sx={{ fontSize: 40, color: '#CBD5E1', mb: 1, display: 'block', mx: 'auto' }} />
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#64748B' }}>
+            {searchQuery ? 'No matching pieces found' : 'No products (slabs) found under production.'}
+          </Typography>
+          <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+            {searchQuery ? 'Try clearing the search query.' : 'Use the "Break into pieces?" option above to generate tracked pieces.'}
+          </Typography>
+        </Box>
+      );
+    }
+
+    return (
+      <Stack spacing={1.5} sx={{ p: 1.5 }}>
+        {models.map((item) => {
+          const { p, startDate, endDate, inDate, outDate, displayStatus, cleanPieceName } = item;
+          return (
+            <Card key={p.id} elevation={0} sx={{ p: 1.75, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 1.1 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', wordBreak: 'break-word' }}>
+                      {cleanPieceName}
+                    </Typography>
+                    {p.pieceNumber && !p.isVirtualPiece && (
+                      <Chip label={`#${p.pieceNumber}`} size="small" sx={{ bgcolor: '#EFF6FF', color: '#1D4ED8', fontWeight: 800, fontSize: '0.68rem', height: 18, borderRadius: 1 }} />
+                    )}
+                  </Box>
+                  <Box sx={{ mt: 0.75, display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                    {renderPieceStatusChip(displayStatus)}
+                    {stageFormatted === 'Production' && renderWorkstationChip(item)}
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', gap: 0.25, flexShrink: 0 }}>
+                  <IconButton size="small" onClick={() => setViewPiece(p)} aria-label="View Piece Details" sx={{ width: 34, height: 34, color: '#0284C7', bgcolor: '#F0F9FF' }}>
+                    <VisibilityIcon sx={{ fontSize: 17 }} />
+                  </IconButton>
+                  <IconButton size="small" onClick={() => handleOpenEditPiece(p)} aria-label="Edit Piece" sx={{ width: 34, height: 34, color: '#475569', bgcolor: '#F8FAFC' }}>
+                    <EditIcon sx={{ fontSize: 17 }} />
+                  </IconButton>
+                  <IconButton size="small" onClick={() => handleDeletePiece(p.id)} aria-label="Delete Piece" sx={{ width: 34, height: 34, color: '#DC2626', bgcolor: '#FEF2F2' }}>
+                    <DeleteIcon sx={{ fontSize: 17 }} />
+                  </IconButton>
+                </Box>
+              </Box>
+
+              <Box sx={{ p: 1, bgcolor: '#F8FAFC', borderRadius: 2, border: '1px solid #E2E8F0' }}>
+                <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, display: 'block', mb: 0.25 }}>Dimensions</Typography>
+                {renderPieceDimensionsCell(p)}
+              </Box>
+
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1 }}>
+                <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
+                  <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, display: 'block', mb: 0.25 }}>
+                    {(stageFormatted === 'Polishing' || stageFormatted === 'Bridge Cutting') ? 'Workstation' : 'Used Raw Block'}
+                  </Typography>
+                  {renderStageResourceCell(item)}
+                </Box>
+                {stageFormatted === 'Production' && (startDate !== '-' || endDate !== '-') && (
+                  <Box>
+                    <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, display: 'block' }}>Timing</Typography>
+                    {startDate !== '-' && <Typography variant="caption" sx={{ color: '#475569', display: 'block', fontWeight: 600 }}>Start: {startDate}</Typography>}
+                    {endDate !== '-' && <Typography variant="caption" sx={{ color: '#0F172A', display: 'block', fontWeight: 700 }}>End: {endDate}</Typography>}
+                  </Box>
+                )}
+                {['Bridge Cutting', 'Polishing', 'Packing'].includes(stageFormatted) && (
+                  <Box>
+                    <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, display: 'block' }}>Completed Date</Typography>
+                    <Typography variant="caption" sx={{ color: inDate !== '-' ? '#059669' : '#94A3B8', fontWeight: 700 }}>{inDate}</Typography>
+                  </Box>
+                )}
+                {stageFormatted === 'Dispatch' && (
+                  <Box>
+                    <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, display: 'block' }}>Dispatched Date</Typography>
+                    <Typography variant="caption" sx={{ color: outDate !== '-' ? '#DC2626' : '#94A3B8', fontWeight: 700 }}>{outDate}</Typography>
+                  </Box>
+                )}
+              </Box>
+            </Card>
+          );
+        })}
+      </Stack>
+    );
+  };
+
+  const renderTableRows = () => {
+    const models = getFilteredPieceModels();
+    if (models.length === 0) {
       return (
         <TableRow key="empty">
           <TableCell colSpan={10} align="center" sx={{ py: 6, color: '#94A3B8' }}>
@@ -820,96 +1183,14 @@ const StageDetails = () => {
       );
     }
 
-    return filteredPieces.map((p: any, idx: number) => {
-      // Find production log associated with this piece
-      let pLog = logs.find((log: any) => log.pieceIds?.includes(p.id) || (!log.pieceIds?.length && (log.slabId === p.id || log.productId === p.id)));
-      
-      if (!pLog && logs.length > 0) {
-          // Fallback: pick an unassigned machine log for manual pieces if any exists (to satisfy 1 log = 1 piece if they matched it manually)
-          pLog = logs.find((log: any) => !log.pieceIds || log.pieceIds.length === 0);
-      }
-
-      // Find original machine log via parentLogId or direct productId
-      const mLog = (pLog?.parentLogId ? machineLogs?.find((m: any) => m.id === pLog.parentLogId) : null)
-        || machineLogs?.find((m: any) => m.productId === p.id);
-      const mName = mLog?.machine?.name || machines.find((m: any) => (m.id || m._id) === mLog?.machineId)?.name || pLog?.machine?.name || '';
-      const vendorName = pLog?.vendorName || '';
-      
-      const startDate = mLog?.startTime 
-        ? new Date(mLog.startTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) + ' ' + new Date(mLog.startTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) 
-        : (p.logs && p.logs[0]?.startTime ? new Date(p.logs[0].startTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) + ' ' + new Date(p.logs[0].startTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '-');
-
-      const endDate = mLog?.endTime 
-        ? new Date(mLog.endTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) + ' ' + new Date(mLog.endTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) 
-        : (mLog?.status === 'active' || p.status === 'in_progress' ? 'Running (ON)...' : (p.logs && p.logs[0]?.endTime ? new Date(p.logs[0].endTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) + ' ' + new Date(p.logs[0].endTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '-'));
-      
-      // Polishing/Bridge Cutting/Packing/Dispatch Logs Extraction
-      const pieceProductionLogs = productionLogs?.filter((l: any) => l.pieceIds?.includes(p.id) || (!l.pieceIds?.length && (l.slabId === p.id || l.productId === p.id))) || [];
-      const stageLogs = pieceProductionLogs.filter((l: any) =>
-        l.stage === stageFormatted ||
-        l.stage === `${stageFormatted} Work` ||
-        String(l.stage || '').toLowerCase().startsWith(stageFormatted.toLowerCase())
-      );
-      const outLog = stageLogs.find((l: any) => l.transactionType === 'OUT' && l.approvalStatus === 'approved');
-      const inLog = stageLogs.find((l: any) => l.transactionType === 'IN' && l.approvalStatus === 'approved');
-      const stagePieceLog = (p.logs && Array.isArray(p.logs))
-        ? p.logs.find((l: any) => String(l.stage || '').toLowerCase().startsWith(stageFormatted.toLowerCase()) && (l.status === 'completed' || l.status === 'approved'))
-        : null;
-
-      const formatDateTime = (dateString?: string) => {
-        if (!dateString) return '-';
-        const d = new Date(dateString);
-        return `${d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })} | ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
-      };
-      
-      const outDate = formatDateTime(outLog?.createdAt);
-      const inDate = formatDateTime(inLog?.createdAt || stagePieceLog?.endTime || stagePieceLog?.createdAt);
-
-      const stages = ['Production', 'Bridge Cutting', 'Polishing', 'Packing', 'Dispatch'];
-      const pieceStageNorm = (p.stage || 'Production').split(' - ')[0].replace(' Work', '').trim();
-      const pieceIdx = stages.indexOf(pieceStageNorm);
-      const viewIdx = stages.indexOf(stageFormatted);
-      const hasStageLogDone = p.logs && p.logs.some((l: any) => {
-        const lStage = (l.stage || '').split(' - ')[0].replace(' Work', '').trim();
-        return (lStage === stageFormatted || lStage.startsWith(stageFormatted)) && (l.status === 'completed' || l.status === 'approved');
-      });
-      
-      let displayStatus = 'pending';
-      if (p.status !== 'pending' && p.status !== 'not_started') {
-        if (hasStageLogDone || pieceIdx > viewIdx) displayStatus = 'completed';
-        else if (pieceIdx === viewIdx) displayStatus = p.status;
-      }
-
-      const cleanPieceName = String(p.productName || (p.pieceNumber ? `Piece ${p.pieceNumber}` : '')).replace(' (Cut Piece)', '').replace(' (Full Slab)', '').replace('(Cut Piece)', '').replace('(Full Slab)', '').trim();
+    return models.map((item) => {
+      const { p, idx, startDate, endDate, inDate, outDate, displayStatus, cleanPieceName } = item;
 
       return (
         <TableRow key={p.id} sx={{ bgcolor: idx % 2 === 0 ? '#FFFFFF' : '#FAFAFA', '&:hover': { bgcolor: '#F8FAFC' }, transition: 'background-color 0.15s ease' }}>
           {stageFormatted === 'Production' && (
             <TableCell sx={{ py: 1.25, whiteSpace: 'nowrap' }}>
-              {mName ? (
-                <Chip 
-                  label={mName} 
-                  size="small" 
-                  sx={{ 
-                    bgcolor: (mLog?.status === 'active' || p.status === 'in_progress') ? '#FEF3C7' : '#F1F5F9', 
-                    color: (mLog?.status === 'active' || p.status === 'in_progress') ? '#B45309' : '#1E293B', 
-                    border: (mLog?.status === 'active' || p.status === 'in_progress') ? '1px solid #FCD34D' : 'none',
-                    fontWeight: 800, 
-                    fontSize: '0.72rem', 
-                    borderRadius: 1 
-                  }} 
-                />
-              ) : vendorName ? (
-                <Chip label={vendorName} size="small" sx={{ bgcolor: '#F8FAFC', color: '#334155', fontWeight: 700, fontSize: '0.72rem', borderRadius: 1 }} />
-              ) : (displayStatus === 'completed' || p.status === 'completed') ? (
-                <Chip 
-                  label={pLog?.worker?.name || pLog?.operator?.name || pieceProductionLogs?.[0]?.worker?.name || currentUser?.name || 'Admin User'} 
-                  size="small" 
-                  sx={{ bgcolor: '#F0FDF4', color: '#166534', border: '1px solid #BBF7D0', fontWeight: 700, fontSize: '0.72rem', height: 22, borderRadius: 1 }} 
-                />
-              ) : (
-                <Typography variant="caption" sx={{ color: '#94A3B8' }}>Unassigned</Typography>
-              )}
+              {renderWorkstationChip(item)}
             </TableCell>
           )}
 
@@ -919,245 +1200,21 @@ const StageDetails = () => {
                 {cleanPieceName}
               </Typography>
               {p.pieceNumber && !p.isVirtualPiece && (
-                <Chip 
-                  label={`#${p.pieceNumber}`} 
-                  size="small" 
-                  sx={{ 
-                    bgcolor: '#EFF6FF', 
-                    color: '#1D4ED8', 
-                    fontWeight: 800, 
-                    fontSize: '0.68rem', 
-                    height: 18, 
-                    borderRadius: 1 
-                  }} 
+                <Chip
+                  label={`#${p.pieceNumber}`}
+                  size="small"
+                  sx={{ bgcolor: '#EFF6FF', color: '#1D4ED8', fontWeight: 800, fontSize: '0.68rem', height: 18, borderRadius: 1 }}
                 />
               )}
             </Box>
           </TableCell>
 
           <TableCell sx={{ py: 1.25 }}>
-            {(stageFormatted === 'Polishing' || stageFormatted === 'Bridge Cutting') ? (
-              (() => {
-                const polishLog = pieceProductionLogs.find((l: any) => (l.stage?.startsWith(stageFormatted) || l.stage === stageFormatted) && (l.approvalStatus === 'approved' || l.approvalStatus === 'completed'));
-                const isVendor = !!(polishLog?.vendorName || p.vendorName || (vendorName && !pLog?.machine));
-                const vendorLabel = polishLog?.vendorName || p.vendorName || vendorName;
-                const isCompletedOrLogged = displayStatus === 'completed' || !!polishLog;
-
-                if (isVendor && vendorLabel) {
-                  return (
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 700, color: '#0F172A', fontSize: '0.85rem' }}>
-                        {vendorLabel}
-                      </Typography>
-                      <Chip label="Job Work" size="small" sx={{ height: 18, fontSize: '0.65rem', fontWeight: 800, bgcolor: '#FFF7ED', color: '#EA580C', border: '1px solid #FFEDD5' }} />
-                    </Box>
-                  );
-                }
-
-                if (isCompletedOrLogged) {
-                  const loggedName = polishLog?.worker?.name || polishLog?.operator?.name || pieceProductionLogs?.[0]?.worker?.name || currentUser?.name || 'Admin User';
-                  return (
-                    <Chip 
-                      label={loggedName} 
-                      size="small" 
-                      sx={{ bgcolor: '#F0FDF4', color: '#166534', border: '1px solid #BBF7D0', fontWeight: 700, fontSize: '0.72rem', height: 22, borderRadius: 1 }} 
-                    />
-                  );
-                }
-
-                return <Typography variant="caption" sx={{ color: '#94A3B8' }}>—</Typography>;
-              })()
-            ) : (
-              (() => {
-                const hasAllocatedMaterial = Boolean(
-                  (p.sourceMaterialId && p.sourceMaterial) ||
-                  (p.sourceMaterial?.inventory) ||
-                  (p.vendorName && p.sourceMaterial)
-                );
-                
-                if (!hasAllocatedMaterial) {
-                  return (
-                    <Typography variant="caption" sx={{ color: '#94A3B8' }}>—</Typography>
-                  );
-                }
-
-                const rawDimStr = p.vendorName || (p.sourceMaterial?.inventory ? `${p.sourceMaterial.inventory.length}ft x ${p.sourceMaterial.inventory.width}ft${p.sourceMaterial.inventory.thickness ? ` | ${p.sourceMaterial.inventory.thickness}MM` : ''}` : '');
-                const matName = p.sourceMaterial?.inventory?.itemName || slab?.inventory?.itemName || '';
-                const blockNum = p.sourceMaterial?.inventory?.blockNumber || slab?.inventory?.blockNumber || '';
-
-                if (!rawDimStr && !matName) {
-                  return (
-                    <Typography variant="caption" sx={{ color: '#94A3B8' }}>—</Typography>
-                  );
-                }
-
-                let rawSqFt = 0;
-                let primaryDim = '';
-                let thickStr = '';
-
-                if (rawDimStr) {
-                  if (rawDimStr.includes('|')) {
-                    const afterPipe = rawDimStr.split('|')[1]?.trim();
-                    const tMatch = afterPipe?.match(/(\d+(?:\.\d+)?)\s*MM/i);
-                    if (tMatch) thickStr = `${tMatch[1]}MM`;
-                  }
-                  if (!thickStr && p.sourceMaterial?.inventory?.thickness) {
-                    thickStr = `${p.sourceMaterial.inventory.thickness}MM`;
-                  }
-                  if (!thickStr && p.size && p.size.includes('|')) {
-                    const tMatch = p.size.split('|')[1]?.match(/(\d+(?:\.\d+)?)\s*MM/i);
-                    if (tMatch) thickStr = `${tMatch[1]}MM`;
-                  }
-
-                  const sqftMatch = rawDimStr.match(/(\d+(?:\.\d+)?)\s*Sq\.?Ft/i);
-                  if (sqftMatch) {
-                    rawSqFt = parseFloat(sqftMatch[1]);
-                  }
-
-                  const cleanMain = rawDimStr.split('|')[0].replace(/\([^)]+\)/g, '').trim();
-                  primaryDim = cleanMain;
-
-                  if (rawSqFt === 0) {
-                    const parts = cleanMain.split(/\s*[xX×]\s*/);
-                    let l = 0, w = 0;
-                    if (parts.length >= 2) {
-                      const lMatch = parts[0].match(/(\d+(?:\.\d+)?)/);
-                      const wMatch = parts[1].match(/(\d+(?:\.\d+)?)/);
-                      l = lMatch ? parseFloat(lMatch[1]) : 0;
-                      w = wMatch ? parseFloat(wMatch[1]) : 0;
-                    }
-                    if (l > 0 && w > 0) {
-                      const rawDimMainLower = (cleanMain.split('(')[0] || '').toLowerCase();
-                      const hasExplicitInch = rawDimMainLower.includes('inch') || rawDimMainLower.includes('"');
-                      const isFt = !hasExplicitInch && (/\b(?:ft|feet)\b/i.test(rawDimMainLower) || rawDimMainLower.includes('(ft)'));
-                      const isMM = !hasExplicitInch && !isFt && (/\bmm\b/i.test(rawDimMainLower) || ((l > 120 || w > 120) && !rawDimStr.toLowerCase().includes('inch')));
-
-                      if (isMM) {
-                        rawSqFt = (l * w) / 92903.04;
-                      } else if (isFt) {
-                        rawSqFt = l * w;
-                      } else {
-                        rawSqFt = (l * w) / 144;
-                      }
-                    }
-                  }
-                }
-
-                const displayDim = primaryDim ? `${primaryDim}${thickStr && !primaryDim.includes(thickStr) ? ` | ${thickStr}` : ''}` : '';
-
-                if (!displayDim && !rawDimStr && rawSqFt === 0) {
-                  return (
-                    <Typography variant="caption" sx={{ color: '#94A3B8' }}>—</Typography>
-                  );
-                }
-
-                return (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap' }}>
-                      <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.84rem' }}>
-                        {displayDim || rawDimStr}
-                      </Typography>
-                      {rawSqFt > 0 && (
-                        <Chip 
-                          label={`${rawSqFt.toFixed(2)} Sq.Ft`} 
-                          size="small" 
-                          sx={{ 
-                            height: 18, 
-                            fontSize: '0.68rem', 
-                            fontWeight: 800, 
-                            bgcolor: '#EFF6FF', 
-                            color: '#1D4ED8',
-                            borderRadius: 1
-                          }} 
-                        />
-                      )}
-                      <Tooltip title="Remove / Unlink Raw Block">
-                        <IconButton
-                          size="small"
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            if (window.confirm(`Unlink raw block from ${cleanPieceName}?`)) {
-                              await updatePiece({ id: p.id, vendorName: null, sourceMaterialId: null });
-                              refetchSlabs();
-                            }
-                          }}
-                          sx={{ p: 0.2, color: '#94A3B8', '&:hover': { color: '#EF4444' } }}
-                        >
-                          <CloseIcon sx={{ fontSize: 13 }} />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                    {matName && (
-                      <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, fontSize: '0.72rem' }}>
-                        {matName}{blockNum ? ` • Block ${blockNum}` : ''}
-                      </Typography>
-                    )}
-                  </Box>
-                );
-              })()
-            )}
+            {renderStageResourceCell(item)}
           </TableCell>
 
           <TableCell sx={{ py: 1.25 }}>
-            {p.size ? (
-              (() => {
-                const cleanSizeStr = String(p.size)
-                  .replace(/\s*\((?:mm|inch|inches|sq_ft|ft)\)/gi, '')
-                  .replace(/ x (\d+MM)/i, ' | $1')
-                  .replace(/ × (\d+MM)/i, ' | $1')
-                  .trim();
-                const sizeLower = (p.size || '').toLowerCase();
-                const pDimsPart = (sizeLower.split('|')[0].split('(')[0] || '').replace(/\s*x\s*\d+\s*mm/gi, '');
-                let pUnit = dimensionUnitName;
-                if (pDimsPart.includes('(inch)') || pDimsPart.includes('(inches)') || pDimsPart.includes('inch') || pDimsPart.includes('"')) {
-                  pUnit = 'Inches';
-                } else if (pDimsPart.includes('(ft)') || pDimsPart.includes('(feet)') || pDimsPart.includes('feet') || /\bft\b/.test(pDimsPart) || pDimsPart.includes('sq_ft') || pDimsPart.includes('sqft') || pDimsPart.includes("'")) {
-                  pUnit = 'Feet';
-                } else if (pDimsPart.includes('(mm)') || /\bmm\b/.test(pDimsPart)) {
-                  pUnit = 'MM';
-                } else if ((p as any).unit) {
-                  const u = String((p as any).unit).toLowerCase();
-                  pUnit = u === 'mm' ? 'MM' : u === 'inch' ? 'Inches' : (u === 'feet' || u === 'ft' || u === 'sq_ft' || u === 'sqft') ? 'Feet' : dimensionUnitName;
-                }
-                const pArea = calculateAreaFromSize(p.size as string, pUnit.toLowerCase(), { ...matchedProduct, dimensionUnit: effectiveDimUnit });
-
-                return (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap' }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155', fontSize: '0.84rem' }}>
-                      {cleanSizeStr}
-                    </Typography>
-                    <Chip 
-                      label={pUnit} 
-                      size="small" 
-                      sx={{ 
-                        bgcolor: '#F1F5F9', 
-                        color: '#475569', 
-                        fontWeight: 700, 
-                        fontSize: '0.68rem', 
-                        height: 18, 
-                        borderRadius: 1 
-                      }} 
-                    />
-                    {pArea > 0 && (
-                      <Chip 
-                        label={`${pArea} Sq.Ft`} 
-                        size="small" 
-                        sx={{ 
-                          bgcolor: '#EFF6FF', 
-                          color: '#1D4ED8', 
-                          fontWeight: 800, 
-                          fontSize: '0.68rem', 
-                          height: 18, 
-                          borderRadius: 1 
-                        }} 
-                      />
-                    )}
-                  </Box>
-                );
-              })()
-            ) : (
-              <Typography variant="caption" sx={{ color: '#94A3B8' }}>Standard</Typography>
-            )}
+            {renderPieceDimensionsCell(p)}
           </TableCell>
 
           {stageFormatted === 'Production' && (
@@ -1197,49 +1254,24 @@ const StageDetails = () => {
             </TableCell>
           )}
 
-                    <TableCell sx={{ py: 1.25, whiteSpace: 'nowrap' }}>
-            <Chip 
-              icon={displayStatus === 'completed' ? <CheckCircleRoundedIcon sx={{ fontSize: '13px !important', color: '#059669 !important' }} /> : <CircleIcon sx={{ fontSize: '7px !important', color: displayStatus === 'pending' ? '#94A3B8 !important' : '#D97706 !important' }} />}
-              label={displayStatus === 'completed' ? 'Completed' : displayStatus === 'pending' ? 'Not Started' : 'In Progress'} 
-              size="small" 
-              sx={{ 
-                fontWeight: 800, 
-                fontSize: '0.72rem',
-                height: 22,
-                borderRadius: 1.5,
-                ...(displayStatus === 'completed' ? { bgcolor: '#ECFDF5', color: '#059669' } : 
-                    displayStatus === 'pending' ? { bgcolor: '#F1F5F9', color: '#64748B' } : 
-                    { bgcolor: '#FFFBEB', color: '#D97706' })
-              }} 
-            />
+          <TableCell sx={{ py: 1.25, whiteSpace: 'nowrap' }}>
+            {renderPieceStatusChip(displayStatus)}
           </TableCell>
 
           <TableCell align="right" sx={{ py: 1.25, whiteSpace: 'nowrap' }}>
             <Box sx={{ display: 'inline-flex', gap: 0.5, justifyContent: 'flex-end', alignItems: 'center' }}>
               <Tooltip title="View Details">
-                <IconButton 
-                  size="small" 
-                  onClick={() => setViewPiece(p)}
-                  sx={{ color: '#0284C7', '&:hover': { bgcolor: '#F0F9FF' } }}
-                >
+                <IconButton size="small" onClick={() => setViewPiece(p)} sx={{ color: '#0284C7', '&:hover': { bgcolor: '#F0F9FF' } }}>
                   <VisibilityIcon sx={{ fontSize: 17 }} />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Edit Piece">
-                <IconButton 
-                  size="small" 
-                  onClick={() => handleOpenEditPiece(p)}
-                  sx={{ color: '#475569', '&:hover': { bgcolor: '#F1F5F9' } }}
-                >
+                <IconButton size="small" onClick={() => handleOpenEditPiece(p)} sx={{ color: '#475569', '&:hover': { bgcolor: '#F1F5F9' } }}>
                   <EditIcon sx={{ fontSize: 17 }} />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Delete Piece">
-                <IconButton 
-                  size="small" 
-                  onClick={() => handleDeletePiece(p.id)}
-                  sx={{ color: '#DC2626', '&:hover': { bgcolor: '#FEF2F2' } }}
-                >
+                <IconButton size="small" onClick={() => handleDeletePiece(p.id)} sx={{ color: '#DC2626', '&:hover': { bgcolor: '#FEF2F2' } }}>
                   <DeleteIcon sx={{ fontSize: 17 }} />
                 </IconButton>
               </Tooltip>
@@ -1333,36 +1365,36 @@ const StageDetails = () => {
         >
           <ArrowBackIcon fontSize="small" />
         </IconButton>
-        <Breadcrumbs sx={{ '& .MuiBreadcrumbs-separator': { color: '#94A3B8' } }}>
+        <Breadcrumbs sx={{ minWidth: 0, '& .MuiBreadcrumbs-ol': { flexWrap: 'wrap' }, '& .MuiBreadcrumbs-separator': { color: '#94A3B8' } }}>
           <Link color="inherit" sx={{ cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', color: '#64748B', '&:hover': { color: '#0284C7' } }} onClick={() => navigate('/projects')}>Projects</Link>
           <Link color="inherit" sx={{ cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', color: '#64748B', '&:hover': { color: '#0284C7' } }} onClick={() => navigate(`/projects/${projectId}`)}>{project?.name || 'Project'}</Link>
-          <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#1E293B' }}>{slab.name}</Typography>
+          <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#1E293B', wordBreak: 'break-word' }}>{slab.name}</Typography>
         </Breadcrumbs>
       </Box>
 
       {/* DASHBOARD UNIFIED BANNER */}
       <Paper elevation={0} sx={{ 
         mb: 4, 
-        borderRadius: 4, 
+        borderRadius: { xs: 3, sm: 4 }, 
         bgcolor: '#FFFFFF', 
         border: '1px solid #E2E8F0',
         overflow: 'hidden',
         boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
       }}>
         {/* Top Section: Title & Spec Info */}
-        <Box sx={{ p: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 2.5 }, borderBottom: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 3 }}>
-          <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.25 }}>
-              <Typography variant="h5" sx={{ fontWeight: 800, color: '#0F172A', letterSpacing: '-0.3px', textTransform: 'capitalize' }}>
+        <Box sx={{ p: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 2.5 }, borderBottom: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: { xs: 2, sm: 3 } }}>
+          <Box sx={{ minWidth: 0, flex: '1 1 240px' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.25, flexWrap: 'wrap' }}>
+              <Typography variant="h5" sx={{ fontWeight: 800, color: '#0F172A', letterSpacing: '-0.3px', textTransform: 'capitalize', fontSize: { xs: '1.2rem', sm: '1.5rem' }, wordBreak: 'break-word' }}>
                 {slab.name} - {stageFormatted} Workspace
               </Typography>
             </Box>
             
             {slab.size && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'nowrap' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 2, px: 1.5, py: 0.5 }}>
-                    <StraightenRoundedIcon sx={{ fontSize: 16, color: '#64748B' }} />
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 2, px: 1.5, py: 0.5, maxWidth: '100%' }}>
+                    <StraightenRoundedIcon sx={{ fontSize: 16, color: '#64748B', flexShrink: 0 }} />
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155', fontSize: '0.82rem', wordBreak: 'break-word' }}>
                       Spec: {slab.size}
                     </Typography>
                   </Box>
@@ -1402,7 +1434,7 @@ const StageDetails = () => {
           
           {/* Break Slab Spec Toggle */}
           {stageFormatted === 'Production' && (
-             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, bgcolor: '#F8FAFC', p: 0.75, pr: { xs: 0.75, sm: 1.5 }, borderRadius: 2.5, border: '1px solid #E2E8F0', flexWrap: 'wrap' }}>
+             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-start' }, width: { xs: '100%', sm: 'auto' }, gap: 1.5, bgcolor: '#F8FAFC', p: 0.75, pr: { xs: 0.75, sm: 1.5 }, borderRadius: 2.5, border: '1px solid #E2E8F0', flexWrap: 'wrap' }}>
                <Typography variant="body2" sx={{ fontWeight: 800, color: '#334155', ml: 1 }}>Break into pieces?</Typography>
                <ToggleButtonGroup
                   value={cutPiecesOption}
@@ -1587,7 +1619,7 @@ const StageDetails = () => {
 
       {/* GENERATE CUSTOM PIECES MATRIX */}
       {cutPiecesOption === 'yes' && stageFormatted === 'Production' && (
-        <Paper elevation={0} sx={{ p: { xs: 2.5, md: 4 }, mb: 4, borderRadius: 4, border: '1px solid #FDE68A', bgcolor: '#FFFDF5', boxShadow: '0 4px 20px rgba(217, 119, 6, 0.04)' }}>
+        <Paper elevation={0} sx={{ p: { xs: 2, sm: 2.5, md: 4 }, mb: 4, borderRadius: { xs: 3, sm: 4 }, border: '1px solid #FDE68A', bgcolor: '#FFFDF5', boxShadow: '0 4px 20px rgba(217, 119, 6, 0.04)' }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 2 }}>
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -1607,6 +1639,84 @@ const StageDetails = () => {
             </Box>
           </Box>
 
+          {isCompact ? (
+            <Stack spacing={1.5} sx={{ mb: 3 }}>
+              {piecesData.map((p, idx) => (
+                <Card key={idx} elevation={0} sx={{ p: 1.75, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25, gap: 1 }}>
+                    <Chip
+                      label={`${calculateAreaFromSize(`${p.l}L x ${p.w}W`, p.unit || effectiveDimUnit, { ...matchedProduct, dimensionUnit: effectiveDimUnit })} Sq.Ft`}
+                      size="small"
+                      sx={{ bgcolor: '#EFF6FF', color: '#1D4ED8', fontWeight: 800, fontSize: '0.72rem' }}
+                    />
+                    <IconButton size="small" onClick={() => handleRemovePiece(idx)} aria-label="Remove Piece" sx={{ color: '#DC2626', bgcolor: '#FEF2F2', width: 32, height: 32 }}>
+                      <DeleteIcon sx={{ fontSize: 16 }} />
+                    </IconButton>
+                  </Box>
+                  <Grid container spacing={1.25}>
+                    <Grid size={{ xs: 8 }}>
+                      <TextField
+                        size="small"
+                        label="Piece Name"
+                        value={p.baseName !== undefined ? p.baseName : (p.name ? p.name.substring(0, p.name.lastIndexOf('.')) || p.name : slab.name)}
+                        onChange={(e) => {
+                          const newBase = e.target.value;
+                          handlePieceChange(idx, 'baseName', newBase);
+                          handlePieceChange(idx, 'name', `${newBase}.${p.pieceNumber}`);
+                        }}
+                        fullWidth
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 4 }}>
+                      <TextField
+                        size="small"
+                        label="Serial #"
+                        type="text"
+                        value={p.pieceNumber !== undefined ? p.pieceNumber : ''}
+                        onChange={(e) => {
+                          const newNum = e.target.value;
+                          handlePieceChange(idx, 'pieceNumber', newNum);
+                          const base = p.baseName !== undefined ? p.baseName : (p.name ? p.name.substring(0, p.name.lastIndexOf('.')) || p.name : slab.name);
+                          handlePieceChange(idx, 'name', `${base}.${newNum}`);
+                        }}
+                        fullWidth
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 6 }}>
+                      <FormControl fullWidth size="small">
+                        <InputLabel>Unit</InputLabel>
+                        <Select
+                          label="Unit"
+                          value={(() => {
+                            const rawU = String(p.unit || effectiveDimUnit || 'inch').toLowerCase();
+                            if (rawU === 'sq_ft' || rawU === 'sqft') return 'sq_ft';
+                            if (rawU === 'feet' || rawU === 'ft') return 'feet';
+                            if (rawU === 'mm') return 'mm';
+                            return 'inch';
+                          })()}
+                          onChange={(e) => handlePieceChange(idx, 'unit', e.target.value)}
+                        >
+                          <MenuItem value="inch">Inches</MenuItem>
+                          <MenuItem value="feet">Feet</MenuItem>
+                          <MenuItem value="sq_ft">Sq.Ft</MenuItem>
+                          <MenuItem value="mm">MM</MenuItem>
+                        </Select>
+                      </FormControl>
+                    </Grid>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField size="small" label="Thickness (MM)" type="number" fullWidth value={p.t === 0 ? '' : p.t} onChange={(e) => handlePieceChange(idx, 't', Number(e.target.value))} />
+                    </Grid>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField size="small" label="Length (L)" type="number" fullWidth value={p.l === 0 ? '' : p.l} onChange={(e) => handlePieceChange(idx, 'l', Number(e.target.value))} />
+                    </Grid>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField size="small" label="Width (W)" type="number" fullWidth value={p.w === 0 ? '' : p.w} onChange={(e) => handlePieceChange(idx, 'w', Number(e.target.value))} />
+                    </Grid>
+                  </Grid>
+                </Card>
+              ))}
+            </Stack>
+          ) : (
           <Paper elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 3, overflow: 'hidden', mb: 3 }}>
             <TableContainer sx={{ overflowX: 'auto' }}>
             <Table size="small" sx={{ minWidth: 820 }}>
@@ -1716,6 +1826,7 @@ const StageDetails = () => {
             </Table>
             </TableContainer>
           </Paper>
+          )}
 
           {/* Matrix Actions Toolbar */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
@@ -1746,7 +1857,7 @@ const StageDetails = () => {
                 + Add 1 Piece
               </Button>
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 2, borderLeft: '1px solid #E2E8F0' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: { xs: 0, sm: 2 }, borderLeft: { xs: 'none', sm: '1px solid #E2E8F0' }, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
                 <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700 }}>Bulk Quantity:</Typography>
                 <TextField 
                   size="small" 
@@ -1811,6 +1922,7 @@ const StageDetails = () => {
               onClick={handleSavePieces} 
               disabled={isSaving || piecesData.length === 0 || isMatrixOverLimit}
               sx={{ 
+                width: { xs: '100%', sm: 'auto' },
                 borderRadius: 2.5, 
                 bgcolor: isMatrixOverLimit ? '#94A3B8' : '#059669', 
                 color: '#FFFFFF', 
@@ -1893,8 +2005,163 @@ const StageDetails = () => {
           />
         </Box>
 
-        {/* Packing & Dispatch: Log-based table */}
-        {(stageFormatted === 'Packing' || stageFormatted === 'Dispatch') ? (
+        {/* Packing & Dispatch: Log-based table / mobile cards */}
+        {(stageFormatted === 'Packing' || stageFormatted === 'Dispatch') ? (() => {
+          let displayLogs: any[] = [];
+          if (stageFormatted === 'Dispatch') {
+            const packedLogs = productionLogs?.filter((l: any) =>
+              (l.stage === 'Packing' || l.stage === 'Packing Work') &&
+              (l.approvalStatus === 'approved' || l.approvalStatus === 'completed') &&
+              (l.slabId === slab?.id || l.productName === slab?.name || l.productId === slab?.id)
+            ) || [];
+            const dispatchLogs = productionLogs?.filter((l: any) =>
+              (l.stage === 'Dispatch' || l.stage === 'Dispatch Work') &&
+              (l.approvalStatus === 'approved' || l.approvalStatus === 'completed')
+            ) || [];
+            const matchedDispatchIds = new Set<string>();
+            const packedDisplay = packedLogs.map((pLog: any) => {
+              const dLog = dispatchLogs.find((d: any) => {
+                if (d.boxCode && pLog.boxCode && d.boxCode.includes(pLog.boxCode)) return true;
+                if (!d.boxCode && !pLog.boxCode) {
+                  if (d.productId && pLog.productId && d.productId === pLog.productId) return true;
+                  if (d.pieceIds && pLog.pieceIds && d.pieceIds.length > 0 && d.pieceIds.some((id: string) => pLog.pieceIds.includes(id))) return true;
+                }
+                return false;
+              });
+              if (dLog) matchedDispatchIds.add(dLog.id);
+              return {
+                id: pLog.id,
+                workerName: dLog?.workerName || dLog?.worker?.name || pLog.workerName || pLog.worker?.name,
+                vendorName: dLog?.vendorName || pLog.vendorName,
+                isDispatched: !!dLog,
+                dispatchLogId: dLog?.id,
+                createdAt: dLog ? dLog.createdAt : pLog.createdAt,
+                boxCode: pLog.boxCode,
+                vehicleNumber: dLog ? dLog.vehicleNumber : null,
+                quantityProduced: pLog.quantityProduced,
+                photo: dLog ? (dLog.startPhotos?.machine || dLog.startPhotos?.unit || dLog.startPhotos?.software || dLog.startPhotos?.endPhoto) : null,
+                logToDelete: dLog?.id || pLog.id
+              };
+            });
+            const directLogs = dispatchLogs.filter((dLog: any) => {
+              if (matchedDispatchIds.has(dLog.id)) return false;
+              return dLog.slabId === slab?.id || dLog.productName === slab?.name || dLog.productId === slab?.id || (dLog.pieceIds && dLog.pieceIds.some((pid: string) => slab.pieces?.some((p: any) => p.id === pid)));
+            }).map((dLog: any) => ({
+              id: dLog.id,
+              workerName: dLog.workerName || dLog.worker?.name,
+              vendorName: dLog.vendorName,
+              isDispatched: true,
+              dispatchLogId: dLog.id,
+              createdAt: dLog.createdAt,
+              boxCode: dLog.boxCode || 'DIRECT DISPATCH|DIRECT|-',
+              vehicleNumber: dLog.vehicleNumber || '-',
+              quantityProduced: dLog.quantityProduced,
+              photo: dLog.startPhotos?.machine || dLog.startPhotos?.unit || dLog.startPhotos?.software || dLog.startPhotos?.endPhoto,
+              logToDelete: dLog.id
+            }));
+            displayLogs = [...packedDisplay, ...directLogs];
+          } else {
+            displayLogs = productionLogs?.filter((l: any) =>
+              (l.stage === stageFormatted || l.stage === `${stageFormatted} Work` || l.stage?.startsWith(stageFormatted)) &&
+              (l.approvalStatus === 'approved' || l.approvalStatus === 'completed') &&
+              (l.slabId === slab?.id || l.productName === slab?.name || l.productId === slab?.id || (l.pieceIds && l.pieceIds.some((pid: string) => slab.pieces?.some((p: any) => p.id === pid))))
+            ) || [];
+            if (displayLogs.length === 0 && stageFormatted === 'Packing') {
+              displayLogs = productionLogs?.filter((l: any) =>
+                (l.stage === 'Dispatch' || l.stage === 'Dispatch Work') &&
+                (l.approvalStatus === 'approved' || l.approvalStatus === 'completed') &&
+                (l.slabId === slab?.id || l.productName === slab?.name || l.productId === slab?.id || (l.pieceIds && l.pieceIds.some((pid: string) => slab.pieces?.some((p: any) => p.id === pid))))
+              ) || [];
+            }
+          }
+
+          if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase();
+            displayLogs = displayLogs.filter((l: any) =>
+              String(l.boxCode || '').toLowerCase().includes(q) ||
+              String(l.vehicleNumber || '').toLowerCase().includes(q)
+            );
+          }
+
+          if (isCompact) {
+            if (displayLogs.length === 0) {
+              return (
+                <Box sx={{ py: 5, px: 2, textAlign: 'center', color: '#94A3B8' }}>
+                  <Inventory2RoundedIcon sx={{ fontSize: 40, color: '#CBD5E1', mb: 1, display: 'block', mx: 'auto' }} />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#64748B' }}>
+                    {searchQuery ? 'No matching logs found' : 'No stage entries recorded yet.'}
+                  </Typography>
+                </Box>
+              );
+            }
+            return (
+              <Stack spacing={1.5} sx={{ p: 1.5 }}>
+                {displayLogs.map((log: any) => {
+                  const logDate = new Date(log.createdAt);
+                  const formattedDate = `${logDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })} | ${logDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
+                  const photo = stageFormatted === 'Dispatch' ? log.photo : (log.startPhotos?.machine || log.startPhotos?.unit || log.startPhotos?.software || log.startPhotos?.endPhoto);
+                  const isDirect = log.boxCode?.toUpperCase().includes('DIRECT DISPATCH') || (stageFormatted === 'Dispatch' && !log.boxCode);
+                  const boxPart0 = isDirect ? 'DIRECT DISPATCH' : (log.boxCode?.split('|')[0] || '-');
+                  const boxPart1 = isDirect ? '-' : (log.boxCode?.split('|')[1] || '-');
+                  const boxPart2 = isDirect ? '-' : (log.boxCode?.split('|')[2] || '-');
+                  const logger = log.worker?.name || log.operator?.name || log.workerName || log.vendorName || currentUser?.name || 'Admin User';
+                  return (
+                    <Card key={log.id} elevation={0} sx={{ p: 1.75, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF', opacity: stageFormatted === 'Dispatch' && !log.isDispatched ? 0.75 : 1 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                            <Chip label={boxPart0} size="small" sx={{ fontWeight: 800, bgcolor: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0', height: 22 }} />
+                            <Chip label={`${log.quantityProduced || log.pieceIds?.length || 0} Pieces`} size="small" sx={{ fontWeight: 700, bgcolor: '#EFF6FF', color: '#1D4ED8', border: '1px solid #DBEAFE', height: 22 }} />
+                          </Box>
+                          <Typography variant="caption" sx={{ display: 'block', color: '#64748B', fontWeight: 600, mt: 0.5 }}>
+                            {stageFormatted === 'Dispatch' && !log.isDispatched ? 'Pending Dispatch' : formattedDate} • {logger}
+                          </Typography>
+                        </Box>
+                        {!(stageFormatted === 'Dispatch' && !log.isDispatched) && (
+                          <IconButton
+                            size="small"
+                            onClick={async () => {
+                              if (window.confirm('Are you sure you want to delete this log entry?')) {
+                                try {
+                                  const idToDelete = stageFormatted === 'Dispatch' ? log.logToDelete : log.id;
+                                  await deleteProductionLog(idToDelete).unwrap();
+                                  refetchProductionLogs();
+                                  refetchSlabs();
+                                } catch (err) {
+                                  console.error(err);
+                                }
+                              }
+                            }}
+                            sx={{ width: 34, height: 34, color: '#DC2626', bgcolor: '#FEF2F2', border: '1px solid #FECACA', flexShrink: 0 }}
+                          >
+                            <DeleteIcon sx={{ fontSize: 16 }} />
+                          </IconButton>
+                        )}
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mt: 1.25 }}>
+                        <Box>
+                          {boxPart1 !== '-' && <Typography variant="caption" sx={{ display: 'block', fontWeight: 700, color: '#0F172A' }}>Code: {boxPart1}</Typography>}
+                          {boxPart2 !== '-' && <Typography variant="caption" sx={{ display: 'block', color: '#64748B' }}>Spec: {boxPart2}</Typography>}
+                          {stageFormatted === 'Dispatch' && (
+                            <Typography variant="caption" sx={{ display: 'block', fontWeight: 700, color: log.isDispatched ? '#1D4ED8' : '#D97706' }}>
+                              {log.isDispatched ? `Truck: ${log.vehicleNumber || '-'}` : 'Awaiting Truck'}
+                            </Typography>
+                          )}
+                        </Box>
+                        {photo && (
+                          <Box onClick={() => setPreviewPhotoUrl(photo)} sx={{ width: 48, height: 48, borderRadius: 2, overflow: 'hidden', border: '1px solid #E2E8F0', cursor: 'pointer', flexShrink: 0 }}>
+                            <img src={photo} alt="Entry Photo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          </Box>
+                        )}
+                      </Box>
+                    </Card>
+                  );
+                })}
+              </Stack>
+            );
+          }
+
+          return (
           <TableContainer sx={{ maxHeight: 600 }}>
             <Table stickyHeader sx={{ minWidth: 1100 }}>
               <TableHead>
@@ -1937,106 +2204,16 @@ const StageDetails = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {(() => {
-                  let displayLogs: any[] = [];
-                  
-                  if (stageFormatted === 'Dispatch') {
-                    const packedLogs = productionLogs?.filter((l: any) =>
-                      (l.stage === 'Packing' || l.stage === 'Packing Work') &&
-                      (l.approvalStatus === 'approved' || l.approvalStatus === 'completed') &&
-                      (l.slabId === slab?.id || l.productName === slab?.name || l.productId === slab?.id)
-                    ) || [];
-                    
-                    const dispatchLogs = productionLogs?.filter((l: any) =>
-                      (l.stage === 'Dispatch' || l.stage === 'Dispatch Work') &&
-                      (l.approvalStatus === 'approved' || l.approvalStatus === 'completed')
-                    ) || [];
-
-                    const matchedDispatchIds = new Set<string>();
-
-                    const packedDisplay = packedLogs.map((pLog: any) => {
-                      const dLog = dispatchLogs.find((d: any) => {
-                        if (d.boxCode && pLog.boxCode && d.boxCode.includes(pLog.boxCode)) return true;
-                        if (!d.boxCode && !pLog.boxCode) {
-                          if (d.productId && pLog.productId && d.productId === pLog.productId) return true;
-                          if (d.pieceIds && pLog.pieceIds && d.pieceIds.length > 0 && d.pieceIds.some((id: string) => pLog.pieceIds.includes(id))) return true;
-                        }
-                        return false;
-                      });
-                      if (dLog) matchedDispatchIds.add(dLog.id);
-                      return {
-                        id: pLog.id,
-                        workerName: dLog?.workerName || dLog?.worker?.name || pLog.workerName || pLog.worker?.name,
-                        vendorName: dLog?.vendorName || pLog.vendorName,
-                        isDispatched: !!dLog,
-                        dispatchLogId: dLog?.id,
-                        createdAt: dLog ? dLog.createdAt : pLog.createdAt,
-                        boxCode: pLog.boxCode,
-                        vehicleNumber: dLog ? dLog.vehicleNumber : null,
-                        quantityProduced: pLog.quantityProduced,
-                        photo: dLog ? (dLog.startPhotos?.machine || dLog.startPhotos?.unit || dLog.startPhotos?.software || dLog.startPhotos?.endPhoto) : null,
-                        logToDelete: dLog?.id || pLog.id
-                      };
-                    });
-
-                    // Direct dispatch logs (logged directly at Dispatch stage without prior Packing log, or when Packing was skipped)
-                    const directLogs = dispatchLogs.filter((dLog: any) => {
-                      if (matchedDispatchIds.has(dLog.id)) return false;
-                      const matchesSlab = dLog.slabId === slab?.id || dLog.productName === slab?.name || dLog.productId === slab?.id || (dLog.pieceIds && dLog.pieceIds.some((pid: string) => slab.pieces?.some((p: any) => p.id === pid)));
-                      return matchesSlab;
-                    }).map((dLog: any) => ({
-                      id: dLog.id,
-                      workerName: dLog.workerName || dLog.worker?.name,
-                      vendorName: dLog.vendorName,
-                      isDispatched: true,
-                      dispatchLogId: dLog.id,
-                      createdAt: dLog.createdAt,
-                      boxCode: dLog.boxCode || 'DIRECT DISPATCH|DIRECT|-',
-                      vehicleNumber: dLog.vehicleNumber || '-',
-                      quantityProduced: dLog.quantityProduced,
-                      photo: dLog.startPhotos?.machine || dLog.startPhotos?.unit || dLog.startPhotos?.software || dLog.startPhotos?.endPhoto,
-                      logToDelete: dLog.id
-                    }));
-
-                    displayLogs = [...packedDisplay, ...directLogs];
-                  } else {
-                    displayLogs = productionLogs?.filter((l: any) =>
-                      (l.stage === stageFormatted || l.stage === `${stageFormatted} Work` || l.stage?.startsWith(stageFormatted)) &&
-                      (l.approvalStatus === 'approved' || l.approvalStatus === 'completed') &&
-                      (l.slabId === slab?.id || l.productName === slab?.name || l.productId === slab?.id || (l.pieceIds && l.pieceIds.some((pid: string) => slab.pieces?.some((p: any) => p.id === pid))))
-                    ) || [];
-
-                    if (displayLogs.length === 0 && stageFormatted === 'Packing') {
-                      displayLogs = productionLogs?.filter((l: any) =>
-                        (l.stage === 'Dispatch' || l.stage === 'Dispatch Work') &&
-                        (l.approvalStatus === 'approved' || l.approvalStatus === 'completed') &&
-                        (l.slabId === slab?.id || l.productName === slab?.name || l.productId === slab?.id || (l.pieceIds && l.pieceIds.some((pid: string) => slab.pieces?.some((p: any) => p.id === pid))))
-                      ) || [];
-                    }
-                  }
-
-                  if (searchQuery.trim()) {
-                    const q = searchQuery.toLowerCase();
-                    displayLogs = displayLogs.filter((l: any) => 
-                      String(l.boxCode || '').toLowerCase().includes(q) ||
-                      String(l.vehicleNumber || '').toLowerCase().includes(q)
-                    );
-                  }
-
-                  if (displayLogs.length === 0) {
-                    return (
-                      <TableRow>
-                        <TableCell colSpan={stageFormatted === 'Dispatch' ? 9 : 8} align="center" sx={{ py: 6, color: '#94A3B8' }}>
-                          <Inventory2RoundedIcon sx={{ fontSize: 40, color: '#CBD5E1', mb: 1, display: 'block', mx: 'auto' }} />
-                          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#64748B' }}>
-                            {searchQuery ? 'No matching logs found' : 'No stage entries recorded yet.'}
-                          </Typography>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  }
-
-                  return displayLogs.map((log: any, idx: number) => {
+                {displayLogs.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={stageFormatted === 'Dispatch' ? 9 : 8} align="center" sx={{ py: 6, color: '#94A3B8' }}>
+                        <Inventory2RoundedIcon sx={{ fontSize: 40, color: '#CBD5E1', mb: 1, display: 'block', mx: 'auto' }} />
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#64748B' }}>
+                          {searchQuery ? 'No matching logs found' : 'No stage entries recorded yet.'}
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  ) : displayLogs.map((log: any, idx: number) => {
                     const logDate = new Date(log.createdAt);
                     const formattedDate = `${logDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })} | ${logDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
                     const photo = stageFormatted === 'Dispatch' ? log.photo : (log.startPhotos?.machine || log.startPhotos?.unit || log.startPhotos?.software || log.startPhotos?.endPhoto);
@@ -2174,16 +2351,18 @@ const StageDetails = () => {
                               <DeleteIcon sx={{ fontSize: 16 }} />
                             </IconButton>
                           ) : (
-                            <Typography variant="caption" sx={{ color: '#CBD5E1' }}>â€”</Typography>
+                            <Typography variant="caption" sx={{ color: '#CBD5E1' }}>—</Typography>
                           )}
                         </TableCell>
                       </TableRow>
                     );
-                  });
-                })()}
+                  })}
               </TableBody>
             </Table>
           </TableContainer>
+          );
+        })() : isCompact ? (
+          renderMobilePieceCards()
         ) : (
           /* Production & Polishing: Piece-based table */
           <TableContainer sx={{ maxHeight: 600 }}>
@@ -2236,9 +2415,13 @@ const StageDetails = () => {
         onClose={() => setEditingPiece(null)} 
         maxWidth="sm" 
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3.5, p: 1 } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 }, p: { xs: 0, sm: 1 } } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, color: '#1E293B' }}>Edit Piece Specification</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800, color: '#1E293B', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>Edit Piece Specification</span>
+          {isMobile && <IconButton size="small" onClick={() => setEditingPiece(null)}><CloseIcon /></IconButton>}
+        </DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, pt: 2.5 }}>
           <TextField 
             label="Product / Piece Name" 
@@ -2505,8 +2688,8 @@ const StageDetails = () => {
             );
           })()}
         </DialogContent>
-        <DialogActions sx={{ p: 2, gap: 1 }}>
-          <Button onClick={() => setEditingPiece(null)} sx={{ color: '#64748B', fontWeight: 700, textTransform: 'none' }}>Cancel</Button>
+        <DialogActions sx={{ p: 2, gap: 1.5, flexWrap: 'wrap' }}>
+          <Button onClick={() => setEditingPiece(null)} sx={{ color: '#64748B', fontWeight: 700, textTransform: 'none', width: { xs: '100%', sm: 'auto' } }}>Cancel</Button>
           {(() => {
             const lVal = parseFloat(editPieceDims.length) || 0;
             const wVal = parseFloat(editPieceDims.width) || 0;
@@ -2527,6 +2710,7 @@ const StageDetails = () => {
                 disabled={isOverLimit}
                 onClick={handleEditPieceSave}
                 sx={{ 
+                  width: { xs: '100%', sm: 'auto' },
                   borderRadius: 2, 
                   bgcolor: '#1E293B', 
                   color: '#FFFFFF', 
@@ -2549,11 +2733,12 @@ const StageDetails = () => {
         onClose={stopCamera}
         maxWidth="xs"
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
             sx: {
               bgcolor: '#0B1120',
-              borderRadius: 4,
+              borderRadius: { xs: 0, sm: 4 },
               overflow: 'hidden',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
             }
@@ -2598,7 +2783,7 @@ const StageDetails = () => {
           </Box>
         </DialogContent>
 
-        <DialogActions sx={{ p: 2, px: 2.5, bgcolor: '#0B1120', display: 'flex', justifyContent: 'space-between', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+        <DialogActions disableSpacing sx={{ p: 2, px: 2.5, bgcolor: '#0B1120', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
           <Button
             size="small"
             onClick={() => startCamera(cameraFacing === 'environment' ? 'user' : 'environment')}
@@ -2647,37 +2832,43 @@ const StageDetails = () => {
         onClose={() => setViewPiece(null)} 
         maxWidth="lg" 
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 4, p: 1 } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 4 }, p: { xs: 0, sm: 1 } } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, color: '#1E293B', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, fontSize: '1.2rem', flexWrap: 'wrap' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <VisibilityIcon sx={{ color: '#0284C7' }} /> 
-            Timeline & Audit Trail: {viewPiece?.productName || viewPiece?.pieceNumber}
+        <DialogTitle sx={{ fontWeight: 800, color: '#1E293B', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, fontSize: { xs: '1rem', sm: '1.2rem' }, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+            <VisibilityIcon sx={{ color: '#0284C7', flexShrink: 0 }} /> 
+            <Typography component="span" sx={{ fontWeight: 800, fontSize: { xs: '1rem', sm: '1.2rem' }, wordBreak: 'break-word' }}>
+              Timeline & Audit Trail: {viewPiece?.productName || viewPiece?.pieceNumber}
+            </Typography>
           </Box>
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<EditIcon sx={{ fontSize: 16 }} />}
-            onClick={() => {
-              const pToEdit = viewPiece;
-              setViewPiece(null);
-              handleOpenEditPiece(pToEdit);
-            }}
-            sx={{
-              borderRadius: 2,
-              bgcolor: '#B38B36',
-              color: '#FFFFFF',
-              fontWeight: 700,
-              textTransform: 'none',
-              px: 2,
-              boxShadow: '0 2px 8px rgba(179, 139, 54, 0.25)',
-              '&:hover': { bgcolor: '#96722B' }
-            }}
-          >
-            Edit Piece Details
-          </Button>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={<EditIcon sx={{ fontSize: 16 }} />}
+              onClick={() => {
+                const pToEdit = viewPiece;
+                setViewPiece(null);
+                handleOpenEditPiece(pToEdit);
+              }}
+              sx={{
+                borderRadius: 2,
+                bgcolor: '#B38B36',
+                color: '#FFFFFF',
+                fontWeight: 700,
+                textTransform: 'none',
+                px: 2,
+                boxShadow: '0 2px 8px rgba(179, 139, 54, 0.25)',
+                '&:hover': { bgcolor: '#96722B' }
+              }}
+            >
+              Edit Piece Details
+            </Button>
+            {isMobile && <IconButton size="small" onClick={() => setViewPiece(null)}><CloseIcon /></IconButton>}
+          </Box>
         </DialogTitle>
-        <DialogContent dividers sx={{ p: 3.5, bgcolor: '#FAFAFA' }}>
+        <DialogContent dividers sx={{ p: { xs: 2, sm: 3.5 }, bgcolor: '#FAFAFA' }}>
           {(() => {
             const normViewStage = (stageFormatted || 'Production').toLowerCase();
             const pieceProductionLogs = (productionLogs || []).filter((l: any) =>
@@ -2808,7 +2999,7 @@ const StageDetails = () => {
             );
           })()}
         </DialogContent>
-        <DialogActions sx={{ p: 2, px: 3, display: 'flex', justifyContent: 'space-between' }}>
+        <DialogActions sx={{ p: 2, px: { xs: 2, sm: 3 }, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
           <Button 
             variant="outlined"
             startIcon={<EditIcon sx={{ fontSize: 16 }} />}
@@ -2817,11 +3008,11 @@ const StageDetails = () => {
               setViewPiece(null);
               handleOpenEditPiece(pToEdit);
             }}
-            sx={{ borderRadius: 2, color: '#B38B36', borderColor: '#B38B36', fontWeight: 700, textTransform: 'none' }}
+            sx={{ width: { xs: '100%', sm: 'auto' }, borderRadius: 2, color: '#B38B36', borderColor: '#B38B36', fontWeight: 700, textTransform: 'none' }}
           >
             Edit Piece Details
           </Button>
-          <Button onClick={() => setViewPiece(null)} sx={{ borderRadius: 2, color: '#1E293B', fontWeight: 700, textTransform: 'none' }}>Close</Button>
+          <Button onClick={() => setViewPiece(null)} sx={{ width: { xs: '100%', sm: 'auto' }, borderRadius: 2, color: '#1E293B', fontWeight: 700, textTransform: 'none' }}>Close</Button>
         </DialogActions>
       </Dialog>
 
@@ -2831,7 +3022,8 @@ const StageDetails = () => {
         onClose={() => setPreviewPhotoUrl(null)} 
         maxWidth="md" 
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 4, overflow: 'hidden' } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 4 }, overflow: 'hidden' } } }}
       >
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800, color: '#1E293B' }}>
           <span>Photo Preview</span>
@@ -2843,16 +3035,16 @@ const StageDetails = () => {
               target="_blank"
               rel="noopener noreferrer"
               title="Download Photo"
-              sx={{ color: '#C89F5A' }}
+              sx={{ color: '#C89F5A', width: 40, height: 40 }}
             >
               <FileDownloadIcon />
             </IconButton>
-            <IconButton onClick={() => setPreviewPhotoUrl(null)}><CloseIcon /></IconButton>
+            <IconButton onClick={() => setPreviewPhotoUrl(null)} sx={{ width: 40, height: 40 }}><CloseIcon /></IconButton>
           </Box>
         </DialogTitle>
-        <DialogContent sx={{ textAlign: 'center', p: 3, bgcolor: '#F8FAFC' }}>
+        <DialogContent sx={{ textAlign: 'center', p: { xs: 1.5, sm: 3 }, bgcolor: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {previewPhotoUrl && (
-            <img src={previewPhotoUrl} alt="Preview" style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: 12, boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }} />
+            <img src={previewPhotoUrl} alt="Preview" style={{ maxWidth: '100%', maxHeight: isMobile ? 'calc(100dvh - 88px)' : '70vh', borderRadius: 12, boxShadow: '0 4px 20px rgba(0,0,0,0.1)', objectFit: 'contain' }} />
           )}
         </DialogContent>
       </Dialog>

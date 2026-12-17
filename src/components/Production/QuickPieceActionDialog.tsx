@@ -42,6 +42,7 @@ import {
   useQuickEditPieceLogMutation,
   useLazyGetQuickPieceDetailsQuery
 } from '../../store/apiSlice';
+import { useResponsive } from '../../utils/responsive';
 
 interface QuickPieceActionDialogProps {
   open: boolean;
@@ -78,6 +79,7 @@ const dropdownMenuProps = {
   PaperProps: {
     sx: {
       maxHeight: 280,
+      maxWidth: 'calc(100vw - 24px)',
       borderRadius: 2.5,
       boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
       mt: 1
@@ -103,6 +105,7 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
   onSuccess,
   onError
 }) => {
+  const { isMobile } = useResponsive();
   const { data: machines = [], isLoading: isMachinesLoading } = useGetMachinesQuery();
   const [uploadFiles, { isLoading: isUploading }] = useUploadFilesMutation();
   const [quickCompletePiece, { isLoading: isCompleting }] = useQuickCompletePieceMutation();
@@ -549,11 +552,14 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
       onClose={isSubmitting ? undefined : onClose}
       maxWidth="sm"
       fullWidth
+      fullScreen={isMobile}
       slotProps={{
         paper: {
           sx: {
-            borderRadius: 4,
-            p: 1,
+            borderRadius: { xs: 0, sm: 4 },
+            p: { xs: 0, sm: 1 },
+            height: { xs: '100dvh', sm: 'auto' },
+            maxHeight: { xs: '100dvh', sm: '92dvh' },
             boxShadow: '0 24px 48px rgba(15, 23, 42, 0.16)',
             overflow: 'hidden'
           }
@@ -566,38 +572,40 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 1,
           borderBottom: '1px solid #F1F5F9',
           pb: 2,
-          px: 2.5
+          px: { xs: 1.75, sm: 2.5 }
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: 1 }}>
           <Avatar
             sx={{
               bgcolor: mode === 'add' ? '#ECFDF5' : '#EFF6FF',
               color: mode === 'add' ? '#059669' : '#1D4ED8',
-              width: 44,
-              height: 44,
+              width: { xs: 38, sm: 44 },
+              height: { xs: 38, sm: 44 },
+              flexShrink: 0,
               boxShadow: '0 2px 6px rgba(0,0,0,0.06)'
             }}
           >
             {mode === 'add' ? <CheckCircleRoundedIcon /> : <EditIcon />}
           </Avatar>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '1.1rem' }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h6" sx={{ fontWeight: 800, color: '#0F172A', fontSize: { xs: '1rem', sm: '1.1rem' } }}>
               {mode === 'add' ? 'Quick Complete Piece' : 'Edit Piece Details'}
             </Typography>
-            <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600 }}>
+            <Typography variant="body2" noWrap sx={{ color: '#64748B', fontWeight: 600 }}>
               {slab?.name}
             </Typography>
           </Box>
         </Box>
-        <IconButton size="small" onClick={onClose} disabled={isSubmitting} sx={{ color: '#94A3B8' }}>
+        <IconButton aria-label="Close" size="small" onClick={onClose} disabled={isSubmitting} sx={{ color: '#94A3B8', minWidth: 40, minHeight: 40, flexShrink: 0 }}>
           <CloseIcon sx={{ fontSize: 20 }} />
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ pt: 2.5, px: 2.5, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      <DialogContent sx={{ pt: { xs: 2, sm: 2.5 }, px: { xs: 1.75, sm: 2.5 }, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
         {isFetchingDetails ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
             <CircularProgress size={32} />
@@ -667,7 +675,7 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
 
             {/* 2. PIECE & SLAB SPECIFICATION (DIRECT EDIT & MANUAL APPROVAL) */}
             {!isPolishing && selectedPieceId && (
-              <Box sx={{ p: 2, bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ p: { xs: 1.5, sm: 2 }, bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                   <Typography variant="caption" sx={{ fontWeight: 800, color: '#334155', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                     Piece Specification & Dimensions
@@ -703,7 +711,10 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
                           color: isOverLimit ? '#DC2626' : '#B38B36',
                           border: isOverLimit ? '1px solid #FCA5A5' : 'none',
                           fontWeight: 800,
-                          fontSize: '0.72rem'
+                          fontSize: '0.72rem',
+                          maxWidth: '100%',
+                          height: 'auto',
+                          '& .MuiChip-label': { whiteSpace: 'normal', py: 0.4 }
                         }}
                       />
                     );
@@ -906,10 +917,7 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
                       slotProps={{
-                        inputLabel: { shrink: true },
-                        input: {
-                          startAdornment: <AccessTimeRoundedIcon sx={{ fontSize: 18, color: '#059669', mr: 1 }} />
-                        }
+                        inputLabel: { shrink: true }
                       }}
                       sx={{ borderRadius: 2, bgcolor: '#F8FAFC' }}
                     />
@@ -925,10 +933,7 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
                       disabled
                       value={formatForDateTimeLocal()}
                       slotProps={{
-                        inputLabel: { shrink: true },
-                        input: {
-                          startAdornment: <AccessTimeRoundedIcon sx={{ fontSize: 18, color: '#DC2626', mr: 1 }} />
-                        }
+                        inputLabel: { shrink: true }
                       }}
                       sx={{ borderRadius: 2, bgcolor: '#F8FAFC' }}
                     />
@@ -1008,6 +1013,7 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
                       onClick={() => startCamera(cameraFacing)}
                       startIcon={isUploading || isCameraCapturing ? <CircularProgress size={18} /> : <PhotoCameraIcon />}
                       sx={{
+                        height: '100%',
                         py: 1.75,
                         borderRadius: 2.5,
                         textTransform: 'none',
@@ -1032,6 +1038,7 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
                       onClick={() => fileInputRef.current?.click()}
                       startIcon={isUploading ? <CircularProgress size={18} /> : <CloudUploadIcon />}
                       sx={{
+                        height: '100%',
                         py: 1.75,
                         borderRadius: 2.5,
                         textTransform: 'none',
@@ -1066,8 +1073,8 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
         )}
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, py: 2, borderTop: '1px solid #F1F5F9', gap: 1 }}>
-        <Button onClick={onClose} color="inherit" disabled={isSubmitting} sx={{ fontWeight: 700 }}>
+      <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 2, borderTop: '1px solid #F1F5F9', flexDirection: { xs: 'column-reverse', sm: 'row' }, flexWrap: 'wrap', gap: 1 }}>
+        <Button onClick={onClose} color="inherit" disabled={isSubmitting} sx={{ fontWeight: 700, width: { xs: '100%', sm: 'auto' } }}>
           Cancel
         </Button>
         {(() => {
@@ -1102,8 +1109,9 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
                 fontWeight: 800,
                 textTransform: 'none',
                 borderRadius: 2.5,
-                px: 3,
+                px: { xs: 2, sm: 3 },
                 py: 1,
+                width: { xs: '100%', sm: 'auto' },
                 boxShadow: '0 4px 12px rgba(5, 150, 105, 0.2)',
                 '&:hover': {
                   bgcolor: pieceStatus === 'pending' ? '#334155' : mode === 'add' ? '#047857' : '#0F172A'
@@ -1129,10 +1137,11 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
       onClose={stopCamera}
       maxWidth="xs"
       fullWidth
+      fullScreen={isMobile}
       slotProps={{
         paper: {
           sx: {
-            borderRadius: 3.5,
+            borderRadius: { xs: 0, sm: 3.5 },
             overflow: 'hidden',
             bgcolor: '#0F172A',
             color: '#FFFFFF',
@@ -1147,7 +1156,7 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           py: 1.75,
-          px: 2.5,
+          px: { xs: 1.75, sm: 2.5 },
           borderBottom: '1px solid #1E293B'
         }}
       >
@@ -1157,16 +1166,17 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
             Live Camera
           </Typography>
         </Box>
-        <IconButton size="small" onClick={stopCamera} sx={{ color: '#94A3B8', '&:hover': { color: '#FFFFFF' } }}>
+        <IconButton aria-label="Close Camera" size="small" onClick={stopCamera} sx={{ color: '#94A3B8', minWidth: 40, minHeight: 40, '&:hover': { color: '#FFFFFF' } }}>
           <CloseIcon sx={{ fontSize: 20 }} />
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ p: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', bgcolor: '#0B1120' }}>
+      <DialogContent sx={{ p: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', bgcolor: '#0B1120' }}>
         <Box
           sx={{
             width: '100%',
             aspectRatio: '4/3',
+            maxHeight: { xs: '58dvh', sm: '60dvh' },
             bgcolor: '#000000',
             borderRadius: 2.5,
             overflow: 'hidden',
@@ -1191,10 +1201,12 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
       <DialogActions
         sx={{
           py: 2,
-          px: 2.5,
+          px: { xs: 1.5, sm: 2.5 },
           borderTop: '1px solid #1E293B',
           bgcolor: '#0F172A',
           display: 'flex',
+          flexWrap: 'wrap',
+          gap: 1,
           justifyContent: 'space-between'
         }}
       >

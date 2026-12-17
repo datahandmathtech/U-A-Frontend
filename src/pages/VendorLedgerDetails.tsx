@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { 
   Box, Typography, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, 
   Chip, Button, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, TextField,
-  Select, MenuItem, FormControl, InputLabel
+  Select, MenuItem, FormControl, InputLabel, Card, Stack
 } from '@mui/material';
 import { useGetAllPiecesQuery, useUpdatePieceMutation, useDeletePieceMutation } from '../store/apiSlice';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
@@ -10,8 +10,10 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useResponsive } from '../utils/responsive';
 
 const VendorLedgerDetails = () => {
+  const { isMobile, isCompact } = useResponsive();
   const { vendorName } = useParams<{ vendorName: string }>();
   const navigate = useNavigate();
   const { data: pieces, isLoading } = useGetAllPiecesQuery();
@@ -144,13 +146,13 @@ const VendorLedgerDetails = () => {
       </Button>
 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mb: { xs: 2.5, sm: 4 } }}>
-        <Typography variant="h4" fontWeight={900} sx={{ color: '#1A1A1A', letterSpacing: '-0.5px', display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        <Typography variant="h4" fontWeight={900} sx={{ color: '#1A1A1A', letterSpacing: '-0.5px', display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', fontSize: { xs: '1.35rem', sm: '2.125rem' }, wordBreak: 'break-word' }}>
           <ReceiptLongIcon fontSize="large" color="primary" />
           Detailed Statement: {selectedVendor}
         </Typography>
       </Box>
 
-      <Paper elevation={0} sx={{ borderRadius: 4, border: '1px solid #E0E0E0' }}>
+      <Paper elevation={0} sx={{ borderRadius: 4, border: '1px solid #E0E0E0', overflow: 'hidden' }}>
         <Box sx={{ p: { xs: 1.5, sm: 2 }, bgcolor: '#F8F9FA', borderBottom: '1px solid #E0E0E0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
            <Typography variant="h6" fontWeight="bold" color="primary.main">Account Statement</Typography>
            <Typography variant="subtitle1" fontWeight="bold" color="text.secondary">
@@ -160,58 +162,112 @@ const VendorLedgerDetails = () => {
              </Typography>
            </Typography>
         </Box>
-        <TableContainer sx={{ overflowX: 'auto' }}>
-          <Table sx={{ minWidth: 650 }}>
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', width: '15%' }}>Date</TableCell>
-                <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', width: '20%' }}>Project</TableCell>
-                <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', width: '30%' }}>Description</TableCell>
-                <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', textAlign: 'center' }}>Given</TableCell>
-                <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', textAlign: 'center' }}>Completed</TableCell>
-                <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', textAlign: 'center' }}>Balance</TableCell>
-                <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', textAlign: 'center' }}>Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {ledgerEntries.map((entry, idx) => (
-                <TableRow key={idx} sx={{ '&:hover': { bgcolor: '#F5F5F5' } }}>
-                  <TableCell sx={{ color: 'text.secondary', fontWeight: 500 }}>
-                    {entry.date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                  </TableCell>
-                  <TableCell>
-                    <Chip label={entry.project} size="small" variant="outlined" />
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>{entry.description}</TableCell>
-                  <TableCell align="center">
-                    {entry.given > 0 ? <Typography fontWeight="bold" color="warning.main">+{entry.given}</Typography> : '-'}
-                  </TableCell>
-                  <TableCell align="center">
-                    {entry.completed > 0 ? <Typography fontWeight="bold" color="success.main">+{entry.completed}</Typography> : '-'}
-                  </TableCell>
-                  <TableCell align="center">
+        {isCompact ? (
+          <Stack spacing={1.25} sx={{ p: 1.5 }}>
+            {ledgerEntries.map((entry, idx) => (
+              <Card key={idx} elevation={0} sx={{ p: 1.75, border: '1px solid #E2E8F0', borderRadius: 2.5 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="caption" color="text.secondary" fontWeight={600} display="block">
+                      {entry.date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </Typography>
+                    <Typography variant="body2" fontWeight={800} sx={{ wordBreak: 'break-word', mt: 0.25 }}>
+                      {entry.description}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', gap: 0.25, flexShrink: 0 }}>
+                    <IconButton size="small" onClick={() => handleEditClick(entry.piece)} color="primary"><EditIcon fontSize="small" /></IconButton>
+                    <IconButton size="small" onClick={() => handleDeleteClick(entry.pieceId)} color="error"><DeleteIcon fontSize="small" /></IconButton>
+                  </Box>
+                </Box>
+                <Box sx={{ mb: 1.25 }}>
+                  <Chip label={entry.project} size="small" variant="outlined" sx={{ maxWidth: '100%' }} />
+                </Box>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1, pt: 1, borderTop: '1px solid #F1F5F9', textAlign: 'center' }}>
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" display="block">Given</Typography>
+                    {entry.given > 0 ? <Typography fontWeight="bold" color="warning.main">+{entry.given}</Typography> : <Typography color="text.secondary">-</Typography>}
+                  </Box>
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" display="block">Completed</Typography>
+                    {entry.completed > 0 ? <Typography fontWeight="bold" color="success.main">+{entry.completed}</Typography> : <Typography color="text.secondary">-</Typography>}
+                  </Box>
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" display="block">Balance</Typography>
                     <Typography fontWeight="bold" sx={{ fontSize: '1.05rem', color: entry.balance > 0 ? 'error.main' : 'success.main' }}>
                       {entry.balance}
                     </Typography>
-                  </TableCell>
-                  <TableCell align="center">
-                    <IconButton size="small" onClick={() => handleEditClick(entry.piece)} color="primary"><EditIcon fontSize="small" /></IconButton>
-                    <IconButton size="small" onClick={() => handleDeleteClick(entry.pieceId)} color="error"><DeleteIcon fontSize="small" /></IconButton>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {ledgerEntries.length === 0 && (
+                  </Box>
+                </Box>
+              </Card>
+            ))}
+            {ledgerEntries.length === 0 && (
+              <Box sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>
+                No transaction history found for {selectedVendor}.
+              </Box>
+            )}
+          </Stack>
+        ) : (
+          <TableContainer sx={{ overflowX: 'auto' }}>
+            <Table sx={{ minWidth: 650 }}>
+              <TableHead>
                 <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 5 }}>No transaction history found for {selectedVendor}.</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', width: '15%' }}>Date</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', width: '20%' }}>Project</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', width: '30%' }}>Description</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', textAlign: 'center' }}>Given</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', textAlign: 'center' }}>Completed</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', textAlign: 'center' }}>Balance</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold', bgcolor: '#F8F9FA', textAlign: 'center' }}>Actions</TableCell>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+              </TableHead>
+              <TableBody>
+                {ledgerEntries.map((entry, idx) => (
+                  <TableRow key={idx} sx={{ '&:hover': { bgcolor: '#F5F5F5' } }}>
+                    <TableCell sx={{ color: 'text.secondary', fontWeight: 500 }}>
+                      {entry.date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </TableCell>
+                    <TableCell>
+                      <Chip label={entry.project} size="small" variant="outlined" />
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 'bold' }}>{entry.description}</TableCell>
+                    <TableCell align="center">
+                      {entry.given > 0 ? <Typography fontWeight="bold" color="warning.main">+{entry.given}</Typography> : '-'}
+                    </TableCell>
+                    <TableCell align="center">
+                      {entry.completed > 0 ? <Typography fontWeight="bold" color="success.main">+{entry.completed}</Typography> : '-'}
+                    </TableCell>
+                    <TableCell align="center">
+                      <Typography fontWeight="bold" sx={{ fontSize: '1.05rem', color: entry.balance > 0 ? 'error.main' : 'success.main' }}>
+                        {entry.balance}
+                      </Typography>
+                    </TableCell>
+                    <TableCell align="center">
+                      <IconButton size="small" onClick={() => handleEditClick(entry.piece)} color="primary"><EditIcon fontSize="small" /></IconButton>
+                      <IconButton size="small" onClick={() => handleDeleteClick(entry.pieceId)} color="error"><DeleteIcon fontSize="small" /></IconButton>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {ledgerEntries.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={7} align="center" sx={{ py: 5 }}>No transaction history found for {selectedVendor}.</TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
       </Paper>
 
       {/* Edit Piece Dialog */}
-      <Dialog open={editDialogOpen} onClose={() => setEditDialogOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog
+        open={editDialogOpen}
+        onClose={() => setEditDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 } } } }}
+      >
         <DialogTitle sx={{ fontWeight: 'bold' }}>Edit Piece Details</DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TextField 
@@ -244,7 +300,7 @@ const VendorLedgerDetails = () => {
             </Select>
           </FormControl>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
+        <DialogActions sx={{ p: 2, flexWrap: 'wrap', gap: 1 }}>
           <Button onClick={() => setEditDialogOpen(false)} color="inherit">Cancel</Button>
           <Button variant="contained" color="primary" onClick={handleSaveEdit}>Save Changes</Button>
         </DialogActions>

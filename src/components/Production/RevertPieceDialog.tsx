@@ -18,6 +18,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 
 import { useQuickRevertPieceMutation } from '../../store/apiSlice';
+import { useResponsive } from '../../utils/responsive';
 
 interface RevertPieceDialogProps {
   open: boolean;
@@ -34,6 +35,7 @@ export const RevertPieceDialog: React.FC<RevertPieceDialogProps> = ({
   onSuccess,
   onError
 }) => {
+  const { isMobile } = useResponsive();
   const [quickRevertPiece, { isLoading: isReverting }] = useQuickRevertPieceMutation();
   const [selectedPieceId, setSelectedPieceId] = useState<string>('');
 
@@ -78,29 +80,31 @@ export const RevertPieceDialog: React.FC<RevertPieceDialogProps> = ({
       onClose={isReverting ? undefined : onClose}
       maxWidth="xs"
       fullWidth
+      fullScreen={isMobile}
       slotProps={{
         paper: {
           sx: {
-            borderRadius: 3,
-            p: 1
+            borderRadius: { xs: 0, sm: 3 },
+            p: { xs: 0, sm: 1 },
+            maxHeight: { xs: '100dvh', sm: '90dvh' }
           }
         }
       }}
     >
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <UndoRoundedIcon sx={{ color: '#D97706', fontSize: 24 }} />
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, pb: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: 1 }}>
+          <UndoRoundedIcon sx={{ color: '#D97706', fontSize: 24, flexShrink: 0 }} />
           <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.05rem', color: '#0F172A' }}>
             Revert Piece
           </Typography>
         </Box>
-        <IconButton size="small" onClick={onClose} disabled={isReverting} sx={{ color: '#94A3B8' }}>
+        <IconButton aria-label="Close" size="small" onClick={onClose} disabled={isReverting} sx={{ color: '#94A3B8', minWidth: 40, minHeight: 40, flexShrink: 0 }}>
           <CloseIcon sx={{ fontSize: 18 }} />
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600 }}>
+      <DialogContent sx={{ pt: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 600, overflowWrap: 'anywhere' }}>
           Slab: <strong>{slab?.name}</strong>
         </Typography>
 
@@ -127,6 +131,7 @@ export const RevertPieceDialog: React.FC<RevertPieceDialogProps> = ({
                 paper: {
                   sx: {
                     maxHeight: 280,
+                    maxWidth: 'calc(100vw - 32px)',
                     borderRadius: 2.5,
                     boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
                     mt: 0.5
@@ -142,7 +147,7 @@ export const RevertPieceDialog: React.FC<RevertPieceDialogProps> = ({
                 const statusText = (p.status || 'completed').toUpperCase();
 
                 return (
-                  <MenuItem key={p.id} value={p.id}>
+                  <MenuItem key={p.id} value={p.id} sx={{ whiteSpace: 'normal', wordBreak: 'break-word', lineHeight: 1.35, py: 1 }}>
                     Piece #{p.pieceNumber} {p.productName ? `(${p.productName})` : ''} — [{statusText}] {stageNames ? `• Done: ${stageNames}` : ''}
                   </MenuItem>
                 );
@@ -160,8 +165,8 @@ export const RevertPieceDialog: React.FC<RevertPieceDialogProps> = ({
         </Typography>
       </DialogContent>
 
-      <DialogActions sx={{ px: 2.5, py: 1.5, borderTop: '1px solid #F1F5F9' }}>
-        <Button onClick={onClose} color="inherit" disabled={isReverting} sx={{ fontWeight: 600, textTransform: 'none' }}>
+      <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderTop: '1px solid #F1F5F9', flexDirection: { xs: 'column-reverse', sm: 'row' }, gap: 1 }}>
+        <Button onClick={onClose} color="inherit" disabled={isReverting} sx={{ fontWeight: 600, textTransform: 'none', width: { xs: '100%', sm: 'auto' } }}>
           Cancel
         </Button>
         <Button
@@ -176,6 +181,7 @@ export const RevertPieceDialog: React.FC<RevertPieceDialogProps> = ({
             textTransform: 'none',
             borderRadius: 2,
             px: 2.5,
+            width: { xs: '100%', sm: 'auto' },
             '&:hover': { bgcolor: '#B45309' }
           }}
         >

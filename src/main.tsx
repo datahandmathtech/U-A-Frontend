@@ -15,30 +15,21 @@ document.addEventListener('wheel', (event) => {
     (target as HTMLInputElement).blur();
   }
 }, { passive: true });
-// PWA Service Worker handling
-if ('serviceWorker' in navigator) {
-  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-    // Unregister any active service workers on localhost to ensure fast, unhindered development
-    navigator.serviceWorker.getRegistrations().then((registrations) => {
-      for (const registration of registrations) {
-        registration.unregister();
-      }
-    });
-  } else {
-    window.addEventListener('load', () => {
-      if ('caches' in window) {
-        caches.keys().then((names) => {
-          names.forEach((name) => caches.delete(name));
-        });
-      }
-      navigator.serviceWorker
-        .register('/sw.js')
-        .then((reg) => {
-          reg.update();
-        })
-        .catch(() => {});
-    });
-  }
+// PWA Service Worker registration (always enabled on secure contexts; sw.js does not intercept/cache fetches)
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    if ('caches' in window) {
+      caches.keys().then((names) => {
+        names.forEach((name) => caches.delete(name));
+      });
+    }
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        reg.update().catch(() => {});
+      })
+      .catch(() => {});
+  });
 }
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

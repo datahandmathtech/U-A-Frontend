@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Box, Typography, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip, Tabs, Tab, TextField, MenuItem, CircularProgress, Alert, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, FormControlLabel, FormGroup, FormLabel } from '@mui/material';
+import { Box, Typography, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip, Tabs, Tab, TextField, MenuItem, CircularProgress, Alert, Dialog, DialogTitle, DialogContent, DialogActions, Card, Stack } from '@mui/material';
 import FingerprintIcon from '@mui/icons-material/Fingerprint';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useGetAttendanceQuery, useGetStaffSalaryQuery, useRegisterUserMutation, useGetStaffListQuery, useDeleteStaffMutation, useEditStaffMutation, useAddManualAttendanceMutation } from '../store/apiSlice';
 import EditIcon from '@mui/icons-material/Edit';
+import { useResponsive } from '../utils/responsive';
 
 
 const ALL_TABS = [
@@ -22,6 +23,7 @@ const ALL_TABS = [
 ];
 
 const HR: React.FC = () => {
+  const { isMobile, isCompact } = useResponsive();
   const [tab, setTab] = useState(0);
   const { data: attendance, isLoading: attLoading } = useGetAttendanceQuery();
   const { data: staff, isLoading: staffLoading, refetch: refetchStaff } = useGetStaffSalaryQuery();
@@ -147,8 +149,8 @@ const HR: React.FC = () => {
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, mb: 3 }}>
-        <Typography variant="h4" fontWeight="bold">HR &amp; Payroll</Typography>
-        <Button variant="contained" color="primary" startIcon={<FingerprintIcon />} onClick={handleCheckIn}>
+        <Typography variant="h4" fontWeight="bold" sx={{ fontSize: { xs: '1.5rem', sm: '2.125rem' } }}>HR &amp; Payroll</Typography>
+        <Button variant="contained" color="primary" startIcon={<FingerprintIcon />} onClick={handleCheckIn} sx={{ width: { xs: '100%', sm: 'auto' } }}>
           Mark Attendance (Check-in)
         </Button>
       </Box>
@@ -161,12 +163,12 @@ const HR: React.FC = () => {
 
       {tab === 0 && (
         <>
-        <Paper elevation={0} sx={{ p: { xs: 2, sm: 3, md: 4 }, border: '1px solid', borderColor: 'divider', borderRadius: 2, maxWidth: 600 }}>
+        <Paper elevation={0} sx={{ p: { xs: 2, sm: 3, md: 4 }, border: '1px solid', borderColor: 'divider', borderRadius: 2, maxWidth: 680 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, mb: 3 }}>
             <Typography variant="h6" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <PersonAddIcon /> Create New Staff
             </Typography>
-            <Button variant="outlined" color="primary" onClick={() => setManualAttDialogOpen(true)}>
+            <Button variant="outlined" color="primary" onClick={() => setManualAttDialogOpen(true)} sx={{ width: { xs: '100%', sm: 'auto' } }}>
               + Manual Attendance
             </Button>
           </Box>
@@ -215,67 +217,118 @@ const HR: React.FC = () => {
         </Paper>
         <Box mt={4}>
           <Typography variant="h6" mb={2}>All Staff Members</Typography>
-          <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-            <Table sx={{ minWidth: 560 }}>
-              <TableHead sx={{ backgroundColor: 'secondary.main' }}>
-                <TableRow>
-                  <TableCell><strong>Staff ID</strong></TableCell>
-                  <TableCell><strong>Name</strong></TableCell>
-                  <TableCell><strong>Role</strong></TableCell>
-                  <TableCell><strong>Department</strong></TableCell>
-                  <TableCell><strong>Actions</strong></TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {staffListLoading ? (
-                  <TableRow><TableCell colSpan={5} align="center">Loading...</TableCell></TableRow>
-                ) : staffList?.length === 0 ? (
-                  <TableRow><TableCell colSpan={5} align="center">No staff found.</TableCell></TableRow>
-                ) : (
-                  staffList?.map((s: any) => (
-                    <TableRow key={s.id} hover>
-                      <TableCell>{s.staffId || '-'}</TableCell>
-                      <TableCell>{s.name}</TableCell>
-                      <TableCell><Chip size="small" label={s.role} color={s.role === 'admin' ? 'secondary' : 'default'} /></TableCell>
-                      <TableCell>{s.department || '-'}</TableCell>
-                      <TableCell>
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Button 
-                            color="primary" 
-                            variant="outlined" 
-                            size="small" 
-                            startIcon={<EditIcon />}
-                            onClick={() => handleEditClick(s)}
-                          >
-                            Edit
-                          </Button>
-                          <Button 
-                            color="error" 
-                            variant="outlined" 
-                            size="small" 
-                            startIcon={<DeleteIcon />}
-                            disabled={deleting}
-                            onClick={() => handleDeleteStaff(s.id, s.name)}
-                          >
-                            Delete
-                          </Button>
-                        </Box>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          {isCompact ? (
+            <Stack spacing={1.5}>
+              {staffListLoading ? (
+                <Paper elevation={0} sx={{ p: 3, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                  <Typography color="text.secondary">Loading...</Typography>
+                </Paper>
+              ) : staffList?.length === 0 ? (
+                <Paper elevation={0} sx={{ p: 3, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                  <Typography color="text.secondary">No staff found.</Typography>
+                </Paper>
+              ) : (
+                staffList?.map((s: any) => (
+                  <Card key={s.id} elevation={0} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2.5 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography fontWeight="bold" sx={{ wordBreak: 'break-word' }}>{s.name}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          ID: {s.staffId || '-'} • Dept: {s.department || '-'}
+                        </Typography>
+                      </Box>
+                      <Chip size="small" label={s.role} color={s.role === 'admin' ? 'secondary' : 'default'} sx={{ flexShrink: 0 }} />
+                    </Box>
+                    <Box sx={{ display: 'flex', gap: 1, pt: 1.25, borderTop: '1px solid', borderColor: 'divider' }}>
+                      <Button 
+                        color="primary" 
+                        variant="outlined" 
+                        size="small" 
+                        startIcon={<EditIcon />}
+                        onClick={() => handleEditClick(s)}
+                        sx={{ flex: 1 }}
+                      >
+                        Edit
+                      </Button>
+                      <Button 
+                        color="error" 
+                        variant="outlined" 
+                        size="small" 
+                        startIcon={<DeleteIcon />}
+                        disabled={deleting}
+                        onClick={() => handleDeleteStaff(s.id, s.name)}
+                        sx={{ flex: 1 }}
+                      >
+                        Delete
+                      </Button>
+                    </Box>
+                  </Card>
+                ))
+              )}
+            </Stack>
+          ) : (
+            <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+              <Table sx={{ minWidth: 560 }}>
+                <TableHead sx={{ backgroundColor: 'secondary.main' }}>
+                  <TableRow>
+                    <TableCell><strong>Staff ID</strong></TableCell>
+                    <TableCell><strong>Name</strong></TableCell>
+                    <TableCell><strong>Role</strong></TableCell>
+                    <TableCell><strong>Department</strong></TableCell>
+                    <TableCell><strong>Actions</strong></TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {staffListLoading ? (
+                    <TableRow><TableCell colSpan={5} align="center">Loading...</TableCell></TableRow>
+                  ) : staffList?.length === 0 ? (
+                    <TableRow><TableCell colSpan={5} align="center">No staff found.</TableCell></TableRow>
+                  ) : (
+                    staffList?.map((s: any) => (
+                      <TableRow key={s.id} hover>
+                        <TableCell>{s.staffId || '-'}</TableCell>
+                        <TableCell>{s.name}</TableCell>
+                        <TableCell><Chip size="small" label={s.role} color={s.role === 'admin' ? 'secondary' : 'default'} /></TableCell>
+                        <TableCell>{s.department || '-'}</TableCell>
+                        <TableCell>
+                          <Box sx={{ display: 'flex', gap: 1 }}>
+                            <Button 
+                              color="primary" 
+                              variant="outlined" 
+                              size="small" 
+                              startIcon={<EditIcon />}
+                              onClick={() => handleEditClick(s)}
+                            >
+                              Edit
+                            </Button>
+                            <Button 
+                              color="error" 
+                              variant="outlined" 
+                              size="small" 
+                              startIcon={<DeleteIcon />}
+                              disabled={deleting}
+                              onClick={() => handleDeleteStaff(s.id, s.name)}
+                            >
+                              Delete
+                            </Button>
+                          </Box>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
         </Box>
         
         {/* Edit Staff Dialog */}
-        <Dialog open={editDialogOpen} onClose={() => setEditDialogOpen(false)} maxWidth="sm" fullWidth>
+        <Dialog open={editDialogOpen} onClose={() => setEditDialogOpen(false)} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 } } } }}>
           <DialogTitle>Edit Staff</DialogTitle>
           <DialogContent dividers>
             {editingStaffData && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 1 }}>
-                <Box sx={{ display: 'flex', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, mt: 1 }}>
+                <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
                   <TextField 
                     label="Full Name" fullWidth required 
                     value={editingStaffData.name} onChange={(e) => setEditingStaffData({...editingStaffData, name: e.target.value})}
@@ -290,7 +343,7 @@ const HR: React.FC = () => {
                   value={editingStaffData.password} onChange={(e) => setEditingStaffData({...editingStaffData, password: e.target.value})}
                   helperText="Only fill this if you want to change their password."
                 />
-                <Box sx={{ display: 'flex', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
                   <TextField 
                     label="Role" fullWidth select required
                     value={editingStaffData.role} onChange={(e) => setEditingStaffData({...editingStaffData, role: e.target.value})}
@@ -308,16 +361,16 @@ const HR: React.FC = () => {
               </Box>
             )}
           </DialogContent>
-          <DialogActions>
+          <DialogActions sx={{ p: 2, flexWrap: 'wrap', gap: 1 }}>
             <Button onClick={() => setEditDialogOpen(false)}>Cancel</Button>
             <Button onClick={handleUpdateStaff} variant="contained" color="primary">Save Changes</Button>
           </DialogActions>
         </Dialog>
         {/* Manual Attendance Dialog */}
-        <Dialog open={manualAttDialogOpen} onClose={() => setManualAttDialogOpen(false)} maxWidth="sm" fullWidth>
+        <Dialog open={manualAttDialogOpen} onClose={() => setManualAttDialogOpen(false)} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 } } } }}>
           <DialogTitle>Manual Attendance (Admin)</DialogTitle>
           <DialogContent dividers>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 1 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, mt: 1 }}>
               <TextField 
                 label="Staff Member" fullWidth select required
                 value={manualAttData.userId} onChange={(e) => setManualAttData({...manualAttData, userId: e.target.value})}
@@ -336,7 +389,7 @@ const HR: React.FC = () => {
               />
             </Box>
           </DialogContent>
-          <DialogActions>
+          <DialogActions sx={{ p: 2, flexWrap: 'wrap', gap: 1 }}>
             <Button onClick={() => setManualAttDialogOpen(false)}>Cancel</Button>
             <Button onClick={handleManualAttSubmit} variant="contained" color="primary" disabled={!manualAttData.userId || !manualAttData.checkIn || addingManualAtt}>
               {addingManualAtt ? 'Saving...' : 'Save Attendance'}

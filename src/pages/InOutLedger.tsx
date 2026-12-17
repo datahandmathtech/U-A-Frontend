@@ -35,8 +35,10 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import ManagerStyleEntryDialog from '../components/ManagerStyleEntryDialog';
 import { getOptimizedUrl, getFullQualityUrl } from '../utils/cloudinary';
+import { useResponsive } from '../utils/responsive';
 
 const InOutLedger: React.FC = () => {
+  const { isMobile, isCompact } = useResponsive();
   const { data: activeOutLogsData, isLoading: outLogsLoading, refetch } = useGetActiveOutLogsQuery(undefined, {
     pollingInterval: 15000,
     skipPollingIfUnfocused: true
@@ -255,23 +257,11 @@ const InOutLedger: React.FC = () => {
     return `FY ${y}-${y + 1}`;
   });
 
-  const renderUnifiedLogGrid = (logsToRender: any[]) => (
-    <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 3, overflowX: 'auto', bgcolor: '#FFFFFF', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
-      <Table sx={{ minWidth: 650 }}>
-        <TableHead sx={{ bgcolor: '#F8FAFC' }}>
-          <TableRow>
-            <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>DATE</TableCell>
-            <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>QTY</TableCell>
-            <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>STAGE</TableCell>
-            <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>VEHICLE</TableCell>
-            <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>VENDOR / ASSIGNEE</TableCell>
-            <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>TYPE</TableCell>
-            <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>PROOF</TableCell>
-            <TableCell align="center" sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>ACTIONS</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {logsToRender.map((log: any, idx: number) => {
+  const renderUnifiedLogGrid = (logsToRender: any[]) => {
+    if (isCompact) {
+      return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          {logsToRender.map((log: any) => {
             const isOut = log.transactionType === 'OUT';
             const photos: string[] = (Array.isArray(log.photoUrls) && log.photoUrls.length > 0)
               ? log.photoUrls
@@ -279,53 +269,126 @@ const InOutLedger: React.FC = () => {
                 ? log.startPhotos.photos
                 : (log.photoUrl || log.startPhotos?.machine || log.startPhotos?.unit ? [log.photoUrl || log.startPhotos?.machine || log.startPhotos?.unit] : []);
             const photoUrl = photos[0];
+            const ret = Number(log.returnedQty) || 0;
+            const total = Number(log.quantityProduced) || 0;
+            const remaining = Math.max(0, total - ret);
+
             return (
-              <TableRow 
-                key={log.id} 
-                hover 
-                sx={{ 
-                  bgcolor: idx % 2 === 0 ? '#FFFFFF' : '#FAFAFA',
-                  '&:hover': { bgcolor: '#F1F5F9' },
-                  transition: 'background-color 0.15s ease'
+              <Card
+                key={log.id}
+                elevation={0}
+                sx={{
+                  border: '1px solid #E2E8F0',
+                  borderRadius: 2.5,
+                  bgcolor: '#FFFFFF',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.02)'
                 }}
               >
-                <TableCell sx={{ py: 2 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CalendarMonthRoundedIcon sx={{ fontSize: 16, color: '#64748B' }} />
-                    <Typography sx={{ color: '#334155', fontWeight: 600, fontSize: '0.85rem' }}>
-                      {new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                    </Typography>
+                <CardContent sx={{ p: 1.75, '&:last-child': { pb: 1.75 } }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1.25 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                        <Chip
+                          icon={isOut ? <OutputIcon sx={{ fontSize: '13px !important', color: '#EA580C !important' }} /> : <InputIcon sx={{ fontSize: '13px !important', color: '#0284C7 !important' }} />}
+                          label={isOut ? 'OUT' : 'IN'}
+                          size="small"
+                          sx={{
+                            fontWeight: 800,
+                            fontSize: '0.7rem',
+                            borderRadius: 1.5,
+                            bgcolor: isOut ? '#FFF7ED' : '#F0F9FF',
+                            color: isOut ? '#C2410C' : '#0369A1',
+                            border: '1px solid',
+                            borderColor: isOut ? '#FDBA74' : '#BAE6FD'
+                          }}
+                        />
+                        <Chip
+                          label={`${log.quantityProduced} pcs`}
+                          size="small"
+                          sx={{
+                            fontWeight: 800,
+                            fontSize: '0.72rem',
+                            bgcolor: isOut ? '#FFF7ED' : '#EFF6FF',
+                            color: isOut ? '#C2410C' : '#1D4ED8',
+                            border: '1px solid',
+                            borderColor: isOut ? '#FFEDD5' : '#DBEAFE',
+                            borderRadius: 1.5
+                          }}
+                        />
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.75 }}>
+                        <CalendarMonthRoundedIcon sx={{ fontSize: 14, color: '#64748B' }} />
+                        <Typography sx={{ color: '#334155', fontWeight: 600, fontSize: '0.78rem' }}>
+                          {new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </Typography>
+                      </Box>
+                    </Box>
+
+                    {photoUrl ? (
+                      <Box
+                        onClick={() => setPreviewPhoto({
+                          url: photoUrl,
+                          urls: photos,
+                          activeIndex: 0,
+                          remarks: log.remarks,
+                          title: `${log.vendorName || log.worker?.name || 'External Vendor'} • ${log.stage || 'Production'}`,
+                          qty: log.quantityProduced,
+                          type: log.transactionType,
+                          date: log.createdAt || log.date
+                        })}
+                        sx={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: 2,
+                          overflow: 'hidden',
+                          cursor: 'pointer',
+                          border: '1.5px solid #CBD5E1',
+                          position: 'relative',
+                          flexShrink: 0
+                        }}
+                      >
+                        <img src={getOptimizedUrl(photoUrl)} alt="Proof" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        {photos.length > 1 && (
+                          <Box
+                            sx={{
+                              position: 'absolute',
+                              bottom: 0,
+                              right: 0,
+                              bgcolor: 'rgba(15, 23, 42, 0.9)',
+                              color: '#FFFFFF',
+                              fontSize: '0.58rem',
+                              fontWeight: 900,
+                              px: 0.4,
+                              py: 0.05,
+                              borderTopLeftRadius: 4
+                            }}
+                          >
+                            +{photos.length - 1}
+                          </Box>
+                        )}
+                      </Box>
+                    ) : (
+                      <Typography variant="caption" sx={{ color: '#94A3B8', flexShrink: 0 }}>No photo</Typography>
+                    )}
                   </Box>
-                </TableCell>
-                
-                <TableCell sx={{ py: 2 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, alignItems: 'flex-start' }}>
-                    <Chip 
-                      label={`${log.quantityProduced} pcs`} 
-                      size="small" 
-                      sx={{ 
-                        fontWeight: 800, 
-                        fontSize: '0.75rem', 
-                        bgcolor: isOut ? '#FFF7ED' : '#EFF6FF',
-                        color: isOut ? '#C2410C' : '#1D4ED8',
-                        border: '1px solid',
-                        borderColor: isOut ? '#FFEDD5' : '#DBEAFE',
-                        borderRadius: 1.5 
-                      }} 
-                    />
-                    {isOut && (() => {
-                      const ret = Number(log.returnedQty) || 0;
-                      const total = Number(log.quantityProduced) || 0;
-                      const remaining = Math.max(0, total - ret);
-                      if (log.isReturned || remaining === 0) {
-                        return (
-                          <Typography sx={{ fontSize: '0.7rem', color: '#16A34A', fontWeight: 700, mt: 0.2 }}>
-                            ✓ All Returned ({ret || total} pcs)
-                          </Typography>
-                        );
-                      }
-                      return (
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap', mt: 0.2 }}>
+
+                  <Typography sx={{ color: '#0F172A', fontWeight: 800, fontSize: '0.92rem', wordBreak: 'break-word' }}>
+                    {log.vendorName || log.worker?.name || 'External Vendor'}
+                  </Typography>
+                  {log.remarks && (
+                    <Typography sx={{ fontSize: '0.76rem', color: '#64748B', fontStyle: 'italic', mt: 0.25, wordBreak: 'break-word' }}>
+                      Note: {log.remarks}
+                    </Typography>
+                  )}
+
+                  {isOut && (
+                    <Box sx={{ mt: 1 }}>
+                      {log.isReturned || remaining === 0 ? (
+                        <Typography sx={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: 700 }}>
+                          ✓ All Returned ({ret || total} pcs)
+                        </Typography>
+                      ) : (
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
                           <Chip
                             label={`Pending: ${remaining} pcs`}
                             size="small"
@@ -339,138 +402,282 @@ const InOutLedger: React.FC = () => {
                             }}
                           />
                           {ret > 0 && (
-                            <Typography sx={{ fontSize: '0.68rem', color: '#64748B', fontWeight: 600 }}>
+                            <Typography sx={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>
                               ({ret} In)
                             </Typography>
                           )}
                         </Box>
-                      );
-                    })()}
-                  </Box>
-                </TableCell>
-                
-                <TableCell sx={{ py: 2 }}>
-                  <Typography sx={{ fontWeight: 700, color: '#0F172A', fontSize: '0.85rem' }}>
-                    {log.stage}
-                  </Typography>
-                </TableCell>
-                
-                <TableCell sx={{ py: 2 }}>
-                  <Typography sx={{ fontWeight: 600, color: log.vehicleNumber ? '#0F172A' : '#94A3B8', fontSize: '0.82rem' }}>
-                    {log.vehicleNumber || '—'}
-                  </Typography>
-                </TableCell>
-                
-                <TableCell sx={{ py: 2 }}>
-                  <Typography sx={{ color: '#0F172A', fontWeight: 700, fontSize: '0.85rem' }}>
-                    {log.vendorName || log.worker?.name || 'External Vendor'}
-                  </Typography>
-                  {log.remarks && (
-                    <Typography sx={{ fontSize: '0.74rem', color: '#64748B', fontStyle: 'italic', mt: 0.3 }}>
-                      Note: {log.remarks}
-                    </Typography>
-                  )}
-                </TableCell>
-                
-                <TableCell sx={{ py: 2 }}>
-                  <Chip 
-                    icon={isOut ? <OutputIcon sx={{ fontSize: '13px !important', color: '#EA580C !important' }} /> : <InputIcon sx={{ fontSize: '13px !important', color: '#0284C7 !important' }} />}
-                    label={isOut ? 'OUT' : 'IN'}
-                    size="small"
-                    sx={{
-                      fontWeight: 800,
-                      fontSize: '0.72rem',
-                      borderRadius: 1.5,
-                      bgcolor: isOut ? '#FFF7ED' : '#F0F9FF',
-                      color: isOut ? '#C2410C' : '#0369A1',
-                      border: '1px solid',
-                      borderColor: isOut ? '#FDBA74' : '#BAE6FD'
-                    }}
-                  />
-                </TableCell>
-
-                <TableCell sx={{ py: 2 }}>
-                  {photoUrl ? (
-                    <Box 
-                      onClick={() => setPreviewPhoto({
-                        url: photoUrl,
-                        urls: photos,
-                        activeIndex: 0,
-                        remarks: log.remarks,
-                        title: `${log.vendorName || log.worker?.name || 'External Vendor'} • ${log.stage || 'Production'}`,
-                        qty: log.quantityProduced,
-                        type: log.transactionType,
-                        date: log.createdAt || log.date
-                      })}
-                      sx={{ 
-                        width: 38, height: 38, borderRadius: 2, overflow: 'hidden', 
-                        cursor: 'pointer', border: '1.5px solid #CBD5E1', position: 'relative',
-                        '&:hover': { transform: 'scale(1.08)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)', borderColor: '#0284C7' },
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <img src={getOptimizedUrl(photoUrl)} alt="Proof" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      {photos.length > 1 && (
-                        <Box
-                          sx={{
-                            position: 'absolute',
-                            bottom: 0,
-                            right: 0,
-                            bgcolor: 'rgba(15, 23, 42, 0.9)',
-                            color: '#FFFFFF',
-                            fontSize: '0.6rem',
-                            fontWeight: 900,
-                            px: 0.5,
-                            py: 0.1,
-                            borderTopLeftRadius: 4
-                          }}
-                        >
-                          +{photos.length - 1}
-                        </Box>
                       )}
                     </Box>
-                  ) : (
-                    <Typography variant="caption" sx={{ color: '#CBD5E1' }}>No photo</Typography>
                   )}
-                </TableCell>
 
-                <TableCell align="center" sx={{ py: 2 }}>
-                  <Box sx={{ display: 'flex', gap: 0.75, justifyContent: 'center' }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, mt: 1.25, pt: 1.25, borderTop: '1px solid #F1F5F9' }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, display: 'block' }}>STAGE</Typography>
+                      <Typography sx={{ fontWeight: 700, color: '#0F172A', fontSize: '0.82rem', wordBreak: 'break-word' }}>
+                        {log.stage}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 700, display: 'block' }}>VEHICLE</Typography>
+                      <Typography sx={{ fontWeight: 600, color: log.vehicleNumber ? '#0F172A' : '#94A3B8', fontSize: '0.82rem', wordBreak: 'break-word' }}>
+                        {log.vehicleNumber || '—'}
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 0.75, mt: 1.25, pt: 1, borderTop: '1px solid #F1F5F9' }}>
                     {log.approvalStatus === 'pending' && (
-                      <Tooltip title="Approve Log">
-                        <IconButton size="small" onClick={() => handleApproveClick(log)} sx={{ bgcolor: '#FEF2F2', color: '#DC2626', '&:hover': { bgcolor: '#FEE2E2' } }}>
-                          <CheckCircleIcon sx={{ fontSize: 18 }} />
-                        </IconButton>
-                      </Tooltip>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<CheckCircleIcon sx={{ fontSize: 16 }} />}
+                        onClick={() => handleApproveClick(log)}
+                        sx={{ borderColor: '#FECACA', bgcolor: '#FEF2F2', color: '#DC2626', fontWeight: 700, textTransform: 'none', borderRadius: 1.5 }}
+                      >
+                        Approve
+                      </Button>
                     )}
                     {log.approvalStatus === 'approved' && (
-                      <Tooltip title="Approved">
-                        <span>
-                          <IconButton size="small" disabled sx={{ bgcolor: '#ECFDF5', color: '#059669', '&.Mui-disabled': { bgcolor: '#ECFDF5', color: '#059669', opacity: 0.8 } }}>
-                            <CheckCircleIcon sx={{ fontSize: 18 }} />
-                          </IconButton>
-                        </span>
-                      </Tooltip>
+                      <Chip
+                        icon={<CheckCircleIcon sx={{ fontSize: '15px !important', color: '#059669 !important' }} />}
+                        label="Approved"
+                        size="small"
+                        sx={{ bgcolor: '#ECFDF5', color: '#059669', fontWeight: 700, mr: 'auto' }}
+                      />
                     )}
-                    <Tooltip title="Edit Log">
-                      <IconButton onClick={() => { setSelectedEditLog(log); setEditLogOpen(true); }} size="small" sx={{ bgcolor: '#F8FAFC', color: '#64748B', '&:hover': { bgcolor: '#F1F5F9' } }}>
-                        <EditIcon sx={{ fontSize: 16 }} />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Delete Log">
-                      <IconButton onClick={() => handleDeleteLog(log.id)} size="small" sx={{ bgcolor: '#FEF2F2', color: '#DC2626', '&:hover': { bgcolor: '#FEE2E2' } }}>
-                        <DeleteIcon sx={{ fontSize: 16 }} />
-                      </IconButton>
-                    </Tooltip>
+                    <IconButton onClick={() => { setSelectedEditLog(log); setEditLogOpen(true); }} size="small" sx={{ bgcolor: '#F8FAFC', color: '#64748B' }}>
+                      <EditIcon sx={{ fontSize: 17 }} />
+                    </IconButton>
+                    <IconButton onClick={() => handleDeleteLog(log.id)} size="small" sx={{ bgcolor: '#FEF2F2', color: '#DC2626' }}>
+                      <DeleteIcon sx={{ fontSize: 17 }} />
+                    </IconButton>
                   </Box>
-                </TableCell>
-              </TableRow>
+                </CardContent>
+              </Card>
             );
           })}
-        </TableBody>
-      </Table>
-    </TableContainer>
-  );
+        </Box>
+      );
+    }
+
+    return (
+      <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 3, overflowX: 'auto', bgcolor: '#FFFFFF', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
+        <Table sx={{ minWidth: 650 }}>
+          <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>DATE</TableCell>
+              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>QTY</TableCell>
+              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>STAGE</TableCell>
+              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>VEHICLE</TableCell>
+              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>VENDOR / ASSIGNEE</TableCell>
+              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>TYPE</TableCell>
+              <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>PROOF</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 2 }}>ACTIONS</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {logsToRender.map((log: any, idx: number) => {
+              const isOut = log.transactionType === 'OUT';
+              const photos: string[] = (Array.isArray(log.photoUrls) && log.photoUrls.length > 0)
+                ? log.photoUrls
+                : (Array.isArray(log.startPhotos?.photos) && log.startPhotos.photos.length > 0)
+                  ? log.startPhotos.photos
+                  : (log.photoUrl || log.startPhotos?.machine || log.startPhotos?.unit ? [log.photoUrl || log.startPhotos?.machine || log.startPhotos?.unit] : []);
+              const photoUrl = photos[0];
+              return (
+                <TableRow 
+                  key={log.id} 
+                  hover 
+                  sx={{ 
+                    bgcolor: idx % 2 === 0 ? '#FFFFFF' : '#FAFAFA',
+                    '&:hover': { bgcolor: '#F1F5F9' },
+                    transition: 'background-color 0.15s ease'
+                  }}
+                >
+                  <TableCell sx={{ py: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <CalendarMonthRoundedIcon sx={{ fontSize: 16, color: '#64748B' }} />
+                      <Typography sx={{ color: '#334155', fontWeight: 600, fontSize: '0.85rem' }}>
+                        {new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      </Typography>
+                    </Box>
+                  </TableCell>
+                  
+                  <TableCell sx={{ py: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, alignItems: 'flex-start' }}>
+                      <Chip 
+                        label={`${log.quantityProduced} pcs`} 
+                        size="small" 
+                        sx={{ 
+                          fontWeight: 800, 
+                          fontSize: '0.75rem', 
+                          bgcolor: isOut ? '#FFF7ED' : '#EFF6FF',
+                          color: isOut ? '#C2410C' : '#1D4ED8',
+                          border: '1px solid',
+                          borderColor: isOut ? '#FFEDD5' : '#DBEAFE',
+                          borderRadius: 1.5 
+                        }} 
+                      />
+                      {isOut && (() => {
+                        const ret = Number(log.returnedQty) || 0;
+                        const total = Number(log.quantityProduced) || 0;
+                        const remaining = Math.max(0, total - ret);
+                        if (log.isReturned || remaining === 0) {
+                          return (
+                            <Typography sx={{ fontSize: '0.7rem', color: '#16A34A', fontWeight: 700, mt: 0.2 }}>
+                              ✓ All Returned ({ret || total} pcs)
+                            </Typography>
+                          );
+                        }
+                        return (
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap', mt: 0.2 }}>
+                            <Chip
+                              label={`Pending: ${remaining} pcs`}
+                              size="small"
+                              sx={{
+                                fontSize: '0.68rem',
+                                fontWeight: 800,
+                                bgcolor: '#FEF2F2',
+                                color: '#DC2626',
+                                border: '1px solid #FECACA',
+                                height: 20
+                              }}
+                            />
+                            {ret > 0 && (
+                              <Typography sx={{ fontSize: '0.68rem', color: '#64748B', fontWeight: 600 }}>
+                                ({ret} In)
+                              </Typography>
+                            )}
+                          </Box>
+                        );
+                      })()}
+                    </Box>
+                  </TableCell>
+                  
+                  <TableCell sx={{ py: 2 }}>
+                    <Typography sx={{ fontWeight: 700, color: '#0F172A', fontSize: '0.85rem' }}>
+                      {log.stage}
+                    </Typography>
+                  </TableCell>
+                  
+                  <TableCell sx={{ py: 2 }}>
+                    <Typography sx={{ fontWeight: 600, color: log.vehicleNumber ? '#0F172A' : '#94A3B8', fontSize: '0.82rem' }}>
+                      {log.vehicleNumber || '—'}
+                    </Typography>
+                  </TableCell>
+                  
+                  <TableCell sx={{ py: 2 }}>
+                    <Typography sx={{ color: '#0F172A', fontWeight: 700, fontSize: '0.85rem' }}>
+                      {log.vendorName || log.worker?.name || 'External Vendor'}
+                    </Typography>
+                    {log.remarks && (
+                      <Typography sx={{ fontSize: '0.74rem', color: '#64748B', fontStyle: 'italic', mt: 0.3 }}>
+                        Note: {log.remarks}
+                      </Typography>
+                    )}
+                  </TableCell>
+                  
+                  <TableCell sx={{ py: 2 }}>
+                    <Chip 
+                      icon={isOut ? <OutputIcon sx={{ fontSize: '13px !important', color: '#EA580C !important' }} /> : <InputIcon sx={{ fontSize: '13px !important', color: '#0284C7 !important' }} />}
+                      label={isOut ? 'OUT' : 'IN'}
+                      size="small"
+                      sx={{
+                        fontWeight: 800,
+                        fontSize: '0.72rem',
+                        borderRadius: 1.5,
+                        bgcolor: isOut ? '#FFF7ED' : '#F0F9FF',
+                        color: isOut ? '#C2410C' : '#0369A1',
+                        border: '1px solid',
+                        borderColor: isOut ? '#FDBA74' : '#BAE6FD'
+                      }}
+                    />
+                  </TableCell>
+
+                  <TableCell sx={{ py: 2 }}>
+                    {photoUrl ? (
+                      <Box 
+                        onClick={() => setPreviewPhoto({
+                          url: photoUrl,
+                          urls: photos,
+                          activeIndex: 0,
+                          remarks: log.remarks,
+                          title: `${log.vendorName || log.worker?.name || 'External Vendor'} • ${log.stage || 'Production'}`,
+                          qty: log.quantityProduced,
+                          type: log.transactionType,
+                          date: log.createdAt || log.date
+                        })}
+                        sx={{ 
+                          width: 38, height: 38, borderRadius: 2, overflow: 'hidden', 
+                          cursor: 'pointer', border: '1.5px solid #CBD5E1', position: 'relative',
+                          '&:hover': { transform: 'scale(1.08)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)', borderColor: '#0284C7' },
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        <img src={getOptimizedUrl(photoUrl)} alt="Proof" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        {photos.length > 1 && (
+                          <Box
+                            sx={{
+                              position: 'absolute',
+                              bottom: 0,
+                              right: 0,
+                              bgcolor: 'rgba(15, 23, 42, 0.9)',
+                              color: '#FFFFFF',
+                              fontSize: '0.6rem',
+                              fontWeight: 900,
+                              px: 0.5,
+                              py: 0.1,
+                              borderTopLeftRadius: 4
+                            }}
+                          >
+                            +{photos.length - 1}
+                          </Box>
+                        )}
+                      </Box>
+                    ) : (
+                      <Typography variant="caption" sx={{ color: '#CBD5E1' }}>No photo</Typography>
+                    )}
+                  </TableCell>
+
+                  <TableCell align="center" sx={{ py: 2 }}>
+                    <Box sx={{ display: 'flex', gap: 0.75, justifyContent: 'center' }}>
+                      {log.approvalStatus === 'pending' && (
+                        <Tooltip title="Approve Log">
+                          <IconButton size="small" onClick={() => handleApproveClick(log)} sx={{ bgcolor: '#FEF2F2', color: '#DC2626', '&:hover': { bgcolor: '#FEE2E2' } }}>
+                            <CheckCircleIcon sx={{ fontSize: 18 }} />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      {log.approvalStatus === 'approved' && (
+                        <Tooltip title="Approved">
+                          <span>
+                            <IconButton size="small" disabled sx={{ bgcolor: '#ECFDF5', color: '#059669', '&.Mui-disabled': { bgcolor: '#ECFDF5', color: '#059669', opacity: 0.8 } }}>
+                              <CheckCircleIcon sx={{ fontSize: 18 }} />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                      )}
+                      <Tooltip title="Edit Log">
+                        <IconButton onClick={() => { setSelectedEditLog(log); setEditLogOpen(true); }} size="small" sx={{ bgcolor: '#F8FAFC', color: '#64748B', '&:hover': { bgcolor: '#F1F5F9' } }}>
+                          <EditIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Delete Log">
+                        <IconButton onClick={() => handleDeleteLog(log.id)} size="small" sx={{ bgcolor: '#FEF2F2', color: '#DC2626', '&:hover': { bgcolor: '#FEE2E2' } }}>
+                          <DeleteIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    );
+  };
 
   return (
     <Box sx={{ width: '100%', px: { xs: 0, sm: 0.5, md: 1 } }}>
@@ -478,7 +685,7 @@ const InOutLedger: React.FC = () => {
       <Box sx={{ mb: 3.5, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
         <Box sx={{ minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-            <Typography variant="h4" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.5px' }}>
+            <Typography variant="h4" sx={{ fontWeight: 900, color: '#0F172A', letterSpacing: '-0.5px', fontSize: { xs: '1.45rem', sm: '2.125rem' } }}>
               In/Out Material Ledger
             </Typography>
             <Chip 
@@ -555,7 +762,7 @@ const InOutLedger: React.FC = () => {
 
       {/* 2. KPI SUMMARY METRIC CARDS */}
       <Grid container spacing={2} sx={{ mb: 3.5 }}>
-        <Grid size={{ xs: 12, sm: 4 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
           <Paper elevation={0} sx={{ p: 2.25, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 2, boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
             <Avatar sx={{ bgcolor: '#FFF7ED', color: '#EA580C', width: 44, height: 44 }}>
               <OutputIcon sx={{ fontSize: 22 }} />
@@ -574,7 +781,7 @@ const InOutLedger: React.FC = () => {
           </Paper>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 4 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
           <Paper elevation={0} sx={{ p: 2.25, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 2, boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
             <Avatar sx={{ bgcolor: '#F0F9FF', color: '#0284C7', width: 44, height: 44 }}>
               <InputIcon sx={{ fontSize: 22 }} />
@@ -593,7 +800,7 @@ const InOutLedger: React.FC = () => {
           </Paper>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 4 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
           <Paper elevation={0} sx={{ p: 2.25, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 2, boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
             <Avatar sx={{ bgcolor: '#FFFDF5', color: '#B38B36', width: 44, height: 44 }}>
               <BusinessRoundedIcon sx={{ fontSize: 22 }} />
@@ -737,7 +944,8 @@ const InOutLedger: React.FC = () => {
         onClose={() => setApprovalDialogOpen(false)} 
         maxWidth="sm" 
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3.5, p: 1 } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 }, p: { xs: 0.5, sm: 1 } } } }}
       >
         <DialogTitle sx={{ fontWeight: 800, color: '#0F172A', borderBottom: '1px solid #E2E8F0', pb: 2 }}>
           Approve Material Log
@@ -984,7 +1192,7 @@ const InOutLedger: React.FC = () => {
             + Add Project Split
           </Button>
         </DialogContent>
-        <DialogActions sx={{ p: 2.5, borderTop: '1px solid #E2E8F0', gap: 1 }}>
+        <DialogActions sx={{ p: { xs: 2, sm: 2.5 }, borderTop: '1px solid #E2E8F0', gap: 1, flexWrap: 'wrap' }}>
           <Button onClick={() => setApprovalDialogOpen(false)} sx={{ color: '#64748B', fontWeight: 700, textTransform: 'none' }}>
             Cancel
           </Button>
@@ -1013,11 +1221,12 @@ const InOutLedger: React.FC = () => {
         onClose={() => setPreviewPhoto(null)} 
         maxWidth="md" 
         fullWidth 
+        fullScreen={isMobile}
         slotProps={{ 
           paper: { 
             sx: { 
               bgcolor: '#0F172A', 
-              borderRadius: 3, 
+              borderRadius: { xs: 0, sm: 3 }, 
               overflow: 'hidden',
               boxShadow: '0 25px 50px -12px rgba(0,0,0,0.7)',
               border: '1px solid #334155'

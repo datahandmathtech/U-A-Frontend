@@ -10,6 +10,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import EditNoteIcon from '@mui/icons-material/EditNote';
+import { useResponsive } from '../utils/responsive';
 
 const ImageUploadBox = ({ label, previewUrl, onClick }: { label: string, previewUrl: string, onClick: () => void }) => {
   return (
@@ -60,6 +61,7 @@ interface ManagerStyleEntryDialogProps {
 }
 
 const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open, onClose, onSave, onDelete, initialData, vendors = [], staff = [], projects = [], defaultVendorId, isEditMode, activeOutLogs = [] }) => {
+  const { isMobile } = useResponsive();
   const [formData, setFormData] = useState({
     date: new Date().toISOString().substring(0, 10),
     transactionType: 'OUT',
@@ -404,10 +406,13 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
       onClose={onClose} 
       maxWidth="sm" 
       fullWidth
+      fullScreen={isMobile}
       slotProps={{
         paper: {
           sx: {
-            borderRadius: { xs: 3, sm: 4 },
+            borderRadius: { xs: 0, sm: 4 },
+            height: { xs: '100dvh', sm: 'auto' },
+            maxHeight: { xs: '100dvh', sm: '92dvh' },
             overflow: 'hidden',
             boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.25)',
             border: '1px solid #E2E8F0'
@@ -417,18 +422,20 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
     >
       {/* Modern Dark Header (Matching Manager App Image 1 Exactly) */}
       <Box sx={{ 
-        px: { xs: 2.5, sm: 3 }, 
-        py: { xs: 2, sm: 2.2 }, 
+        px: { xs: 1.75, sm: 3 }, 
+        py: { xs: 1.75, sm: 2.2 }, 
         bgcolor: '#0F172A', 
         color: '#FFFFFF', 
         display: 'flex', 
         alignItems: 'center', 
-        justifyContent: 'space-between' 
+        justifyContent: 'space-between',
+        gap: 1
       }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: 1 }}>
           <Box sx={{ 
             width: 38, 
             height: 38, 
+            flexShrink: 0,
             borderRadius: 2, 
             bgcolor: formData.transactionType === 'OUT' ? 'rgba(234, 88, 12, 0.2)' : 'rgba(2, 132, 199, 0.2)', 
             border: formData.transactionType === 'OUT' ? '1px solid rgba(234, 88, 12, 0.4)' : '1px solid rgba(2, 132, 199, 0.4)',
@@ -438,7 +445,7 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
           }}>
             {formData.transactionType === 'OUT' ? <OutputIcon sx={{ color: '#FB923C', fontSize: 20 }} /> : <InputIcon sx={{ color: '#38BDF8', fontSize: 20 }} />}
           </Box>
-          <Box>
+          <Box sx={{ minWidth: 0 }}>
             <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '0.98rem', sm: '1.08rem' }, color: '#FFFFFF', lineHeight: 1.2 }}>
               {isEditMode ? 'Edit ' : ''}{formData.transactionType === 'OUT' ? 'Material Outward (Take)' : 'Material Inward (Return)'}
             </Typography>
@@ -448,12 +455,12 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
           </Box>
         </Box>
 
-        <IconButton onClick={onClose} sx={{ color: '#94A3B8', '&:hover': { color: '#FFFFFF' }, p: 0.5 }}>
-          <CloseIcon sx={{ fontSize: 18 }} />
+        <IconButton aria-label="Close" onClick={onClose} sx={{ color: '#94A3B8', '&:hover': { color: '#FFFFFF' }, width: 40, height: 40, flexShrink: 0 }}>
+          <CloseIcon sx={{ fontSize: 20 }} />
         </IconButton>
       </Box>
 
-      <DialogContent sx={{ p: { xs: 2.5, sm: 3 }, bgcolor: '#FFFFFF' }}>
+      <DialogContent sx={{ p: { xs: 1.75, sm: 3 }, bgcolor: '#FFFFFF' }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, mt: 1 }}>
           
           <TextField
@@ -485,7 +492,7 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
           {formData.transactionType === 'OUT' ? (
             /* Material Tracking Vendor Assignment Rows (Matching Manager App Image 1) */
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                 <Typography sx={{ color: '#0F172A', fontWeight: 800, fontSize: '0.88rem' }}>
                   Assign Stone to Vendor(s):
                 </Typography>
@@ -501,7 +508,7 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
                     key={index} 
                     elevation={0} 
                     sx={{ 
-                      p: 2, 
+                      p: { xs: 1.5, sm: 2 }, 
                       border: '1px solid #E2E8F0', 
                       borderRadius: 3, 
                       bgcolor: '#FFFFFF', 
@@ -546,7 +553,7 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
                     </TextField>
 
                     {/* 2. Work Stage & Quantity in clean 2-column grid */}
-                    <Box sx={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 1.5 }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1.4fr 1fr' }, gap: 1.5 }}>
                       <TextField 
                         select
                         label="Work Stage *" 
@@ -612,7 +619,7 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
                 startIcon={<AddIcon sx={{ fontSize: 18 }} />} 
                 onClick={() => setVendorRows(prev => [...prev, { vendorId: '', vendorName: '', stage: 'Production', qty: '' }])} 
                 sx={{ 
-                  alignSelf: 'flex-start', 
+                  alignSelf: { xs: 'stretch', sm: 'flex-start' }, 
                   textTransform: 'none', 
                   fontWeight: 800, 
                   fontSize: '0.82rem',
@@ -660,11 +667,14 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
                         display: 'flex', 
                         justifyContent: 'space-between', 
                         alignItems: 'center', 
+                        whiteSpace: 'normal',
+                        flexWrap: 'wrap',
+                        gap: 0.75,
                         py: 1,
                         bgcolor: pend > 0 ? 'rgba(254, 242, 242, 0.4)' : 'inherit'
                       }}
                     >
-                      <Typography sx={{ fontWeight: pend > 0 ? 700 : 500, fontSize: '0.88rem', color: '#0F172A' }}>
+                      <Typography sx={{ fontWeight: pend > 0 ? 700 : 500, fontSize: '0.88rem', color: '#0F172A', minWidth: 0, flex: 1 }}>
                         {v.name} (Vendor)
                       </Typography>
                       {pend > 0 && (
@@ -678,7 +688,7 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
                             color: '#DC2626',
                             border: '1px solid #FECACA',
                             height: 22,
-                            ml: 1
+                            flexShrink: 0
                           }}
                         />
                       )}
@@ -695,15 +705,16 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
                   borderRadius: 2.5,
                   p: 1.5,
                   display: 'flex',
-                  alignItems: 'center',
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  alignItems: { xs: 'stretch', sm: 'center' },
                   justifyContent: 'space-between',
                   gap: 1.5
                 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
-                    <Box sx={{ width: 34, height: 34, borderRadius: 2, bgcolor: '#FFEDD5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, minWidth: 0, flex: 1 }}>
+                    <Box sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 2, bgcolor: '#FFEDD5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Inventory2OutlinedIcon sx={{ color: '#EA580C', fontSize: 20 }} />
                     </Box>
-                    <Box>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
                       <Typography sx={{ fontSize: '0.75rem', fontWeight: 600, color: '#9A3412', lineHeight: 1.2 }}>
                         Pending Return from {selectedInVendor?.name || 'Vendor'}
                       </Typography>
@@ -732,8 +743,9 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
                       textTransform: 'none',
                       px: 1.5,
                       py: 0.6,
+                      width: { xs: '100%', sm: 'auto' },
                       boxShadow: 'none',
-                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
                       '&:hover': { bgcolor: '#C2410C', boxShadow: 'none' }
                     }}
                   >
@@ -742,7 +754,7 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
                 </Box>
               )}
 
-              <Box sx={{ display: 'flex', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
                 <TextField
                   select
                   label="Work Stage *"
@@ -790,7 +802,7 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
 
           {/* Verification Photo Upload Section (Multiple Photos Support) */}
           <Box sx={{ pt: 1 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }}>
               <Typography sx={{ color: '#1E293B', fontWeight: 700, fontSize: '0.82rem' }}>
                 Upload Verification Photos *
               </Typography>
@@ -811,14 +823,14 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
               )}
             </Box>
 
-            <Box sx={{ display: 'flex', gap: 1.5, mb: 1.5, flexWrap: 'wrap' }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, mb: 1.5 }}>
               <Button
                 variant="outlined"
                 startIcon={<PhotoCameraIcon />}
                 onClick={handleOpenLiveCamera}
                 sx={{
                   flex: 1,
-                  minWidth: 150,
+                  width: { xs: '100%', sm: 'auto' },
                   py: 1.2,
                   borderRadius: 2.5,
                   fontWeight: 800,
@@ -837,7 +849,7 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
                 onClick={() => handlePhotoUpload(false)}
                 sx={{
                   flex: 1,
-                  minWidth: 150,
+                  width: { xs: '100%', sm: 'auto' },
                   py: 1.2,
                   borderRadius: 2.5,
                   fontWeight: 800,
@@ -858,7 +870,7 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
                 onClick={() => handlePhotoUpload(false)}
                 sx={{ 
                   display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                  height: 120, border: '2px dashed #CBD5E1', borderRadius: 3, bgcolor: 'rgba(0,0,0,0.02)',
+                  height: 120, px: 2, textAlign: 'center', border: '2px dashed #CBD5E1', borderRadius: 3, bgcolor: 'rgba(0,0,0,0.02)',
                   cursor: 'pointer', transition: 'all 0.2s', '&:hover': { bgcolor: 'rgba(0,0,0,0.05)', borderColor: '#94A3B8' }
                 }}
               >
@@ -911,13 +923,13 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
                         right: 4,
                         bgcolor: 'rgba(239, 68, 68, 0.95)',
                         color: '#FFFFFF',
-                        width: 22,
-                        height: 22,
+                        width: 30,
+                        height: 30,
                         p: 0,
                         '&:hover': { bgcolor: '#DC2626' }
                       }}
                     >
-                      <CloseIcon sx={{ fontSize: 14 }} />
+                      <CloseIcon sx={{ fontSize: 16 }} />
                     </IconButton>
                   </Box>
                 ))}
@@ -975,14 +987,14 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
           </Box>
 
           {/* Live Camera Viewfinder Dialog */}
-          <Dialog open={cameraOpen} onClose={stopCameraStream} maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
-            <DialogTitle sx={{ fontWeight: 800, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Dialog open={cameraOpen} onClose={stopCameraStream} maxWidth="xs" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 } } } }}>
+            <DialogTitle sx={{ fontWeight: 800, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
               Click Verification Photo
-              <IconButton size="small" onClick={stopCameraStream}><CloseIcon fontSize="small" /></IconButton>
+              <IconButton size="small" onClick={stopCameraStream} sx={{ minWidth: 40, minHeight: 40 }}><CloseIcon fontSize="small" /></IconButton>
             </DialogTitle>
-            <DialogContent sx={{ p: 2, textAlign: 'center' }}>
+            <DialogContent sx={{ p: 2, textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <Box sx={{ width: '100%', borderRadius: 2.5, overflow: 'hidden', bgcolor: '#000', mb: 2 }}>
-                <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', maxHeight: 320, display: 'block', objectFit: 'cover' }} />
+                <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', maxHeight: isMobile ? '60dvh' : 320, display: 'block', objectFit: 'cover' }} />
               </Box>
               <Button
                 variant="contained"
@@ -998,22 +1010,20 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
 
         </Box>
       </DialogContent>
-      <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: { xs: 1.5, sm: 1 }, bgcolor: '#FFFFFF', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
-        <Box>
-          {isEditMode && onDelete && (
-            <Button 
-              onClick={onDelete} 
-              disabled={loading} 
-              color="error" 
-              startIcon={<DeleteIcon />}
-              sx={{ fontWeight: 700, textTransform: 'none' }}
-            >
-              Delete Entry
-            </Button>
-          )}
-        </Box>
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', ml: 'auto' }}>
-          <Button onClick={onClose} disabled={loading} color="inherit" sx={{ fontWeight: 700 }}>Cancel</Button>
+      <DialogActions sx={{ p: { xs: 1.5, sm: 3 }, pt: { xs: 1.5, sm: 1 }, bgcolor: '#FFFFFF', justifyContent: 'space-between', flexDirection: { xs: 'column-reverse', sm: 'row' }, flexWrap: 'wrap', gap: 1 }}>
+        {isEditMode && onDelete ? (
+          <Button 
+            onClick={onDelete} 
+            disabled={loading} 
+            color="error" 
+            startIcon={<DeleteIcon />}
+            sx={{ fontWeight: 700, textTransform: 'none', width: { xs: '100%', sm: 'auto' } }}
+          >
+            Delete Entry
+          </Button>
+        ) : <Box sx={{ display: { xs: 'none', sm: 'block' } }} />}
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column-reverse', sm: 'row' }, gap: 1, width: { xs: '100%', sm: 'auto' }, ml: { sm: 'auto' } }}>
+          <Button onClick={onClose} disabled={loading} color="inherit" sx={{ fontWeight: 700, width: { xs: '100%', sm: 'auto' } }}>Cancel</Button>
           <Button 
             variant="contained" 
             onClick={handleSubmit} 
@@ -1022,6 +1032,7 @@ const ManagerStyleEntryDialog: React.FC<ManagerStyleEntryDialogProps> = ({ open,
               borderRadius: 2.5, 
               px: { xs: 2.5, sm: 4 }, 
               py: 1.2,
+              width: { xs: '100%', sm: 'auto' },
               fontWeight: 800, 
               textTransform: 'none',
               fontSize: '0.92rem',

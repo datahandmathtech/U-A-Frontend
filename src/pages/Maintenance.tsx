@@ -27,7 +27,8 @@ import {
   InputAdornment,
   Tooltip,
   Snackbar,
-  Alert
+  Alert,
+  Stack
 } from '@mui/material';
 
 // Icons
@@ -53,6 +54,7 @@ import {
   useGetMachinesQuery,
   useUploadFilesMutation
 } from '../store/apiSlice';
+import { useResponsive } from '../utils/responsive';
 
 // CNC & Factory Machine Categories
 const CNC_CATEGORIES = [
@@ -81,6 +83,7 @@ const formatDateInput = (date = new Date()) => {
 };
 
 const Maintenance: React.FC = () => {
+  const { isMobile, isCompact } = useResponsive();
   // Filters
   const [selectedMachine, setSelectedMachine] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
@@ -417,8 +420,8 @@ const Maintenance: React.FC = () => {
     <Box sx={{ pb: 6 }}>
       {/* Header Banner */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
-        <Box>
-          <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px' }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h5" sx={{ fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
             Machine Maintenance &amp; Workshop
           </Typography>
           <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 500, mt: 0.3 }}>
@@ -427,7 +430,7 @@ const Maintenance: React.FC = () => {
         </Box>
 
         {/* Action Button: Add Record in Unnati Arts Brand Gold/Bronze */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, width: { xs: '100%', sm: 'auto' } }}>
           <Button
             variant="contained"
             startIcon={<AddRoundedIcon />}
@@ -441,6 +444,7 @@ const Maintenance: React.FC = () => {
               px: 2.5,
               py: 0.9,
               fontSize: '0.88rem',
+              width: { xs: '100%', sm: 'auto' },
               boxShadow: 'none',
               '&:hover': { bgcolor: '#A06E3B', boxShadow: 'none' }
             }}
@@ -453,7 +457,7 @@ const Maintenance: React.FC = () => {
       {/* KPI Cards */}
       <Grid container spacing={2} sx={{ mb: 3 }}>
         {/* Total Maintenance Expense */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -483,7 +487,7 @@ const Maintenance: React.FC = () => {
         </Grid>
 
         {/* Total Paid */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -513,7 +517,7 @@ const Maintenance: React.FC = () => {
         </Grid>
 
         {/* Total Due */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -543,7 +547,7 @@ const Maintenance: React.FC = () => {
         </Grid>
 
         {/* Monitored Machines */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -681,220 +685,390 @@ const Maintenance: React.FC = () => {
           </Box>
         </Box>
 
-        <TableContainer sx={{ maxHeight: 600 }}>
-          <Table stickyHeader sx={{ minWidth: 920 }}>
-            <TableHead>
-              <TableRow sx={{ '& th': { bgcolor: '#F8FAFC', fontWeight: 700, color: '#475569', fontSize: '0.82rem' } }}>
-                <TableCell>#</TableCell>
-                <TableCell>Date</TableCell>
-                <TableCell>Machine</TableCell>
-                <TableCell>Category</TableCell>
-                <TableCell>Work Description &amp; Parts</TableCell>
-                <TableCell>Vendor / Technician</TableCell>
-                <TableCell>Bill No.</TableCell>
-                <TableCell align="center">Bill Photo</TableCell>
-                <TableCell align="right">Amount</TableCell>
-                <TableCell align="center">Status</TableCell>
-                <TableCell align="center">Payment Mode</TableCell>
-                <TableCell align="center">Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={12} align="center" sx={{ py: 6, color: '#64748B' }}>
-                    Loading maintenance records...
-                  </TableCell>
-                </TableRow>
-              ) : filteredList.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={12} align="center" sx={{ py: 8 }}>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-                      <BuildCircleRoundedIcon sx={{ fontSize: 44, color: '#CBD5E1' }} />
-                      <Typography variant="body1" sx={{ color: '#64748B', fontWeight: 600 }}>
-                        No maintenance records found
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: '#94A3B8' }}>
-                        Click '+ Add Maintenance Bill' to log workshop repairs, blade change, or spindle service.
+        {isCompact ? (
+          <Stack spacing={1.5} sx={{ p: 1.5, bgcolor: '#F8FAFC' }}>
+            {isLoading ? (
+              <Box sx={{ py: 6, textAlign: 'center', color: '#64748B' }}>
+                Loading maintenance records...
+              </Box>
+            ) : filteredList.length === 0 ? (
+              <Box sx={{ py: 6, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
+                <BuildCircleRoundedIcon sx={{ fontSize: 44, color: '#CBD5E1' }} />
+                <Typography variant="body1" sx={{ color: '#64748B', fontWeight: 600 }}>
+                  No maintenance records found
+                </Typography>
+                <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                  Click '+ Add Maintenance Bill' to log workshop repairs, blade change, or spindle service.
+                </Typography>
+              </Box>
+            ) : (
+              filteredList.map((m: any, index: number) => {
+                const isPaid = m.paymentStatus === 'Paid';
+                const dateStr = m.serviceDate ? new Date(m.serviceDate).toLocaleDateString('en-GB') : '-';
+                return (
+                  <Card key={m.id} elevation={0} sx={{ p: 2, borderRadius: 2.5, border: '1px solid #E2E8F0', bgcolor: '#FFFFFF' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                          <Typography sx={{ color: '#94A3B8', fontWeight: 700, fontSize: '0.78rem' }}>#{index + 1}</Typography>
+                          <Typography sx={{ fontWeight: 700, color: '#334155', fontSize: '0.82rem' }}>{dateStr}</Typography>
+                          <Chip
+                            label={isPaid ? 'Paid' : 'Pending Payment'}
+                            size="small"
+                            sx={{
+                              fontWeight: 700,
+                              fontSize: '0.7rem',
+                              bgcolor: isPaid ? '#DCFCE7' : '#FEE2E2',
+                              color: isPaid ? '#15803D' : '#DC2626',
+                              border: `1px solid ${isPaid ? '#86EFAC' : '#FCA5A5'}`
+                            }}
+                          />
+                          {isPaid && (
+                            <Chip
+                              label={m.paymentMode === 'Cash' ? 'Cash' : 'Bank'}
+                              size="small"
+                              variant="outlined"
+                              sx={{
+                                fontWeight: 600,
+                                fontSize: '0.7rem',
+                                borderColor: m.paymentMode === 'Cash' ? '#F59E0B' : '#3B82F6',
+                                color: m.paymentMode === 'Cash' ? '#B45309' : '#1D4ED8'
+                              }}
+                            />
+                          )}
+                        </Box>
+                        <Typography variant="body1" sx={{ fontWeight: 800, color: '#0F172A', mt: 0.5, wordBreak: 'break-word' }}>
+                          {m.machine?.name || 'Machine'} {m.machine?.type ? `(${m.machine.type})` : ''}
+                        </Typography>
+                      </Box>
+                      <Typography sx={{ fontWeight: 900, color: '#0F172A', fontSize: '1.02rem', flexShrink: 0 }}>
+                        ₹{(m.amount || 0).toLocaleString('en-IN')}
                       </Typography>
                     </Box>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredList.map((m: any, index: number) => {
-                  const isPaid = m.paymentStatus === 'Paid';
-                  const dateStr = m.serviceDate ? new Date(m.serviceDate).toLocaleDateString('en-GB') : '-';
-                  return (
-                    <TableRow
-                      key={m.id}
-                      hover
-                      sx={{
-                        '&:hover': { bgcolor: '#F8FAFC' },
-                        transition: 'background-color 0.15s ease'
-                      }}
-                    >
-                      <TableCell sx={{ color: '#94A3B8', fontWeight: 600, fontSize: '0.82rem' }}>
-                        {index + 1}
-                      </TableCell>
-                      <TableCell sx={{ fontWeight: 600, color: '#334155', whiteSpace: 'nowrap', fontSize: '0.84rem' }}>
-                        {dateStr}
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#0F172A' }}>
-                          {m.machine?.name || 'Machine'}
-                        </Typography>
-                        {m.machine?.type && (
-                          <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>
-                            {m.machine.type}
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          label={m.category}
-                          size="small"
-                          sx={{
-                            fontWeight: 600,
-                            fontSize: '0.74rem',
-                            bgcolor: '#F1F5F9',
-                            color: '#334155',
-                            border: '1px solid #E2E8F0'
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell sx={{ maxWidth: 260 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#1E293B', fontSize: '0.84rem' }}>
-                          {m.workDescription}
-                        </Typography>
-                        {m.partsReplaced && (
-                          <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mt: 0.3 }}>
-                            Parts: {m.partsReplaced}
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#334155', fontSize: '0.84rem' }}>
+
+                    <Box sx={{ mb: 1 }}>
+                      <Chip
+                        label={m.category}
+                        size="small"
+                        sx={{
+                          fontWeight: 600,
+                          fontSize: '0.72rem',
+                          bgcolor: '#F1F5F9',
+                          color: '#334155',
+                          border: '1px solid #E2E8F0',
+                          maxWidth: '100%'
+                        }}
+                      />
+                    </Box>
+
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: '#1E293B', wordBreak: 'break-word' }}>
+                      {m.workDescription}
+                    </Typography>
+                    {m.partsReplaced && (
+                      <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mt: 0.3, wordBreak: 'break-word' }}>
+                        Parts: {m.partsReplaced}
+                      </Typography>
+                    )}
+
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, mt: 1.25, pt: 1.25, borderTop: '1px solid #F1F5F9' }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="caption" color="#64748B" display="block">Vendor / Tech</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#334155', wordBreak: 'break-word' }}>
                           {m.vendorName || '-'}
                         </Typography>
                         {m.technicianName && (
-                          <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>
-                            Tech: {m.technicianName}
-                          </Typography>
+                          <Typography variant="caption" color="#64748B" display="block">Tech: {m.technicianName}</Typography>
                         )}
-                      </TableCell>
-                      <TableCell sx={{ fontWeight: 600, color: '#475569', fontSize: '0.84rem' }}>
-                        {m.billNumber || '-'}
-                      </TableCell>
-                      <TableCell align="center">
+                      </Box>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="caption" color="#64748B" display="block">Bill No.</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#475569', wordBreak: 'break-word' }}>
+                          {m.billNumber || '-'}
+                        </Typography>
+                      </Box>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mt: 1.25, pt: 1, borderTop: '1px solid #F1F5F9' }}>
+                      <Box>
                         {m.billPhoto ? (
-                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                             <Box
                               component="img"
                               src={m.billPhoto}
                               alt="Bill"
                               onClick={() => setPreviewPhoto(m.billPhoto)}
                               sx={{
-                                width: 34,
-                                height: 34,
+                                width: 36,
+                                height: 36,
                                 borderRadius: 1.5,
                                 objectFit: 'cover',
                                 cursor: 'pointer',
-                                border: '1px solid #CBD5E1',
-                                '&:hover': { transform: 'scale(1.08)' },
-                                transition: 'transform 0.15s ease'
+                                border: '1px solid #CBD5E1'
                               }}
                             />
-                            <Tooltip title="Download Photo">
-                              <IconButton
-                                size="small"
-                                onClick={() => triggerDownload(m.billPhoto, `Bill_${m.billNumber || 'photo'}.jpg`)}
-                                sx={{ color: '#64748B' }}
-                              >
-                                <DownloadRoundedIcon sx={{ fontSize: 17 }} />
+                            <IconButton
+                              size="small"
+                              onClick={() => triggerDownload(m.billPhoto, `Bill_${m.billNumber || 'photo'}.jpg`)}
+                              sx={{ color: '#64748B' }}
+                              title="Download Photo"
+                            >
+                              <DownloadRoundedIcon sx={{ fontSize: 17 }} />
+                            </IconButton>
+                          </Box>
+                        ) : (
+                          <Typography variant="caption" sx={{ color: '#94A3B8' }}>No bill photo</Typography>
+                        )}
+                      </Box>
+
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        {!isPaid && (
+                          <Button
+                            size="small"
+                            variant="contained"
+                            onClick={() => handleOpenSettleDue(m)}
+                            sx={{
+                              fontSize: '0.74rem',
+                              py: 0.35,
+                              px: 1.25,
+                              minWidth: 0,
+                              textTransform: 'none',
+                              bgcolor: '#16A34A',
+                              boxShadow: 'none',
+                              '&:hover': { bgcolor: '#15803D', boxShadow: 'none' }
+                            }}
+                          >
+                            Settle
+                          </Button>
+                        )}
+                        <IconButton size="small" onClick={() => handleOpenEdit(m)} sx={{ color: '#64748B' }} title="Edit Record">
+                          <EditRoundedIcon sx={{ fontSize: 18 }} />
+                        </IconButton>
+                        <IconButton size="small" onClick={() => handleDelete(m.id)} sx={{ color: '#EF4444' }} title="Delete Record">
+                          <DeleteRoundedIcon sx={{ fontSize: 18 }} />
+                        </IconButton>
+                      </Box>
+                    </Box>
+                  </Card>
+                );
+              })
+            )}
+          </Stack>
+        ) : (
+          <TableContainer sx={{ maxHeight: 600 }}>
+            <Table stickyHeader sx={{ minWidth: 920 }}>
+              <TableHead>
+                <TableRow sx={{ '& th': { bgcolor: '#F8FAFC', fontWeight: 700, color: '#475569', fontSize: '0.82rem' } }}>
+                  <TableCell>#</TableCell>
+                  <TableCell>Date</TableCell>
+                  <TableCell>Machine</TableCell>
+                  <TableCell>Category</TableCell>
+                  <TableCell>Work Description &amp; Parts</TableCell>
+                  <TableCell>Vendor / Technician</TableCell>
+                  <TableCell>Bill No.</TableCell>
+                  <TableCell align="center">Bill Photo</TableCell>
+                  <TableCell align="right">Amount</TableCell>
+                  <TableCell align="center">Status</TableCell>
+                  <TableCell align="center">Payment Mode</TableCell>
+                  <TableCell align="center">Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={12} align="center" sx={{ py: 6, color: '#64748B' }}>
+                      Loading maintenance records...
+                    </TableCell>
+                  </TableRow>
+                ) : filteredList.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={12} align="center" sx={{ py: 8 }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
+                        <BuildCircleRoundedIcon sx={{ fontSize: 44, color: '#CBD5E1' }} />
+                        <Typography variant="body1" sx={{ color: '#64748B', fontWeight: 600 }}>
+                          No maintenance records found
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                          Click '+ Add Maintenance Bill' to log workshop repairs, blade change, or spindle service.
+                        </Typography>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredList.map((m: any, index: number) => {
+                    const isPaid = m.paymentStatus === 'Paid';
+                    const dateStr = m.serviceDate ? new Date(m.serviceDate).toLocaleDateString('en-GB') : '-';
+                    return (
+                      <TableRow
+                        key={m.id}
+                        hover
+                        sx={{
+                          '&:hover': { bgcolor: '#F8FAFC' },
+                          transition: 'background-color 0.15s ease'
+                        }}
+                      >
+                        <TableCell sx={{ color: '#94A3B8', fontWeight: 600, fontSize: '0.82rem' }}>
+                          {index + 1}
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 600, color: '#334155', whiteSpace: 'nowrap', fontSize: '0.84rem' }}>
+                          {dateStr}
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" sx={{ fontWeight: 700, color: '#0F172A' }}>
+                            {m.machine?.name || 'Machine'}
+                          </Typography>
+                          {m.machine?.type && (
+                            <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>
+                              {m.machine.type}
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            label={m.category}
+                            size="small"
+                            sx={{
+                              fontWeight: 600,
+                              fontSize: '0.74rem',
+                              bgcolor: '#F1F5F9',
+                              color: '#334155',
+                              border: '1px solid #E2E8F0'
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ maxWidth: 260 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#1E293B', fontSize: '0.84rem' }}>
+                            {m.workDescription}
+                          </Typography>
+                          {m.partsReplaced && (
+                            <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mt: 0.3 }}>
+                              Parts: {m.partsReplaced}
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#334155', fontSize: '0.84rem' }}>
+                            {m.vendorName || '-'}
+                          </Typography>
+                          {m.technicianName && (
+                            <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>
+                              Tech: {m.technicianName}
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 600, color: '#475569', fontSize: '0.84rem' }}>
+                          {m.billNumber || '-'}
+                        </TableCell>
+                        <TableCell align="center">
+                          {m.billPhoto ? (
+                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+                              <Box
+                                component="img"
+                                src={m.billPhoto}
+                                alt="Bill"
+                                onClick={() => setPreviewPhoto(m.billPhoto)}
+                                sx={{
+                                  width: 34,
+                                  height: 34,
+                                  borderRadius: 1.5,
+                                  objectFit: 'cover',
+                                  cursor: 'pointer',
+                                  border: '1px solid #CBD5E1',
+                                  '&:hover': { transform: 'scale(1.08)' },
+                                  transition: 'transform 0.15s ease'
+                                }}
+                              />
+                              <Tooltip title="Download Photo">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => triggerDownload(m.billPhoto, `Bill_${m.billNumber || 'photo'}.jpg`)}
+                                  sx={{ color: '#64748B' }}
+                                >
+                                  <DownloadRoundedIcon sx={{ fontSize: 17 }} />
+                                </IconButton>
+                              </Tooltip>
+                            </Box>
+                          ) : (
+                            <Typography variant="caption" sx={{ color: '#CBD5E1' }}>
+                              None
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.9rem', whiteSpace: 'nowrap' }}>
+                          ₹{(m.amount || 0).toLocaleString('en-IN')}
+                        </TableCell>
+                        <TableCell align="center">
+                          <Chip
+                            label={isPaid ? 'Paid' : 'Pending Payment'}
+                            size="small"
+                            sx={{
+                              fontWeight: 700,
+                              fontSize: '0.72rem',
+                              bgcolor: isPaid ? '#DCFCE7' : '#FEE2E2',
+                              color: isPaid ? '#15803D' : '#DC2626',
+                              border: `1px solid ${isPaid ? '#86EFAC' : '#FCA5A5'}`
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell align="center">
+                          {isPaid ? (
+                            <Chip
+                              label={m.paymentMode === 'Cash' ? 'Cash' : 'Bank'}
+                              size="small"
+                              variant="outlined"
+                              sx={{
+                                fontWeight: 600,
+                                fontSize: '0.72rem',
+                                borderColor: m.paymentMode === 'Cash' ? '#F59E0B' : '#3B82F6',
+                                color: m.paymentMode === 'Cash' ? '#B45309' : '#1D4ED8'
+                              }}
+                            />
+                          ) : (
+                            <Typography variant="caption" sx={{ color: '#94A3B8' }}>-</Typography>
+                          )}
+                        </TableCell>
+                        <TableCell align="center">
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+                            {!isPaid && (
+                              <Tooltip title="Settle Pending Bill">
+                                <Button
+                                  size="small"
+                                  variant="contained"
+                                  onClick={() => handleOpenSettleDue(m)}
+                                  sx={{
+                                    fontSize: '0.7rem',
+                                    py: 0.2,
+                                    px: 1,
+                                    minWidth: 0,
+                                    textTransform: 'none',
+                                    bgcolor: '#16A34A',
+                                    boxShadow: 'none',
+                                    '&:hover': { bgcolor: '#15803D', boxShadow: 'none' }
+                                  }}
+                                >
+                                  Settle
+                                </Button>
+                              </Tooltip>
+                            )}
+                            <Tooltip title="Edit Record">
+                              <IconButton size="small" onClick={() => handleOpenEdit(m)} sx={{ color: '#64748B' }}>
+                                <EditRoundedIcon sx={{ fontSize: 18 }} />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Delete Record">
+                              <IconButton size="small" onClick={() => handleDelete(m.id)} sx={{ color: '#EF4444' }}>
+                                <DeleteRoundedIcon sx={{ fontSize: 18 }} />
                               </IconButton>
                             </Tooltip>
                           </Box>
-                        ) : (
-                          <Typography variant="caption" sx={{ color: '#CBD5E1' }}>
-                            None
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.9rem', whiteSpace: 'nowrap' }}>
-                        ₹{(m.amount || 0).toLocaleString('en-IN')}
-                      </TableCell>
-                      <TableCell align="center">
-                        <Chip
-                          label={isPaid ? 'Paid' : 'Pending Payment'}
-                          size="small"
-                          sx={{
-                            fontWeight: 700,
-                            fontSize: '0.72rem',
-                            bgcolor: isPaid ? '#DCFCE7' : '#FEE2E2',
-                            color: isPaid ? '#15803D' : '#DC2626',
-                            border: `1px solid ${isPaid ? '#86EFAC' : '#FCA5A5'}`
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell align="center">
-                        {isPaid ? (
-                          <Chip
-                            label={m.paymentMode === 'Cash' ? 'Cash' : 'Bank'}
-                            size="small"
-                            variant="outlined"
-                            sx={{
-                              fontWeight: 600,
-                              fontSize: '0.72rem',
-                              borderColor: m.paymentMode === 'Cash' ? '#F59E0B' : '#3B82F6',
-                              color: m.paymentMode === 'Cash' ? '#B45309' : '#1D4ED8'
-                            }}
-                          />
-                        ) : (
-                          <Typography variant="caption" sx={{ color: '#94A3B8' }}>-</Typography>
-                        )}
-                      </TableCell>
-                      <TableCell align="center">
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
-                          {!isPaid && (
-                            <Tooltip title="Settle Pending Bill">
-                              <Button
-                                size="small"
-                                variant="contained"
-                                onClick={() => handleOpenSettleDue(m)}
-                                sx={{
-                                  fontSize: '0.7rem',
-                                  py: 0.2,
-                                  px: 1,
-                                  minWidth: 0,
-                                  textTransform: 'none',
-                                  bgcolor: '#16A34A',
-                                  boxShadow: 'none',
-                                  '&:hover': { bgcolor: '#15803D', boxShadow: 'none' }
-                                }}
-                              >
-                                Settle
-                              </Button>
-                            </Tooltip>
-                          )}
-                          <Tooltip title="Edit Record">
-                            <IconButton size="small" onClick={() => handleOpenEdit(m)} sx={{ color: '#64748B' }}>
-                              <EditRoundedIcon sx={{ fontSize: 18 }} />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Delete Record">
-                            <IconButton size="small" onClick={() => handleDelete(m.id)} sx={{ color: '#EF4444' }}>
-                              <DeleteRoundedIcon sx={{ fontSize: 18 }} />
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
       </Paper>
 
       {/* 🌟 Simple, Clean, Native Unnati Arts Add / Edit Maintenance Dialog 🌟 */}
@@ -903,10 +1077,11 @@ const Maintenance: React.FC = () => {
         onClose={() => setModalOpen(false)}
         maxWidth="md"
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
             sx: {
-              borderRadius: 4,
+              borderRadius: { xs: 0, sm: 4 },
               boxShadow: '0 20px 40px rgba(0,0,0,0.12)'
             }
           }
@@ -1177,7 +1352,7 @@ const Maintenance: React.FC = () => {
               )}
 
               {/* Upload & Camera Buttons */}
-              <Box sx={{ display: 'flex', gap: 2 }}>
+              <Box sx={{ display: 'flex', gap: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
                 <Button
                   variant="outlined"
                   component="label"
@@ -1250,7 +1425,7 @@ const Maintenance: React.FC = () => {
         </DialogContent>
 
         {/* Clean Dialog Actions */}
-        <DialogActions sx={{ p: 2.5, bgcolor: '#FFFFFF' }}>
+        <DialogActions sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: '#FFFFFF', flexWrap: 'wrap', gap: 1 }}>
           <Button onClick={() => setModalOpen(false)} sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none' }}>
             Cancel
           </Button>
@@ -1281,7 +1456,8 @@ const Maintenance: React.FC = () => {
         onClose={() => setSettleModalOpen(false)}
         maxWidth="xs"
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3.5, p: 1 } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 }, p: { xs: 0.5, sm: 1 } } } }}
       >
         <DialogTitle sx={{ fontWeight: 800, color: '#0F172A', pb: 1 }}>
           Settle Pending Invoice
@@ -1329,7 +1505,7 @@ const Maintenance: React.FC = () => {
             slotProps={{ inputLabel: { shrink: true } }}
           />
         </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2 }}>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 2, flexWrap: 'wrap', gap: 1 }}>
           <Button onClick={() => setSettleModalOpen(false)} sx={{ color: '#64748B', textTransform: 'none' }}>
             Cancel
           </Button>
@@ -1359,7 +1535,8 @@ const Maintenance: React.FC = () => {
         onClose={stopCamera}
         maxWidth="sm"
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3.5, overflow: 'hidden' } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 }, overflow: 'hidden' } } }}
       >
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1 }}>
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
@@ -1413,9 +1590,10 @@ const Maintenance: React.FC = () => {
         onClose={() => setPreviewPhoto(null)}
         maxWidth="md"
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3.5, overflow: 'hidden' } } }}
+        fullScreen={isMobile}
+        slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3.5 }, overflow: 'hidden' } } }}
       >
-        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
             Bill / Receipt Preview
           </Typography>

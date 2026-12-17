@@ -149,7 +149,7 @@ const Dispatch: React.FC = () => {
     <Box sx={{ maxWidth: 1000, margin: '0 auto', p: { xs: 1.5, sm: 2.5, md: 3 } }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, mb: { xs: 2.5, sm: 4 } }}>
         <Box>
-          <Typography variant="h4" sx={{ fontWeight: 'bold' }}>Dispatch &amp; Packing List</Typography>
+          <Typography variant="h4" sx={{ fontWeight: 'bold', fontSize: { xs: '1.35rem', sm: '2rem' } }}>Dispatch &amp; Packing List</Typography>
           <Typography variant="body2" color="text.secondary">Create and download packing list PDFs for clients.</Typography>
         </Box>
       </Box>
@@ -182,7 +182,27 @@ const Dispatch: React.FC = () => {
             </Button>
           </Box>
           
-          <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, mb: 3 }}>
+          <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5, mb: 3 }}>
+            {rows.map((row, idx) => (
+              <Paper key={row.id} elevation={0} sx={{ p: 1.5, borderRadius: 2.5, border: '1px solid', borderColor: 'divider', bgcolor: '#FAFAFA' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>ITEM #{idx + 1}</Typography>
+                  <IconButton color="error" size="small" onClick={() => handleRemoveRow(row.id)} disabled={rows.length === 1}>
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.25 }}>
+                  <TextField size="small" label="Box" placeholder="e.g. V, W, 26" value={row.box} onChange={(e) => handleChange(row.id, 'box', e.target.value)} />
+                  <TextField size="small" label="Code" placeholder="e.g. MD2a" value={row.code} onChange={(e) => handleChange(row.id, 'code', e.target.value)} />
+                  <TextField size="small" label="Sub-Category" placeholder="e.g. (C1, C2)" value={row.subCategory} onChange={(e) => handleChange(row.id, 'subCategory', e.target.value)} sx={{ gridColumn: 'span 2' }} />
+                  <TextField size="small" label="Size" placeholder="e.g. 1200x246x70" value={row.size} onChange={(e) => handleChange(row.id, 'size', e.target.value)} />
+                  <TextField size="small" label="Pcs" type="number" placeholder="e.g. 20" value={row.pcs} onChange={(e) => handleChange(row.id, 'pcs', e.target.value ? Number(e.target.value) : '')} />
+                </Box>
+              </Paper>
+            ))}
+          </Box>
+
+          <TableContainer sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid', borderColor: 'divider', borderRadius: 2, mb: 3 }}>
             <Table size="small" sx={{ minWidth: 650 }}>
               <TableHead sx={{ backgroundColor: 'rgba(0,0,0,0.02)' }}>
                 <TableRow>
@@ -223,7 +243,7 @@ const Dispatch: React.FC = () => {
             </Table>
           </TableContainer>
 
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1.5 }}>
             <Button 
               variant="outlined" 
               color="success" 
@@ -245,7 +265,7 @@ const Dispatch: React.FC = () => {
                   alert('Failed to save');
                 }
               }}
-              sx={{ borderRadius: 8, px: 4 }}
+              sx={{ borderRadius: 8, px: 4, width: { xs: '100%', sm: 'auto' } }}
             >
               Save Items
             </Button>
@@ -255,7 +275,7 @@ const Dispatch: React.FC = () => {
               size="large"
               startIcon={<LocalShippingIcon />} 
               onClick={generatePDF}
-              sx={{ borderRadius: 8, px: 4 }}
+              sx={{ borderRadius: 8, px: 4, width: { xs: '100%', sm: 'auto' } }}
             >
               Download PDF
             </Button>

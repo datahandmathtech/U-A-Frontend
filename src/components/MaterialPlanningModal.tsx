@@ -4,7 +4,7 @@ import {
   Box, Typography, Paper, Table, TableBody, TableCell, TableContainer, TableHead, 
   TableRow, Chip, IconButton, Button, TextField, Select, MenuItem, Dialog, 
   DialogTitle, DialogContent, Autocomplete, CircularProgress, FormControlLabel, 
-  RadioGroup, Radio, Tooltip, Accordion, AccordionSummary, AccordionDetails
+  RadioGroup, Radio, Tooltip, Accordion, AccordionSummary, AccordionDetails, Stack
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CloseIcon from '@mui/icons-material/Close';
@@ -24,6 +24,7 @@ import {
   useReserveProjectMaterialMutation, 
   useCreateInventoryMutation 
 } from '../store/apiSlice';
+import { useResponsive } from '../utils/responsive';
 
 function generateBlockNumbers(startBlock: string, count: number): string[] {
   const trimmed = (startBlock || '').trim();
@@ -46,6 +47,7 @@ function generateBlockNumbers(startBlock: string, count: number): string[] {
 }
 
 export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => void; initialProjectId?: string }> = ({ open, onClose, initialProjectId }) => {
+  const { isMobile, isCompact } = useResponsive();
   const navigate = useNavigate();
   const { data: projects } = useGetProjectsQuery();
   const { data: allInventory, refetch: refetchInventory } = useGetInventoryQuery();
@@ -184,16 +186,27 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
       onClose={onClose} 
       maxWidth="xl" 
       fullWidth 
-      slotProps={{ paper: { sx: { height: { xs: '94dvh', md: '92vh' }, borderRadius: { xs: 2.5, sm: 4 }, bgcolor: '#FAFAFA' } } }}
+      fullScreen={isMobile}
+      slotProps={{
+        paper: {
+          sx: {
+            height: { xs: '100dvh', sm: '94dvh', md: '92dvh' },
+            maxHeight: { xs: '100dvh', sm: 'calc(100dvh - 24px)' },
+            margin: { xs: 0, sm: 1.5, md: 4 },
+            borderRadius: { xs: 0, sm: 3, md: 4 },
+            bgcolor: '#FAFAFA'
+          }
+        }
+      }}
     >
-      <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, bgcolor: '#FFF', borderBottom: '1px solid #eee', py: { xs: 1.5, sm: 2 }, px: { xs: 2, sm: 3 } }}>
+      <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'nowrap', gap: 1, bgcolor: '#FFF', borderBottom: '1px solid #eee', py: { xs: 1.5, sm: 2 }, px: { xs: 1.75, sm: 3 } }}>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography variant="h5" fontWeight="900" color="#0F172A">Project Material Planning</Typography>
+          <Typography variant="h5" fontWeight="900" color="#0F172A" sx={{ fontSize: { xs: '1.1rem', sm: '1.35rem', md: '1.5rem' } }}>Project Material Planning</Typography>
           <Typography variant="caption" color="text.secondary">Enter buy sheets, split multi-blocks, and reserve slab inventory</Typography>
         </Box>
-        <IconButton onClick={onClose} sx={{ bgcolor: '#F1F5F9' }}><CloseIcon /></IconButton>
+        <IconButton aria-label="Close" onClick={onClose} sx={{ bgcolor: '#F1F5F9', minWidth: 40, minHeight: 40, flexShrink: 0 }}><CloseIcon /></IconButton>
       </DialogTitle>
-      <DialogContent sx={{ p: { xs: 1.5, sm: 3, md: 3.5 } }}>
+      <DialogContent sx={{ p: { xs: 1.5, sm: 2.5, md: 3.5 } }}>
         {initialProjectId ? (
           <Paper
             elevation={0}
@@ -225,8 +238,8 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                   }}
                 />
               )}
-              <Box>
-                <Typography variant="h6" fontWeight="900" color="#0F172A" sx={{ lineHeight: 1.2 }}>
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Typography variant="h6" fontWeight="900" color="#0F172A" sx={{ lineHeight: 1.2, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                   {selectedProject?.name || 'Client Project Material Planning'}
                 </Typography>
                 {selectedProject?.clientName && (
@@ -321,14 +334,120 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                     onClose();
                     navigate(`/inventory/ledger/${encodeURIComponent(ledgerKey)}`);
                   }}
-                  sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 800, borderColor: '#0284C7', color: '#0284C7' }}
+                  sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 800, borderColor: '#0284C7', color: '#0284C7', width: { xs: '100%', sm: 'auto' } }}
                 >
                   Open Full Inventory Summary
                 </Button>
               </Box>
+              {isCompact ? (
+                <Stack spacing={1.25}>
+                  {materialsLoading ? (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}><CircularProgress size={24} /></Box>
+                  ) : displayedMaterials && displayedMaterials.length > 0 ? displayedMaterials.map((pm: any) => {
+                    const inv = pm.inventory;
+                    const invId = inv?.id || pm.inventoryId;
+                    const procureNum = Number(pm.procure ?? inv?.procure ?? pm.quantity ?? inv?.quantity ?? 0);
+                    const usedNum = Number(pm.used ?? inv?.used ?? 0);
+                    const balanceNum = Number(pm.balance ?? inv?.balance ?? inv?.quantity ?? pm.quantity ?? 0);
+                    const detectedUnit = (inv?.unit === 'sq_ft' || inv?.unit === 'feet') ? 'Sq. Feet' : 'Inches';
+                    return (
+                      <Paper
+                        key={pm.id}
+                        variant="outlined"
+                        sx={{ p: 1.5, borderRadius: 2.5, bgcolor: '#FFF', borderColor: '#E2E8F0', cursor: invId ? 'pointer' : 'default' }}
+                        onClick={() => {
+                          if (invId) {
+                            onClose();
+                            navigate(`/inventory/item/${invId}`);
+                          }
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 0.75 }}>
+                          <Box sx={{ minWidth: 0, flex: 1 }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0F172A' }}>{pm.inventory?.itemName}</Typography>
+                            <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
+                              {new Date(pm.addedAt || inv?.createdAt || Date.now()).toLocaleDateString('en-GB')} • Block: {pm.inventory?.blockNumber || '-'}
+                            </Typography>
+                          </Box>
+                          {pm.inventory?.jobWorkType === 'client' ? (
+                            <Chip label="Client" size="small" color="info" variant="outlined" sx={{ fontWeight: 700, flexShrink: 0 }} />
+                          ) : (
+                            <Chip label="Unnati Stock" size="small" color="success" variant="outlined" sx={{ fontWeight: 700, flexShrink: 0 }} />
+                          )}
+                        </Box>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 1 }}>
+                          <Chip label={detectedUnit} size="small" sx={{ bgcolor: '#F1F5F9', color: '#334155', fontWeight: 600, fontSize: '0.72rem' }} />
+                          <Chip label={[pm.inventory?.length, pm.inventory?.width, pm.inventory?.thickness].filter(Boolean).join(' x ') || '-'} size="small" sx={{ bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', fontWeight: 600, fontSize: '0.72rem' }} />
+                        </Box>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1, p: 1, bgcolor: '#F8FAFC', borderRadius: 2, mb: 1.25 }}>
+                          <Box><Typography variant="caption" color="#64748B">Procure</Typography><Typography variant="body2" fontWeight={800} color="#0284C7">+{procureNum.toFixed(2)}</Typography></Box>
+                          <Box><Typography variant="caption" color="#64748B">Used</Typography><Typography variant="body2" fontWeight={800} color="#DC2626">-{usedNum.toFixed(2)}</Typography></Box>
+                          <Box><Typography variant="caption" color="#64748B">Balance</Typography><Typography variant="body2" fontWeight={900} color="#059669">{balanceNum.toFixed(2)}</Typography></Box>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }} onClick={(e) => e.stopPropagation()}>
+                          {invId && (
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              startIcon={<VisibilityIcon sx={{ fontSize: 15 }} />}
+                              onClick={() => {
+                                onClose();
+                                navigate(`/inventory/item/${invId}`);
+                              }}
+                              sx={{ flex: 1, textTransform: 'none', fontWeight: 800, fontSize: '0.74rem', borderRadius: 1.5, borderColor: '#0284C7', color: '#0284C7', bgcolor: '#F0F9FF' }}
+                            >
+                              View Ledger (+/-)
+                            </Button>
+                          )}
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            sx={{ textTransform: 'none', fontWeight: 700, minWidth: 0, px: 1.5 }}
+                            onClick={async () => {
+                              if (isEditingRef.current) return;
+                              isEditingRef.current = true;
+                              try {
+                                setClientSlabs([{
+                                  materialName: pm.inventory?.itemName || '',
+                                  blockNo: pm.inventory?.blockNumber || '',
+                                  unit: detectedUnit === 'Inches' ? 'inch' : 'feet',
+                                  length: pm.inventory?.length || '',
+                                  width: pm.inventory?.width || '',
+                                  thickness: pm.inventory?.thickness || '',
+                                  isUnnati: pm.inventory?.jobWorkType !== 'client',
+                                  unnatiId: '',
+                                  unnatiQty: pm.quantity || ''
+                                }]);
+                                await deleteProjectMaterial({ projectId: selectedProjectId, materialId: pm.id }).unwrap();
+                                refetchMaterials();
+                                refetchInventory();
+                              } finally {
+                                isEditingRef.current = false;
+                              }
+                            }}
+                          >
+                            Edit
+                          </Button>
+                          <IconButton color="error" size="small" aria-label="Delete" onClick={async () => {
+                            await deleteProjectMaterial({ projectId: selectedProjectId, materialId: pm.id }).unwrap();
+                            refetchMaterials();
+                            refetchInventory();
+                          }} sx={{ border: '1px solid #FECACA', borderRadius: 1.5, minWidth: 36, minHeight: 36 }}>
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Box>
+                      </Paper>
+                    );
+                  }) : (
+                    <Paper variant="outlined" sx={{ p: 3, textAlign: 'center', borderRadius: 2.5, bgcolor: '#FFF' }}>
+                      <Typography color="textSecondary" sx={{ fontWeight: 500 }}>No materials reserved yet for this project.</Typography>
+                    </Paper>
+                  )}
+                </Stack>
+              ) : (
               <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden', border: '1px solid #E2E8F0', bgcolor: '#FFF', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
                 <TableContainer>
-                  <Table size="small">
+                  <Table size="small" sx={{ minWidth: 920 }}>
                     <TableHead sx={{ bgcolor: '#F8FAFC' }}>
                       <TableRow>
                         <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem' }}>DATE</TableCell>
@@ -474,10 +593,11 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                   </Table>
                 </TableContainer>
               </Paper>
+              )}
             </Box>
 
             {/* ADD NEW MATERIALS SECTION */}
-            <Box sx={{ p: 3, border: '1px solid #E2E8F0', borderRadius: 3.5, bgcolor: '#FFF', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
+            <Box sx={{ p: { xs: 1.5, sm: 2.5, md: 3 }, border: '1px solid #E2E8F0', borderRadius: 3.5, bgcolor: '#FFF', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
               
               {/* BULK BUY-SHEET GENERATOR ACCORDION */}
               <Accordion 
@@ -493,9 +613,9 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                 }}
               >
                 <AccordionSummary expandIcon={<ExpandMoreIcon sx={{ color: '#B45309' }} />}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <BoltIcon sx={{ color: '#D97706' }} />
-                    <Typography fontWeight="800" color="#92400E" sx={{ fontSize: '0.95rem' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, minWidth: 0 }}>
+                    <BoltIcon sx={{ color: '#D97706', flexShrink: 0 }} />
+                    <Typography fontWeight="800" color="#92400E" sx={{ fontSize: { xs: '0.88rem', sm: '0.95rem' } }}>
                       ⚡ Quick Multi-Block Entry (Buy Sheet Auto-Generator)
                     </Typography>
                     <Chip label="e.g. 20 Blocks with same L x W" size="small" sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700, fontSize: '0.72rem' }} />
@@ -505,8 +625,8 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                   <Typography variant="body2" color="#78350F" sx={{ mb: 2 }}>
                     Quickly add multiple blocks from supplier buy sheets where material, length, width, and thickness are identical.
                   </Typography>
-                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(4, 1fr)', md: 'repeat(8, 1fr)' }, gap: 1.5, alignItems: 'center' }}>
-                    <Box sx={{ gridColumn: { xs: 'span 1', sm: 'span 2' } }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))', md: 'repeat(6, minmax(0, 1fr))' }, gap: 1.5, alignItems: 'center' }}>
+                    <Box sx={{ gridColumn: { xs: 'span 2', sm: 'span 2', md: 'span 3' } }}>
                       <Typography variant="caption" fontWeight="bold" color="#64748B">Source</Typography>
                       <RadioGroup row value={bulkForm.isUnnati ? 'unnati' : 'client'} onChange={(e) => setBulkForm({ ...bulkForm, isUnnati: e.target.value === 'unnati' })}>
                         <FormControlLabel value="unnati" control={<Radio size="small" />} label="Unnati" sx={{ mr: 1, '& .MuiTypography-root': { fontSize: '0.8rem', fontWeight: 600 } }} />
@@ -514,7 +634,7 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                       </RadioGroup>
                     </Box>
 
-                    <Box sx={{ gridColumn: { xs: 'span 1', sm: 'span 2' } }}>
+                    <Box sx={{ gridColumn: { xs: 'span 2', sm: 'span 2', md: 'span 3' } }}>
                       <Typography variant="caption" fontWeight="bold" color="#64748B">Material Name</Typography>
                       <TextField size="small" fullWidth placeholder="e.g. Lanka White" value={bulkForm.materialName} onChange={(e) => setBulkForm({ ...bulkForm, materialName: e.target.value })} />
                     </Box>
@@ -559,7 +679,7 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                       onClick={handleApplyBulk}
                       disabled={!bulkForm.materialName || !bulkForm.length || !bulkForm.width}
                       startIcon={<AddIcon />}
-                      sx={{ bgcolor: '#D97706', '&:hover': { bgcolor: '#B45309' }, fontWeight: 800, textTransform: 'none', px: 3, borderRadius: 2 }}
+                      sx={{ bgcolor: '#D97706', '&:hover': { bgcolor: '#B45309' }, fontWeight: 800, textTransform: 'none', px: 3, borderRadius: 2, width: { xs: '100%', sm: 'auto' } }}
                     >
                       Generate {bulkForm.count || 20} Block Rows
                     </Button>
@@ -725,6 +845,57 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                 </Box>
               </Box>
 
+              {isCompact ? (
+                <Stack spacing={1.5} sx={{ mb: 2.5 }}>
+                  {clientSlabs.map((row, idx) => {
+                    const len = Number(row.length || 0);
+                    const wid = Number(row.width || 0);
+                    const rowSqFt = row.unit === 'inch' ? (len * wid) / 144 : (len * wid);
+                    return (
+                      <Paper key={idx} variant="outlined" sx={{ p: 1.5, borderRadius: 2.5, bgcolor: '#FAFAFA', borderColor: '#E2E8F0' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1, gap: 1, flexWrap: 'wrap' }}>
+                          <Chip label={`Row #${idx + 1} • ${rowSqFt.toFixed(2)} Sq.Ft`} size="small" sx={{ fontWeight: 800, bgcolor: rowSqFt > 0 ? '#ECFDF5' : '#F1F5F9', color: rowSqFt > 0 ? '#059669' : '#64748B' }} />
+                          <Box sx={{ display: 'flex', gap: 0.5 }}>
+                            <IconButton size="small" color="primary" aria-label="Duplicate Row" onClick={() => handleDuplicateRow(idx)}>
+                              <ContentCopyIcon fontSize="small" />
+                            </IconButton>
+                            <IconButton
+                              color="error"
+                              size="small"
+                              aria-label="Delete Row"
+                              onClick={() => {
+                                const newSlabs = clientSlabs.filter((_, i) => i !== idx);
+                                setClientSlabs(newSlabs.length ? newSlabs : [{ isUnnati: true, unnatiId: '', unnatiQty: '', materialName: '', blockNo: '', unit: 'inch', length: '', width: '', thickness: '' }]);
+                              }}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Box>
+                        </Box>
+                        <RadioGroup row value={row.isUnnati ? 'unnati' : 'client'} onChange={(e) => {
+                          const newSlabs = [...clientSlabs];
+                          newSlabs[idx].isUnnati = e.target.value === 'unnati';
+                          setClientSlabs(newSlabs);
+                        }} sx={{ mb: 1 }}>
+                          <FormControlLabel value="unnati" control={<Radio size="small" />} label="Unnati" sx={{ mr: 1.5, '& .MuiTypography-root': { fontSize: '0.82rem', fontWeight: 600 } }} />
+                          <FormControlLabel value="client" control={<Radio size="small" />} label="Client" sx={{ '& .MuiTypography-root': { fontSize: '0.82rem', fontWeight: 600 } }} />
+                        </RadioGroup>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.25 }}>
+                          <TextField size="small" fullWidth label="Material Name" placeholder="e.g. Lanka White" value={row.materialName} onChange={e => { const newSlabs = [...clientSlabs]; newSlabs[idx].materialName = e.target.value; setClientSlabs(newSlabs); }} sx={{ gridColumn: 'span 2', bgcolor: '#FFF' }} />
+                          <TextField size="small" fullWidth label="Block No" placeholder="Block No" value={row.blockNo} onChange={e => { const newSlabs = [...clientSlabs]; newSlabs[idx].blockNo = e.target.value; setClientSlabs(newSlabs); }} sx={{ bgcolor: '#FFF' }} />
+                          <Select size="small" fullWidth value={row.unit} onChange={e => { const newSlabs = [...clientSlabs]; newSlabs[idx].unit = e.target.value; setClientSlabs(newSlabs); }} sx={{ bgcolor: '#FFF' }}>
+                            <MenuItem value="inch">Inches</MenuItem>
+                            <MenuItem value="feet">Sq. Feet</MenuItem>
+                          </Select>
+                          <TextField size="small" fullWidth label="Length" type="number" value={row.length} onChange={e => { const newSlabs = [...clientSlabs]; newSlabs[idx].length = e.target.value; setClientSlabs(newSlabs); }} sx={{ bgcolor: '#FFF' }} />
+                          <TextField size="small" fullWidth label="Width" type="number" value={row.width} onChange={e => { const newSlabs = [...clientSlabs]; newSlabs[idx].width = e.target.value; setClientSlabs(newSlabs); }} sx={{ bgcolor: '#FFF' }} />
+                          <TextField size="small" fullWidth label="Thickness (MM)" type="number" value={row.thickness} onChange={e => { const newSlabs = [...clientSlabs]; newSlabs[idx].thickness = e.target.value; setClientSlabs(newSlabs); }} sx={{ gridColumn: 'span 2', bgcolor: '#FFF' }} />
+                        </Box>
+                      </Paper>
+                    );
+                  })}
+                </Stack>
+              ) : (
               <TableContainer sx={{ mb: 3, border: '1px solid #E2E8F0', borderRadius: 2.5, overflowX: 'auto' }}>
                 <Table size="small" sx={{ minWidth: 850 }}>
                   <TableHead sx={{ bgcolor: '#F8FAFC' }}>
@@ -809,14 +980,15 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                   </TableBody>
                 </Table>
               </TableContainer>
+              )}
 
-              <Box sx={{ display: 'flex', gap: 2, justifyContent: 'space-between', alignItems: 'center' }}>
-                <Box sx={{ display: 'flex', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, flexWrap: 'wrap', gap: 1.5, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' } }}>
+                <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap' }}>
                   <Button 
                     variant="outlined" 
                     startIcon={<AddIcon />}
                     onClick={() => setClientSlabs([...clientSlabs, { isUnnati: true, unnatiId: '', unnatiQty: '', materialName: '', blockNo: '', unit: 'inch', length: '', width: '', thickness: '' }])}
-                    sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2 }}
+                    sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2, flex: { xs: '1 1 150px', sm: 'none' } }}
                   >
                     + Add Single Row
                   </Button>
@@ -879,8 +1051,9 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                     fontWeight: 800, 
                     fontSize: '0.95rem',
                     textTransform: 'none', 
-                    px: 4, 
+                    px: { xs: 2.5, sm: 4 }, 
                     py: 1.2, 
+                    width: { xs: '100%', sm: 'auto' },
                     borderRadius: 2.5,
                     boxShadow: '0 4px 12px rgba(5, 150, 105, 0.2)'
                   }}

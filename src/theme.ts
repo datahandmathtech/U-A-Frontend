@@ -36,11 +36,40 @@ let theme = createTheme({
   components: {
     MuiButton: {
       styleOverrides: {
-        root: {
+        root: ({ theme: t }) => ({
           textTransform: 'none',
           borderRadius: 8,
           fontWeight: 600,
-        },
+          [t.breakpoints.down('sm')]: {
+            minHeight: 40,
+          },
+        }),
+        sizeSmall: ({ theme: t }) => ({
+          [t.breakpoints.down('sm')]: {
+            minHeight: 34,
+          },
+        }),
+      },
+    },
+    MuiMenuItem: {
+      styleOverrides: {
+        root: ({ theme: t }) => ({
+          [t.breakpoints.down('sm')]: {
+            whiteSpace: 'normal',
+            wordBreak: 'break-word',
+            minHeight: 42,
+            lineHeight: 1.35,
+          },
+        }),
+      },
+    },
+    MuiTableCell: {
+      styleOverrides: {
+        root: ({ theme: t }) => ({
+          [t.breakpoints.down('sm')]: {
+            padding: '8px 10px',
+          },
+        }),
       },
     },
     MuiCard: {
@@ -117,9 +146,12 @@ let theme = createTheme({
       styleOverrides: {
         root: ({ theme: t }) => ({
           [t.breakpoints.down('sm')]: {
-            padding: '10px 14px',
+            padding: '10px 14px max(12px, env(safe-area-inset-bottom))',
             flexWrap: 'wrap',
             gap: 8,
+            '& > :not(style) ~ :not(style)': {
+              marginLeft: 0,
+            },
           },
         }),
       },

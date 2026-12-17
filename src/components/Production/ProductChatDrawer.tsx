@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dialog, useTheme, useMediaQuery } from '@mui/material';
+import { Dialog, Box, Typography, Button, useTheme, useMediaQuery } from '@mui/material';
 import ChatRoomThread from '../Chat/ChatRoomThread';
 
 interface ProductChatDrawerProps {
@@ -39,9 +39,10 @@ export const ProductChatDrawer: React.FC<ProductChatDrawerProps> = ({
         paper: {
           sx: {
             borderRadius: { xs: 0, sm: 3.5 },
+            margin: { xs: 0, sm: 1.5 },
             overflow: 'hidden',
-            height: { xs: '100dvh', sm: '80vh' },
-            maxHeight: { xs: '100dvh', sm: 680 },
+            height: { xs: '100dvh', sm: '88dvh' },
+            maxHeight: { xs: '100dvh', sm: 'calc(100dvh - 24px)' },
             display: 'flex',
             flexDirection: 'column',
             boxShadow: '0 24px 48px rgba(0,0,0,0.2)'
@@ -49,7 +50,7 @@ export const ProductChatDrawer: React.FC<ProductChatDrawerProps> = ({
         }
       }}
     >
-      {slabId && (
+      {slabId ? (
         <ChatRoomThread
           slabId={slabId}
           projectId={resolvedProjectId}
@@ -61,6 +62,13 @@ export const ProductChatDrawer: React.FC<ProductChatDrawerProps> = ({
           onOpenOrder={onOpenOrder}
           height="100%"
         />
+      ) : (
+        <Box sx={{ p: 3, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+            Chat room unavailable
+          </Typography>
+          <Button variant="outlined" onClick={onClose}>Close</Button>
+        </Box>
       )}
     </Dialog>
   );

@@ -31,6 +31,7 @@ import {
   useSendProductChatMessageMutation,
   useUploadFilesMutation
 } from '../../store/apiSlice';
+import { useResponsive } from '../../utils/responsive';
 
 export interface ReadReceiptItem {
   userId: string;
@@ -110,6 +111,7 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
   onOpenOrder,
   height = '100%'
 }) => {
+  const { isMobile } = useResponsive();
   const currentUser = useSelector((state: any) => state.auth.user);
   const currentUserId = currentUser?.id ? String(currentUser.id) : '';
 
@@ -151,6 +153,16 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
       behavior: isRoomSwitch ? 'auto' : 'smooth'
     });
   }, [messages.length, isActive, slabId]);
+
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!isActive || !container || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      container.scrollTop = container.scrollHeight;
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [isActive, slabId]);
 
   // Reset mark-read key and message search when switching rooms
   useEffect(() => {
@@ -269,6 +281,7 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
           color: '#FFFFFF',
           px: { xs: 1.25, sm: 2 },
           py: { xs: 1, sm: 1.35 },
+          pt: { xs: 'max(10px, env(safe-area-inset-top))', sm: 1.35 },
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -293,7 +306,7 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
           >
             {(title || 'C').charAt(0).toUpperCase()}
           </Avatar>
-          <Box sx={{ minWidth: 0 }}>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
             <Typography
               variant="subtitle1"
               noWrap
@@ -315,6 +328,7 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
           <Tooltip title={isSearchOpen ? 'Hide Message Search' : 'Search Messages'}>
             <IconButton
               size="small"
+              aria-label="Search Messages"
               onClick={() => {
                 setIsSearchOpen((prev) => {
                   if (prev) setMessageSearch('');
@@ -323,6 +337,8 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
               }}
               sx={{
                 color: '#FFFFFF',
+                minWidth: 38,
+                minHeight: 38,
                 bgcolor: isSearchOpen ? 'rgba(255,255,255,0.22)' : 'transparent',
                 '&:hover': { bgcolor: 'rgba(255,255,255,0.16)' }
               }}
@@ -356,7 +372,7 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
             </Tooltip>
           )}
           {onClose && (
-            <IconButton size="small" onClick={onClose} sx={{ color: '#FFFFFF' }}>
+            <IconButton aria-label="Close Chat" size="small" onClick={onClose} sx={{ color: '#FFFFFF', minWidth: 38, minHeight: 38 }}>
               <CloseRoundedIcon />
             </IconButton>
           )}
@@ -367,7 +383,7 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
       {isSearchOpen && (
         <Box
           sx={{
-            px: 2,
+            px: { xs: 1.25, sm: 2 },
             py: 1,
             bgcolor: '#F8FAFC',
             borderBottom: '1px solid #E2E8F0',
@@ -407,7 +423,7 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
               '& .MuiOutlinedInput-root': {
                 bgcolor: '#FFFFFF',
                 borderRadius: 2,
-                fontSize: '0.82rem',
+                fontSize: { xs: '1rem', sm: '0.82rem' },
                 '& fieldset': { borderColor: '#CBD5E1' },
                 '&.Mui-focused fieldset': { borderColor: '#075E54' }
               }
@@ -415,11 +431,12 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
           />
           <IconButton
             size="small"
+            aria-label="Close search"
             onClick={() => {
               setIsSearchOpen(false);
               setMessageSearch('');
             }}
-            sx={{ color: '#64748B' }}
+            sx={{ color: '#64748B', minWidth: 36, minHeight: 36 }}
           >
             <CloseRoundedIcon fontSize="small" />
           </IconButton>
@@ -486,7 +503,7 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
             const isSeenByOthers = readers.length > 0;
 
             const seenTooltipContent = (
-              <Box sx={{ p: 0.5, minWidth: 170 }}>
+              <Box sx={{ p: 0.5, minWidth: 160, maxWidth: 'calc(100vw - 40px)' }}>
                 <Typography
                   variant="caption"
                   sx={{
@@ -602,8 +619,9 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
                             key={`${msg.id}-att-${idx}`}
                             onClick={() => setPreviewImage(resolveFileUrl(imgUrl))}
                             sx={{
-                              width: 150,
-                              height: 112,
+                              width: msg.attachments.length === 1 ? { xs: 210, sm: 240 } : { xs: 'calc(50% - 4px)', sm: 150 },
+                              maxWidth: '100%',
+                              aspectRatio: '4 / 3',
                               borderRadius: 1.75,
                               overflow: 'hidden',
                               cursor: 'pointer',
@@ -656,6 +674,8 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
                         <Tooltip
                           title={seenTooltipContent}
                           arrow
+                          enterTouchDelay={0}
+                          leaveTouchDelay={4000}
                           placement="top-end"
                           slotProps={{
                             tooltip: {
@@ -700,6 +720,8 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
                           <Tooltip
                             title={seenTooltipContent}
                             arrow
+                            enterTouchDelay={0}
+                            leaveTouchDelay={4000}
                             placement="top"
                             slotProps={{
                               tooltip: {
@@ -731,8 +753,10 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
       {attachments.length > 0 && (
         <Box
           sx={{
-            px: 2,
+            px: { xs: 1.25, sm: 2 },
             py: 1,
+            maxHeight: 130,
+            overflowY: 'auto',
             bgcolor: '#F0F2F5',
             borderTop: '1px solid #E2E8F0',
             display: 'flex',
@@ -750,18 +774,21 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
               />
               <IconButton
                 size="small"
+                aria-label="Remove attachment"
                 onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
                 sx={{
                   position: 'absolute',
-                  top: -6,
-                  right: -6,
+                  top: -4,
+                  right: -4,
+                  width: 24,
+                  height: 24,
                   bgcolor: '#EF4444',
                   color: '#FFF',
-                  p: 0.25,
+                  p: 0,
                   '&:hover': { bgcolor: '#DC2626' }
                 }}
               >
-                <CloseRoundedIcon sx={{ fontSize: 12 }} />
+                <CloseRoundedIcon sx={{ fontSize: 14 }} />
               </IconButton>
             </Box>
           ))}
@@ -792,9 +819,10 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
           bgcolor: '#F0F2F5',
           px: { xs: 1, sm: 1.5 },
           py: { xs: 0.9, sm: 1.15 },
+          pb: { xs: 'max(8px, env(safe-area-inset-bottom))', sm: 1.15 },
           display: 'flex',
-          alignItems: 'center',
-          gap: { xs: 0.5, sm: 0.85 },
+          alignItems: 'flex-end',
+          gap: { xs: 0.4, sm: 0.85 },
           borderTop: '1px solid #D1D7DB',
           minWidth: 0,
           flexShrink: 0
@@ -803,9 +831,10 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
         <Tooltip title="Attach Photo">
           <IconButton
             size="small"
+            aria-label="Attach Photo"
             disabled={isUploading}
             onClick={() => galleryInputRef.current?.click()}
-            sx={{ color: '#54656F' }}
+            sx={{ color: '#54656F', minWidth: 38, minHeight: 38 }}
           >
             <AttachFileRoundedIcon fontSize="small" />
           </IconButton>
@@ -814,9 +843,10 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
         <Tooltip title="Take Camera Photo">
           <IconButton
             size="small"
+            aria-label="Take Camera Photo"
             disabled={isUploading}
             onClick={() => cameraInputRef.current?.click()}
-            sx={{ color: '#54656F' }}
+            sx={{ color: '#54656F', minWidth: 38, minHeight: 38 }}
           >
             <PhotoCameraRoundedIcon fontSize="small" />
           </IconButton>
@@ -840,7 +870,7 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
             '& .MuiOutlinedInput-root': {
               bgcolor: '#FFFFFF',
               borderRadius: 3,
-              fontSize: '0.88rem',
+              fontSize: { xs: '1rem', sm: '0.88rem' },
               '& fieldset': { borderColor: 'transparent' },
               '&:hover fieldset': { borderColor: '#CBD5E1' },
               '&.Mui-focused fieldset': { borderColor: '#128C7E' }
@@ -849,6 +879,7 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
         />
 
         <IconButton
+          aria-label="Send message"
           onClick={handleSend}
           disabled={isSending || isUploading || (!messageText.trim() && attachments.length === 0)}
           sx={{
@@ -875,14 +906,15 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
         onClose={() => setPreviewImage(null)}
         maxWidth="md"
         fullWidth
+        fullScreen={isMobile}
         slotProps={{
           paper: {
-            sx: { bgcolor: '#0F172A', borderRadius: 3, overflow: 'hidden' }
+            sx: { bgcolor: '#0F172A', borderRadius: { xs: 0, sm: 3 }, overflow: 'hidden' }
           }
         }}
       >
-        <DialogContent sx={{ p: 1.5, position: 'relative', textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mb: 1 }}>
+        <DialogContent sx={{ p: 1.5, position: 'relative', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1, mb: 1 }}>
             {previewImage && (
               <Button
                 size="small"
@@ -894,16 +926,18 @@ export const ChatRoomThread: React.FC<ChatRoomThreadProps> = ({
                 Download
               </Button>
             )}
-            <IconButton onClick={() => setPreviewImage(null)} sx={{ color: '#FFFFFF' }}>
+            <IconButton aria-label="Close Preview" onClick={() => setPreviewImage(null)} sx={{ color: '#FFFFFF', minWidth: 40, minHeight: 40 }}>
               <CloseRoundedIcon />
             </IconButton>
           </Box>
           {previewImage && (
-            <img
-              src={previewImage}
-              alt="Preview"
-              style={{ maxWidth: '100%', maxHeight: '75vh', borderRadius: 8 }}
-            />
+            <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <img
+                src={previewImage}
+                alt="Preview"
+                style={{ maxWidth: '100%', maxHeight: isMobile ? 'calc(100dvh - 88px)' : '78dvh', borderRadius: 8, objectFit: 'contain' }}
+              />
+            </Box>
           )}
         </DialogContent>
       </Dialog>

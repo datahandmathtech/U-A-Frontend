@@ -18,10 +18,14 @@ import {
   Avatar,
   Chip,
   Tooltip,
-  Badge
+  Badge,
+  Snackbar,
+  Alert
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded';
+import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsActiveRounded';
+import NotificationsOffRoundedIcon from '@mui/icons-material/NotificationsOffRounded';
 import MarkChatUnreadRoundedIcon from '@mui/icons-material/MarkChatUnreadRounded';
 import DoneAllRoundedIcon from '@mui/icons-material/DoneAllRounded';
 import ExpandLess from '@mui/icons-material/ExpandLess';
@@ -41,11 +45,23 @@ import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import ExitToAppRoundedIcon from '@mui/icons-material/ExitToAppRounded';
 import PrecisionManufacturingRoundedIcon from '@mui/icons-material/PrecisionManufacturingRounded';
 import {
+  apiSlice,
   useGetProjectByIdQuery,
   useUpdateProjectMutation,
   useGetAdminChatAlertsQuery
 } from '../../store/apiSlice';
 import { ProductChatDrawer } from '../Production/ProductChatDrawer';
+import { useResponsive } from '../../utils/responsive';
+import {
+  disablePushNotificationsOnLogout,
+  enablePushNotifications,
+  getNotificationPermissionState,
+  isPushNotificationSupported,
+  isSecureContextForPush,
+  sendTestPushNotification,
+  syncExistingPushSubscription,
+  updateAppBadge
+} from '../../utils/pushNotifications';
 
 interface TopbarProps {
   handleDrawerToggle: () => void;
@@ -53,6 +69,7 @@ interface TopbarProps {
 }
 
 const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
+  const { isMobile } = useResponsive();
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -66,6 +83,15 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
   const [activeNotifChat, setActiveNotifChat] = React.useState<any | null>(null);
   const [crmOpen, setCrmOpen] = React.useState(false);
   const [projectOpen, setProjectOpen] = React.useState(false);
+  const [notifPerm, setNotifPerm] = React.useState<NotificationPermission | 'unsupported'>(() =>
+    getNotificationPermissionState()
+  );
+  const [pushBusy, setPushBusy] = React.useState(false);
+  const [pushToast, setPushToast] = React.useState<{
+    open: boolean;
+    message: string;
+    severity: 'success' | 'info' | 'warning' | 'error';
+  }>({ open: false, message: '', severity: 'info' });
 
   const { data: chatAlertsData } = useGetAdminChatAlertsQuery(undefined, {
     skip: !user || user?.role === 'worker',
@@ -73,6 +99,128 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
   });
   const unreadAlerts = chatAlertsData?.alerts || [];
   const totalUnreadChats = chatAlertsData?.totalUnread || 0;
+
+  React.useEffect(() => {
+    setNotifPerm(getNotificationPermissionState());
+    if (!user || user?.role === 'worker') return;
+    void syncExistingPushSubscription().then((synced) => {
+      if (synced) setNotifPerm('granted');
+    });
+  }, [user?.id, user?.role]);
+
+  React.useEffect(() => {
+    if (!user || user?.role === 'worker') {
+      void updateAppBadge(0);
+      return;
+    }
+    if (chatAlertsData && typeof chatAlertsData.totalUnread === 'number') {
+      void updateAppBadge(chatAlertsData.totalUnread);
+    }
+  }, [user?.id, user?.role, chatAlertsData]);
+
+  React.useEffect(() => {
+    if (!user || user?.role === 'worker' || location.pathname === '/') return;
+    const params = new URLSearchParams(location.search);
+    if (params.get('openChat') !== '1' && !params.get('projectId')) return;
+
+    const pId = params.get('projectId') || '';
+    const sId = params.get('slabId') || pId;
+    if (pId) {
+      const matchedAlert = (chatAlertsData?.alerts || []).find((a: any) => String(a.projectId) === pId);
+      setActiveNotifChat(
+        matchedAlert || {
+          projectId: pId,
+          slabId: sId,
+          projectName: 'Unnati Chat'
+        }
+      );
+    }
+    params.delete('openChat');
+    params.delete('projectId');
+    params.delete('slabId');
+    const cleanSearch = params.toString();
+    navigate(`${location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}`, { replace: true });
+  }, [user?.id, user?.role, location.pathname, location.search, chatAlertsData, navigate]);
+
+  React.useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !window.isSecureContext) {
+      return;
+    }
+    const handleSwMessage = (event: MessageEvent) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'PUSH_RECEIVED') {
+        dispatch(apiSlice.util.invalidateTags(['ProductChat']));
+        if (typeof msg.payload?.unreadCount === 'number') {
+          void updateAppBadge(msg.payload.unreadCount);
+        }
+      } else if (msg.type === 'OPEN_CHAT_ROOM') {
+        const pId = msg.projectId ? String(msg.projectId) : '';
+        const sId = msg.slabId ? String(msg.slabId) : pId;
+        dispatch(apiSlice.util.invalidateTags(['ProductChat']));
+        if (pId) {
+          setNotifAnchorEl(null);
+          const matchedAlert = (chatAlertsData?.alerts || []).find(
+            (a: any) => String(a.projectId) === pId
+          );
+          setActiveNotifChat(
+            matchedAlert || {
+              projectId: pId,
+              slabId: sId,
+              projectName: 'Unnati Chat'
+            }
+          );
+        } else {
+          setNotifAnchorEl(null);
+          navigate('/?openChat=1');
+        }
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+  }, [dispatch, navigate, chatAlertsData]);
+
+  const handleEnableMobilePush = async () => {
+    setPushBusy(true);
+    try {
+      const res = await enablePushNotifications();
+      setNotifPerm(getNotificationPermissionState());
+      setPushToast({
+        open: true,
+        message:
+          res.message ||
+          (res.status === 'enabled' ? 'Mobile push alerts enabled!' : 'Could not enable alerts.'),
+        severity:
+          res.status === 'enabled'
+            ? 'success'
+            : res.status === 'denied' || res.status === 'unsupported'
+            ? 'warning'
+            : 'error'
+      });
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleSendTestPush = async () => {
+    setPushBusy(true);
+    try {
+      const res = await sendTestPushNotification();
+      setPushToast({
+        open: true,
+        message: res.message || (res.success ? 'Test notification sent!' : 'Failed to send test alert.'),
+        severity: res.success ? 'success' : 'warning'
+      });
+    } catch {
+      setPushToast({
+        open: true,
+        message: 'Could not send test notification.',
+        severity: 'error'
+      });
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   // Parse path to see if we are on a project/crm details page
   const match = location.pathname.match(/\/(crm|projects)\/([a-fA-F0-9-]+|[0-9a-fA-F]{24})/);
@@ -112,6 +260,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 1.5,
+          minHeight: 44,
+          whiteSpace: 'normal',
           py: 1.25,
           px: 2,
           mx: 1,
@@ -127,22 +277,22 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
           }
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 1, minWidth: 0 }}>
           {isCompleted ? (
-            <Avatar sx={{ width: 26, height: 26, bgcolor: '#ECFDF5', color: '#10B981' }}>
+            <Avatar sx={{ width: 26, height: 26, bgcolor: '#ECFDF5', color: '#10B981', flexShrink: 0 }}>
               <CheckCircleRoundedIcon sx={{ fontSize: 18 }} />
             </Avatar>
           ) : isCurrent ? (
-            <Avatar sx={{ width: 26, height: 26, bgcolor: '#FFF4E5', color: '#C89F5A', border: '1.5px solid #C89F5A' }}>
+            <Avatar sx={{ width: 26, height: 26, bgcolor: '#FFF4E5', color: '#C89F5A', border: '1.5px solid #C89F5A', flexShrink: 0 }}>
               <RadioButtonCheckedRoundedIcon sx={{ fontSize: 18 }} />
             </Avatar>
           ) : (
-            <Avatar sx={{ width: 26, height: 26, bgcolor: '#F1F5F9', color: '#94A3B8', fontSize: '0.75rem', fontWeight: 700 }}>
+            <Avatar sx={{ width: 26, height: 26, bgcolor: '#F1F5F9', color: '#94A3B8', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0 }}>
               {stepNumber}
             </Avatar>
           )}
 
-          <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <Typography
               variant="body2"
               sx={{
@@ -157,11 +307,11 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
         </Box>
 
         {isCompleted ? (
-          <Chip label="Completed" size="small" sx={{ height: 20, fontSize: '0.65rem', fontWeight: 700, bgcolor: '#ECFDF5', color: '#059669' }} />
+          <Chip label="Completed" size="small" sx={{ height: 20, fontSize: '0.65rem', fontWeight: 700, bgcolor: '#ECFDF5', color: '#059669', flexShrink: 0 }} />
         ) : isCurrent ? (
-          <Chip label="In Progress" size="small" sx={{ height: 20, fontSize: '0.65rem', fontWeight: 800, bgcolor: '#FFF4E5', color: '#B38B36', border: '1px solid #FFE0B2' }} />
+          <Chip label="In Progress" size="small" sx={{ height: 20, fontSize: '0.65rem', fontWeight: 800, bgcolor: '#FFF4E5', color: '#B38B36', border: '1px solid #FFE0B2', flexShrink: 0 }} />
         ) : isDirectSkipped ? (
-          <Chip label="Skipped" size="small" sx={{ height: 20, fontSize: '0.65rem', fontWeight: 600, bgcolor: '#F1F5F9', color: '#94A3B8' }} />
+          <Chip label="Skipped" size="small" sx={{ height: 20, fontSize: '0.65rem', fontWeight: 600, bgcolor: '#F1F5F9', color: '#94A3B8', flexShrink: 0 }} />
         ) : null}
       </MenuItem>
     );
@@ -221,6 +371,7 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
 
   const handleLogout = () => {
     handleMenuClose();
+    void disablePushNotificationsOnLogout();
     dispatch(logout());
     navigate('/login');
   };
@@ -275,7 +426,7 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
         </Box>
 
         {/* User Profile & Project Stepper Quick Trigger */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 1.5 }, flexShrink: 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 1.5 }, minWidth: 0 }}>
           {isProjectPage && project && (
             <Chip
               icon={<LayersRoundedIcon sx={{ fontSize: '15px !important', color: '#B38B36 !important' }} />}
@@ -289,7 +440,9 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                 fontSize: '0.78rem',
                 border: '1px solid #C89F5A',
                 cursor: 'pointer',
-                display: { xs: 'none', md: 'flex' },
+                display: { xs: 'none', sm: 'flex' },
+                maxWidth: { sm: 180, md: 240, lg: 320 },
+                overflow: 'hidden',
                 '&:hover': { bgcolor: '#FFF4E5' }
               }}
             />
@@ -344,9 +497,9 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
             slotProps={{
               paper: {
                 sx: {
-                  width: 340,
-                  maxWidth: '92vw',
-                  maxHeight: 440,
+                  width: { xs: 'calc(100vw - 32px)', sm: 340 },
+                  maxWidth: 'calc(100vw - 32px)',
+                  maxHeight: 'min(440px, 80dvh)',
                   borderRadius: 3,
                   p: 0,
                   overflow: 'hidden',
@@ -364,10 +517,12 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                 py: 1.35,
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between'
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 1
               }}
             >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
                 <MarkChatUnreadRoundedIcon fontSize="small" />
                 <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
                   Chat Notifications
@@ -384,6 +539,93 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                   color: '#FFFFFF'
                 }}
               />
+            </Box>
+
+            {/* Mobile Push & App Badge Control Bar */}
+            <Box
+              sx={{
+                px: 1.75,
+                py: 1,
+                bgcolor:
+                  notifPerm === 'granted'
+                    ? '#F0FDF4'
+                    : notifPerm === 'denied' || !isSecureContextForPush()
+                    ? '#FFF7ED'
+                    : '#EFF6FF',
+                borderBottom: '1px solid #E2E8F0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 1,
+                flexWrap: 'wrap'
+              }}
+            >
+              {notifPerm === 'granted' ? (
+                <>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+                    <NotificationsActiveRoundedIcon sx={{ fontSize: 16, color: '#15803D', flexShrink: 0 }} />
+                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#15803D' }}>
+                      Mobile Push &amp; Icon Badge Active
+                    </Typography>
+                  </Box>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    disabled={pushBusy}
+                    onClick={handleSendTestPush}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 700,
+                      fontSize: '0.72rem',
+                      py: 0.25,
+                      px: 1,
+                      minHeight: 28,
+                      borderColor: '#86EFAC',
+                      color: '#15803D',
+                      bgcolor: '#FFFFFF'
+                    }}
+                  >
+                    {pushBusy ? 'Sending...' : 'Test Alert'}
+                  </Button>
+                </>
+              ) : notifPerm === 'denied' ? (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <NotificationsOffRoundedIcon sx={{ fontSize: 16, color: '#C2410C', flexShrink: 0 }} />
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: '#9A3412' }}>
+                    Alerts blocked in browser/app settings
+                  </Typography>
+                </Box>
+              ) : !isPushNotificationSupported() ? (
+                <Typography variant="caption" sx={{ fontWeight: 600, color: '#9A3412' }}>
+                  {!isSecureContextForPush()
+                    ? 'Open over HTTPS (live domain) or localhost for mobile push.'
+                    : 'On iPhone, tap Share → Add to Home Screen first for push alerts.'}
+                </Typography>
+              ) : (
+                <>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#1D4ED8', flex: 1, minWidth: 140 }}>
+                    Get Unnati Chat alerts &amp; app icon badge on phone
+                  </Typography>
+                  <Button
+                    size="small"
+                    variant="contained"
+                    disabled={pushBusy}
+                    onClick={handleEnableMobilePush}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 800,
+                      fontSize: '0.74rem',
+                      py: 0.35,
+                      px: 1.25,
+                      minHeight: 30,
+                      bgcolor: '#075E54',
+                      '&:hover': { bgcolor: '#064E46' }
+                    }}
+                  >
+                    {pushBusy ? 'Enabling...' : 'Enable Alerts'}
+                  </Button>
+                </>
+              )}
             </Box>
 
             <Box sx={{ maxHeight: 360, overflowY: 'auto', p: 1 }}>
@@ -491,8 +733,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
               >
                 {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
               </Avatar>
-              <Box sx={{ display: { xs: 'none', sm: 'flex' }, flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
-                <Typography variant="body2" sx={{ fontWeight: 700, color: '#1E293B', lineHeight: 1.1, fontSize: '0.82rem' }}>
+              <Box sx={{ display: { xs: 'none', sm: 'flex' }, flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', minWidth: 0 }}>
+                <Typography variant="body2" noWrap sx={{ fontWeight: 700, color: '#1E293B', lineHeight: 1.1, fontSize: '0.82rem', maxWidth: { sm: 130, md: 180 } }}>
                   {user?.name || 'User Account'}
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#64748B', lineHeight: 1, fontSize: '0.7rem' }}>
@@ -513,9 +755,9 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
             slotProps={{
               paper: {
                 sx: {
-                  width: { xs: 'calc(100% - 24px)', sm: 360 },
-                  maxWidth: 'calc(100% - 24px)',
-                  maxHeight: '90dvh',
+                  width: { xs: 'calc(100vw - 32px)', sm: 360 },
+                  maxWidth: 'calc(100vw - 32px)',
+                  maxHeight: '88dvh',
                   borderRadius: 3.5,
                   p: 0.5,
                   boxShadow: '0 12px 36px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06)',
@@ -527,14 +769,14 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
             {/* User Profile Card Header */}
             <Box sx={{ p: 2, bgcolor: '#F8FAFC', borderRadius: 2.5, m: 1, mb: 1.5, border: '1px solid #E2E8F0' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <Avatar sx={{ width: 44, height: 44, bgcolor: '#C89F5A', color: '#FFF', fontWeight: 700, fontSize: '1.1rem' }}>
+                <Avatar sx={{ width: 44, height: 44, bgcolor: '#C89F5A', color: '#FFF', fontWeight: 700, fontSize: '1.1rem', flexShrink: 0 }}>
                   {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
                 </Avatar>
-                <Box sx={{ overflow: 'hidden' }}>
-                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.2, noWrap: true }}>
+                <Box sx={{ overflow: 'hidden', flex: 1, minWidth: 0 }}>
+                  <Typography variant="body1" noWrap sx={{ fontWeight: 800, color: '#1E293B', lineHeight: 1.2 }}>
                     {user?.name || 'Logged User'}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748B', display: 'block', noWrap: true }}>
+                  <Typography variant="caption" noWrap sx={{ color: '#64748B', display: 'block' }}>
                     {user?.email || 'admin@unnatiarts.com'}
                   </Typography>
                   <Chip
@@ -561,6 +803,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                         sx={{
                           mx: 1,
                           mb: 0.75,
+                          minHeight: 44,
+                          whiteSpace: 'normal',
                           borderRadius: 2,
                           bgcolor: '#FFFDF5',
                           color: '#B38B36',
@@ -582,6 +826,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                       sx={{
                         mx: 1,
                         mb: 1,
+                        minHeight: 44,
+                        whiteSpace: 'normal',
                         borderRadius: 2,
                         color: '#64748B',
                         fontWeight: 600,
@@ -604,6 +850,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                         sx={{
                           mx: 1,
                           mb: 0.75,
+                          minHeight: 44,
+                          whiteSpace: 'normal',
                           borderRadius: 2,
                           bgcolor: '#FFFDF5',
                           color: '#B38B36',
@@ -625,6 +873,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                       sx={{
                         mx: 1,
                         mb: 1,
+                        minHeight: 44,
+                        whiteSpace: 'normal',
                         borderRadius: 2,
                         color: '#64748B',
                         fontWeight: 600,
@@ -647,8 +897,9 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        minHeight: 44,
                         px: 2,
-                        py: 0.75,
+                        py: 1,
                         cursor: 'pointer',
                         '&:hover': { bgcolor: '#F8FAFC' }
                       }}
@@ -680,8 +931,9 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        minHeight: 44,
                         px: 2,
-                        py: 0.75,
+                        py: 1,
                         cursor: 'pointer',
                         '&:hover': { bgcolor: '#F8FAFC' }
                       }}
@@ -699,6 +951,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                           sx={{
                             mx: 1,
                             my: 0.5,
+                            minHeight: 44,
+                            whiteSpace: 'normal',
                             borderRadius: 2,
                             py: 1,
                             px: 2,
@@ -733,6 +987,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                       sx={{
                         mx: 1,
                         my: 0.5,
+                        minHeight: 44,
+                        whiteSpace: 'normal',
                         borderRadius: 2,
                         bgcolor: '#EEF2FF',
                         color: '#4F46E5',
@@ -756,6 +1012,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
               sx={{
                 mx: 1,
                 my: 0.5,
+                minHeight: 44,
+                whiteSpace: 'normal',
                 borderRadius: 2,
                 color: '#EF4444',
                 fontWeight: 600,
@@ -778,17 +1036,18 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
           onClose={() => setIsDateDialogOpen(false)}
           maxWidth="sm"
           fullWidth
+          fullScreen={isMobile}
           slotProps={{
             paper: {
               sx: {
-                borderRadius: 3.5,
+                borderRadius: { xs: 0, sm: 3.5 },
                 boxShadow: '0 20px 40px rgba(0,0,0,0.12)'
               }
             }
           }}
         >
           <DialogTitle sx={{ fontWeight: 800, color: '#1E293B' }}>Edit Project Dates & Timeline</DialogTitle>
-          <DialogContent dividers sx={{ p: 3 }}>
+          <DialogContent dividers sx={{ p: { xs: 2, sm: 3 } }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
               <TextField
                 label="Project Start Date"
@@ -811,7 +1070,7 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
             </Box>
           </DialogContent>
           <DialogActions sx={{ p: 2, bgcolor: '#F8FAFC' }}>
-            <Button onClick={() => setIsDateDialogOpen(false)} sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none' }}>
+            <Button onClick={() => setIsDateDialogOpen(false)} sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none', minHeight: 42, width: { xs: '100%', sm: 'auto' } }}>
               Cancel
             </Button>
             <Button
@@ -823,6 +1082,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
                 fontWeight: 700,
                 borderRadius: 2,
                 textTransform: 'none',
+                minHeight: 42,
+                width: { xs: '100%', sm: 'auto' },
                 '&:hover': { bgcolor: '#B38B36' }
               }}
             >
@@ -851,6 +1112,22 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
             }}
           />
         )}
+
+        <Snackbar
+          open={pushToast.open}
+          autoHideDuration={4500}
+          onClose={() => setPushToast((prev) => ({ ...prev, open: false }))}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        >
+          <Alert
+            severity={pushToast.severity}
+            variant="filled"
+            onClose={() => setPushToast((prev) => ({ ...prev, open: false }))}
+            sx={{ fontWeight: 700, borderRadius: 2 }}
+          >
+            {pushToast.message}
+          </Alert>
+        </Snackbar>
       </Toolbar>
     </AppBar>
   );

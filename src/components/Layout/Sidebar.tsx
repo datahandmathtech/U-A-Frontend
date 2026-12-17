@@ -11,11 +11,13 @@ import {
   Typography,
   Avatar,
   Chip,
-  Divider
+  Divider,
+  IconButton
 } from '@mui/material';
 import { NavLink } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../../store/authSlice';
+import { disablePushNotificationsOnLogout } from '../../utils/pushNotifications';
 
 // Icons
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
@@ -95,6 +97,7 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, handleDrawerToggle, drawe
   };
 
   const handleLogout = () => {
+    void disablePushNotificationsOnLogout();
     dispatch(logout());
     window.location.href = '/login';
   };
@@ -133,7 +136,7 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, handleDrawerToggle, drawe
       }}
     >
       {/* Brand Header */}
-      <Toolbar sx={{ display: 'flex', alignItems: 'center', px: 2.5, py: 2, mt: 0.5 }}>
+      <Toolbar sx={{ display: 'flex', alignItems: 'center', px: 2.5, py: { xs: 1.25, sm: 2 }, mt: 0 }}>
         <Box
           sx={{
             bgcolor: '#FFFFFF',
@@ -187,7 +190,8 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, handleDrawerToggle, drawe
                       }}
                       sx={{
                         borderRadius: 2.5,
-                        py: 0.85,
+                        minHeight: 44,
+                        py: { xs: 1, sm: 0.85 },
                         px: 1.5,
                         transition: 'all 0.15s ease',
                         '&:hover': {
@@ -241,7 +245,7 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, handleDrawerToggle, drawe
             </ListItemIcon>
             <ListItemText
               primary={<Typography sx={{ fontSize: '0.8rem', fontWeight: 700 }}>Install App</Typography>}
-              secondary={<Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.65rem' }}>PWA Desktop/Mobile</Typography>}
+              secondary={<Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.85)', fontSize: { xs: '0.75rem', sm: '0.68rem' } }}>PWA Desktop/Mobile</Typography>}
             />
           </ListItemButton>
         )}
@@ -255,35 +259,38 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, handleDrawerToggle, drawe
             border: '1px solid rgba(255,255,255,0.1)',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between'
+            justifyContent: 'space-between',
+            gap: 1
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-            <Avatar sx={{ bgcolor: '#C89F5A', width: 32, height: 32, fontWeight: 700, fontSize: '0.82rem' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flex: 1, minWidth: 0 }}>
+            <Avatar sx={{ bgcolor: '#C89F5A', width: 32, height: 32, fontWeight: 700, fontSize: '0.82rem', flexShrink: 0 }}>
               {user?.name?.[0]?.toUpperCase() || 'U'}
             </Avatar>
-            <Box sx={{ overflow: 'hidden' }}>
-              <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.8rem', noWrap: true, color: '#FFF' }}>
+            <Box sx={{ overflow: 'hidden', flex: 1, minWidth: 0 }}>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 700, fontSize: '0.8rem', color: '#FFF' }}>
                 {user?.name || 'User'}
               </Typography>
-              <Typography variant="caption" sx={{ color: '#10B981', display: 'block', fontSize: '0.68rem', fontWeight: 600 }}>
+              <Typography variant="caption" sx={{ color: '#10B981', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>
                 ● Online
               </Typography>
             </Box>
           </Box>
 
-          <ListItemButton
+          <IconButton
+            aria-label="Sign out"
             onClick={handleLogout}
             sx={{
-              p: 0.5,
+              width: 40,
+              height: 40,
               borderRadius: 2,
-              minWidth: 0,
+              flexShrink: 0,
               color: '#EF4444',
               '&:hover': { bgcolor: 'rgba(239, 68, 68, 0.15)' }
             }}
           >
             <LogoutRoundedIcon sx={{ fontSize: 18 }} />
-          </ListItemButton>
+          </IconButton>
         </Box>
       </Box>
     </Box>

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Box, Typography, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Chip, Checkbox, FormControlLabel, Grid, InputAdornment, MenuItem } from '@mui/material';
+import { Box, Typography, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Chip, Checkbox, Grid, MenuItem, Card, Stack } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
 import SettingsIcon from '@mui/icons-material/Settings';
 import { useGetStaffListQuery, useRegisterUserMutation, useEditStaffMutation, useDeleteStaffMutation } from '../store/apiSlice';
+import { useResponsive } from '../utils/responsive';
 
 const MODULES = [
   { label: 'Dashboard Access', path: '/' },
@@ -24,6 +25,7 @@ const MODULES = [
 ];
 
 const AdminConsole: React.FC = () => {
+  const { isMobile, isCompact } = useResponsive();
   const { data: staff, refetch } = useGetStaffListQuery();
   const [registerUser] = useRegisterUserMutation();
   const [editStaff] = useEditStaffMutation();
@@ -97,74 +99,119 @@ const AdminConsole: React.FC = () => {
   return (
     <Box sx={{ p: { xs: 1.5, sm: 2.5, md: 3 }, bgcolor: '#f4f6f8', minHeight: '100vh', borderRadius: { xs: 2, sm: 4 } }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mb: { xs: 2.5, sm: 4 }, color: 'text.primary' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <SettingsIcon sx={{ fontSize: 32, color: 'primary.main' }} />
-          <Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
+          <SettingsIcon sx={{ fontSize: 32, color: 'primary.main', flexShrink: 0 }} />
+          <Box sx={{ minWidth: 0 }}>
             <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: 2, fontWeight: 'bold' }}>SYSTEM ACCESS</Typography>
-            <Typography variant="h4" sx={{ fontWeight: 'bold' }}>Admin Console</Typography>
+            <Typography variant="h4" sx={{ fontWeight: 'bold', fontSize: { xs: '1.45rem', sm: '2.125rem' } }}>Admin Console</Typography>
           </Box>
         </Box>
-        <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen} sx={{ borderRadius: 8, px: 3, py: 1.25, fontWeight: 'bold', color: 'black' }}>
+        <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen} sx={{ borderRadius: 8, px: 3, py: 1.25, fontWeight: 'bold', color: 'black', width: { xs: '100%', sm: 'auto' } }}>
           Create New Access
         </Button>
       </Box>
 
-      <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'rgba(0,0,0,0.1)', borderRadius: 4, bgcolor: '#ffffff' }}>
-        <Table sx={{ minWidth: 620 }}>
-          <TableHead sx={{ backgroundColor: 'rgba(0,0,0,0.02)' }}>
-            <TableRow>
-              <TableCell sx={{ color: 'text.secondary', fontWeight: 'bold', borderBottom: '1px solid rgba(0,0,0,0.1)' }}>USER DETAILS</TableCell>
-              <TableCell sx={{ color: 'text.secondary', fontWeight: 'bold', borderBottom: '1px solid rgba(0,0,0,0.1)' }}>LOGIN IDENTITY</TableCell>
-              <TableCell sx={{ color: 'text.secondary', fontWeight: 'bold', borderBottom: '1px solid rgba(0,0,0,0.1)' }}>MODULES ACCESS</TableCell>
-              <TableCell align="right" sx={{ color: 'text.secondary', fontWeight: 'bold', borderBottom: '1px solid rgba(0,0,0,0.1)' }}>ACTIONS</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {admins.map((user: any) => (
-              <TableRow key={user.id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
-                <TableCell sx={{ borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
-                  <Typography sx={{ fontWeight: 'bold', color: 'text.primary' }}>{user.name}</Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Role: {user.role.toUpperCase()}</Typography>
-                </TableCell>
-                <TableCell sx={{ borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
-                  <Chip label={'@' + (user.staffId || user.email.split('@')[0])} sx={{ bgcolor: 'rgba(255, 179, 54, 0.2)', color: '#B38B36', fontWeight: 'bold' }} size="small" />
-                </TableCell>
-                <TableCell sx={{ borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                    {(user.role === 'admin' || user.role === 'manager') && (!user.modulesAccess || user.modulesAccess.length === 0) ? (
-                      <Chip label="FULL ACCESS" size="small" sx={{ bgcolor: 'rgba(76, 175, 80, 0.2)', color: '#4caf50', fontWeight: 'bold', fontSize: '0.7rem' }} />
-                    ) : (
-                      user.modulesAccess?.map((path: string, i: number) => {
-                        const mod = MODULES.find(m => m.path === path);
-                        return mod ? (
-                          <Chip key={i} label={mod.label.toUpperCase()} size="small" sx={{ bgcolor: 'rgba(0,0,0,0.1)', color: 'text.primary', fontWeight: 'bold', fontSize: '0.7rem' }} />
-                        ) : null;
-                      })
-                    )}
+      {isCompact ? (
+        <Stack spacing={1.5}>
+          {admins.map((user: any) => (
+            <Card key={user.id} elevation={0} sx={{ p: 2, border: '1px solid rgba(0,0,0,0.1)', borderRadius: 3, bgcolor: '#ffffff' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1.25 }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography sx={{ fontWeight: 'bold', color: 'text.primary', wordBreak: 'break-word' }}>{user.name}</Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', mt: 0.5 }}>
+                    <Chip label={'@' + (user.staffId || user.email.split('@')[0])} sx={{ bgcolor: 'rgba(255, 179, 54, 0.2)', color: '#B38B36', fontWeight: 'bold' }} size="small" />
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+                      {user.role.toUpperCase()}
+                    </Typography>
                   </Box>
-                </TableCell>
-                <TableCell align="right" sx={{ borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
-                  <IconButton sx={{ color: 'primary.main', bgcolor: 'rgba(0,0,0,0.04)', mr: 1 }} size="small" onClick={() => handleEdit(user)}>
+                </Box>
+                <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
+                  <IconButton sx={{ color: 'primary.main', bgcolor: 'rgba(0,0,0,0.04)' }} size="small" onClick={() => handleEdit(user)}>
                     <EditIcon fontSize="small" />
                   </IconButton>
                   <IconButton sx={{ color: 'error.main', bgcolor: 'rgba(0,0,0,0.04)' }} size="small" onClick={() => handleDelete(user.id)}>
                     <DeleteIcon fontSize="small" />
                   </IconButton>
-                </TableCell>
-              </TableRow>
-            ))}
-            {admins.length === 0 && (
+                </Box>
+              </Box>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, pt: 1.25, borderTop: '1px solid rgba(0,0,0,0.06)' }}>
+                {(user.role === 'admin' || user.role === 'manager') && (!user.modulesAccess || user.modulesAccess.length === 0) ? (
+                  <Chip label="FULL ACCESS" size="small" sx={{ bgcolor: 'rgba(76, 175, 80, 0.2)', color: '#4caf50', fontWeight: 'bold', fontSize: '0.7rem' }} />
+                ) : (
+                  user.modulesAccess?.map((path: string, i: number) => {
+                    const mod = MODULES.find(m => m.path === path);
+                    return mod ? (
+                      <Chip key={i} label={mod.label.toUpperCase()} size="small" sx={{ bgcolor: 'rgba(0,0,0,0.1)', color: 'text.primary', fontWeight: 'bold', fontSize: '0.68rem' }} />
+                    ) : null;
+                  })
+                )}
+              </Box>
+            </Card>
+          ))}
+          {admins.length === 0 && (
+            <Paper elevation={0} sx={{ p: 3, textAlign: 'center', color: 'text.secondary', borderRadius: 3 }}>
+              No admin users found.
+            </Paper>
+          )}
+        </Stack>
+      ) : (
+        <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'rgba(0,0,0,0.1)', borderRadius: 4, bgcolor: '#ffffff' }}>
+          <Table sx={{ minWidth: 620 }}>
+            <TableHead sx={{ backgroundColor: 'rgba(0,0,0,0.02)' }}>
               <TableRow>
-                <TableCell colSpan={4} align="center" sx={{ py: 3, color: 'text.secondary', borderBottom: 'none' }}>
-                  No admin users found.
-                </TableCell>
+                <TableCell sx={{ color: 'text.secondary', fontWeight: 'bold', borderBottom: '1px solid rgba(0,0,0,0.1)' }}>USER DETAILS</TableCell>
+                <TableCell sx={{ color: 'text.secondary', fontWeight: 'bold', borderBottom: '1px solid rgba(0,0,0,0.1)' }}>LOGIN IDENTITY</TableCell>
+                <TableCell sx={{ color: 'text.secondary', fontWeight: 'bold', borderBottom: '1px solid rgba(0,0,0,0.1)' }}>MODULES ACCESS</TableCell>
+                <TableCell align="right" sx={{ color: 'text.secondary', fontWeight: 'bold', borderBottom: '1px solid rgba(0,0,0,0.1)' }}>ACTIONS</TableCell>
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+            </TableHead>
+            <TableBody>
+              {admins.map((user: any) => (
+                <TableRow key={user.id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
+                  <TableCell sx={{ borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
+                    <Typography sx={{ fontWeight: 'bold', color: 'text.primary' }}>{user.name}</Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>Role: {user.role.toUpperCase()}</Typography>
+                  </TableCell>
+                  <TableCell sx={{ borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
+                    <Chip label={'@' + (user.staffId || user.email.split('@')[0])} sx={{ bgcolor: 'rgba(255, 179, 54, 0.2)', color: '#B38B36', fontWeight: 'bold' }} size="small" />
+                  </TableCell>
+                  <TableCell sx={{ borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                      {(user.role === 'admin' || user.role === 'manager') && (!user.modulesAccess || user.modulesAccess.length === 0) ? (
+                        <Chip label="FULL ACCESS" size="small" sx={{ bgcolor: 'rgba(76, 175, 80, 0.2)', color: '#4caf50', fontWeight: 'bold', fontSize: '0.7rem' }} />
+                      ) : (
+                        user.modulesAccess?.map((path: string, i: number) => {
+                          const mod = MODULES.find(m => m.path === path);
+                          return mod ? (
+                            <Chip key={i} label={mod.label.toUpperCase()} size="small" sx={{ bgcolor: 'rgba(0,0,0,0.1)', color: 'text.primary', fontWeight: 'bold', fontSize: '0.7rem' }} />
+                          ) : null;
+                        })
+                      )}
+                    </Box>
+                  </TableCell>
+                  <TableCell align="right" sx={{ borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
+                    <IconButton sx={{ color: 'primary.main', bgcolor: 'rgba(0,0,0,0.04)', mr: 1 }} size="small" onClick={() => handleEdit(user)}>
+                      <EditIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton sx={{ color: 'error.main', bgcolor: 'rgba(0,0,0,0.04)' }} size="small" onClick={() => handleDelete(user.id)}>
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {admins.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} align="center" sx={{ py: 3, color: 'text.secondary', borderBottom: 'none' }}>
+                    No admin users found.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
 
-      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="md" fullWidth slotProps={{ paper: { sx: { bgcolor: '#ffffff', borderRadius: 4, color: 'text.primary' } } }}>
+      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="md" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { bgcolor: '#ffffff', borderRadius: { xs: 0, sm: 4 }, color: 'text.primary' } } }}>
         <DialogTitle sx={{ borderBottom: '1px solid rgba(0,0,0,0.1)', pb: 2, pt: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
           <Typography variant="h5" fontWeight="bold">{isEditing ? 'Edit Access' : 'Create New Access'}</Typography>
           <Typography variant="caption" color="text.secondary" sx={{ letterSpacing: 1 }}>PERMISSIONS &amp; CREDENTIALS</Typography>
@@ -239,7 +286,7 @@ const AdminConsole: React.FC = () => {
             {MODULES.map((mod, index) => {
               const isChecked = formData.modulesAccess.includes(mod.path);
               return (
-                <Grid xs={12} sm={6} md={4} key={index}>
+                <Grid size={{ xs: 12, sm: 6, md: 4 }} key={index}>
                   <Box 
                     onClick={() => handleToggleModule(mod.path)}
                     sx={{ 
@@ -265,7 +312,7 @@ const AdminConsole: React.FC = () => {
             })}
           </Grid>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 0, borderTop: '1px solid rgba(0,0,0,0.1)' }}>
+        <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: 0, borderTop: '1px solid rgba(0,0,0,0.1)', flexWrap: 'wrap', gap: 1 }}>
           <Button onClick={() => setOpen(false)} sx={{ color: 'text.secondary' }}>Cancel</Button>
           <Button onClick={handleSubmit} variant="contained" color="primary" sx={{ borderRadius: 8, px: 3, fontWeight: 'bold', color: 'black' }}>
             {isEditing ? 'Update Access' : 'Create Access'}
