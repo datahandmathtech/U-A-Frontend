@@ -9,6 +9,7 @@ import {
   Tabs, Tab, CircularProgress, Card, Stack
 } from '@mui/material';
 import { useResponsive } from '../utils/responsive';
+import { getPolishingLabelForSlabs } from '../utils/stageLabels';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
@@ -76,6 +77,9 @@ const StageDetails = () => {
   const stageFormatted = rawStageLower === 'bridge_cutting' || rawStageLower === 'bridge-cutting' || rawStageLower === 'bridge cutting'
     ? 'Bridge Cutting'
     : (stageName ? stageName.charAt(0).toUpperCase() + stageName.slice(1) : '');
+  const stageDisplayLabel = stageFormatted === 'Polishing'
+    ? getPolishingLabelForSlabs(slab ? [slab] : slabs)
+    : stageFormatted;
   
   const slabNameLower = (slab?.name || '').trim().toLowerCase();
   let matchedProduct = project?.quotations?.[0]?.products?.find((p: any) => {
@@ -1386,7 +1390,7 @@ const StageDetails = () => {
           <Box sx={{ minWidth: 0, flex: '1 1 240px' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.25, flexWrap: 'wrap' }}>
               <Typography variant="h5" sx={{ fontWeight: 800, color: '#0F172A', letterSpacing: '-0.3px', textTransform: 'capitalize', fontSize: { xs: '1.2rem', sm: '1.5rem' }, wordBreak: 'break-word' }}>
-                {slab.name} - {stageFormatted} Workspace
+                {slab.name} - {stageDisplayLabel} Workspace
               </Typography>
             </Box>
             

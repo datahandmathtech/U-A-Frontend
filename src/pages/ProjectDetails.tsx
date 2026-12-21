@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Box, Typography, Button, Paper, Stepper, Step, StepLabel, TextField, Divider, Chip, Dialog, DialogTitle, DialogContent, DialogActions, IconButton, Avatar, Select, MenuItem, FormControl, InputLabel, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Autocomplete, Snackbar, createFilterOptions, InputAdornment, Grid, LinearProgress, CircularProgress, Tabs, Tab, Collapse, Checkbox, Radio, RadioGroup, FormControlLabel, Card, Tooltip, Menu, ListItemIcon, ListItemText, Stack } from '@mui/material';
 import { useResponsive } from '../utils/responsive';
+import { formatStageDisplayLabel, getStageColumnMatch } from '../utils/stageLabels';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import FolderSpecialIcon from '@mui/icons-material/FolderSpecial';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -223,22 +224,21 @@ const SlabRow = ({
     : (rawUnit.charAt(0).toUpperCase() + rawUnit.slice(1));
 
   const rawReqStages = Array.isArray(slab.requiredStages) && slab.requiredStages.length > 0
-    ? slab.requiredStages.filter((s: string) => s !== 'Polishing')
+    ? slab.requiredStages.filter((s: string) =>
+        s !== 'Polishing' || !slab.requiredStages.some((rs: string) => rs === 'Polishing - Honed' || rs === 'Polishing - Mirror')
+      )
     : ['Production'];
   const requiredStages = rawReqStages.length > 0 ? rawReqStages : ['Production'];
 
   const handleToggleStage = async (stageKey: string, e: React.MouseEvent | React.ChangeEvent) => {
     e.stopPropagation();
     let newRequired;
-    const isPolishingKey = stageKey.startsWith('Polishing');
-    const isCurrentlyChecked = isPolishingKey
-      ? requiredStages.some((s: string) => s.startsWith('Polishing'))
-      : requiredStages.includes(stageKey);
+    const isCurrentlyChecked = getStageColumnMatch(requiredStages, stageKey);
     
     if (isCurrentlyChecked) {
-      newRequired = requiredStages.filter((s: string) => isPolishingKey ? !s.startsWith('Polishing') : s !== stageKey);
+      newRequired = requiredStages.filter((s: string) => s !== stageKey && !(stageKey === 'Polishing' && s === 'Polishing'));
     } else {
-      newRequired = [...requiredStages.filter((s: string) => isPolishingKey ? !s.startsWith('Polishing') : true), stageKey];
+      newRequired = [...requiredStages.filter((s: string) => s !== 'Polishing'), stageKey];
     }
     try {
       await updateSlab({ id: slab.id, data: { requiredStages: newRequired } }).unwrap();
@@ -249,9 +249,7 @@ const SlabRow = ({
 
   const getStageStatus = (stageKey: string) => {
     const normalizedStageName = stageKey.split(' - ')[0];
-    const isRequired = normalizedStageName === 'Polishing'
-      ? requiredStages.some((s: string) => s.startsWith('Polishing'))
-      : requiredStages.includes(stageKey);
+    const isRequired = getStageColumnMatch(requiredStages, stageKey);
     if (!isRequired) return 'N/A';
 
     const BASE_STAGES = ['Production', 'Bridge Cutting', 'Polishing', 'Packing', 'Dispatch'];
@@ -321,7 +319,8 @@ const SlabRow = ({
   const DEFAULT_STAGE_COLUMNS = [
     { key: 'Production', label: 'Production', route: 'production' },
     { key: 'Bridge Cutting', label: 'Bridge Cutting', route: 'bridge_cutting' },
-    { key: 'Polishing - Honed', label: 'Polishing', route: 'polishing' }
+    { key: 'Polishing - Honed', label: 'Honed', route: 'polishing' },
+    { key: 'Polishing - Mirror', label: 'Mirror', route: 'polishing' }
   ];
   const STAGE_COLUMNS = (activeStageColumns && activeStageColumns.length > 0) ? activeStageColumns : DEFAULT_STAGE_COLUMNS;
 
@@ -437,9 +436,7 @@ const SlabRow = ({
   };
 
   const renderStageControl = (col: { key: string; label: string; route: string }) => {
-    const isChecked = col.key.startsWith('Polishing')
-      ? requiredStages.some((s: string) => s.startsWith('Polishing'))
-      : requiredStages.includes(col.key);
+    const isChecked = getStageColumnMatch(requiredStages, col.key);
 
     if (isPlanningMode) {
       return (
@@ -5004,18 +5001,20 @@ const ProjectDetails: React.FC = () => {
                     const ALL_STAGE_CONFIG = [
                       { key: 'Production', label: 'Production', route: 'production' },
                       { key: 'Bridge Cutting', label: 'Bridge Cutting', route: 'bridge_cutting' },
-                      { key: 'Polishing - Honed', label: 'Polishing', route: 'polishing' }
+                      { key: 'Polishing - Honed', label: 'Honed', route: 'polishing' },
+                      { key: 'Polishing - Mirror', label: 'Mirror', route: 'polishing' },
+                      { key: 'Polishing', label: 'Polishing', route: 'polishing' }
                     ];
 
                     // Dynamically calculate visible stage columns based on all project slabs
                     const activeStageKeys = new Set<string>();
                     (projectSlabs || []).forEach((s: any) => {
+                      const hasSpecificFinish = Array.isArray(s.requiredStages) && s.requiredStages.some((st: string) => st === 'Polishing - Honed' || st === 'Polishing - Mirror');
                       const req = (s.requiredStages && Array.isArray(s.requiredStages) && s.requiredStages.length > 0)
-                        ? s.requiredStages.filter((st: string) => st !== 'Polishing')
+                        ? s.requiredStages.filter((st: string) => !hasSpecificFinish || st !== 'Polishing')
                         : ['Production'];
                       req.forEach((stg: string) => {
-                        if (stg === 'Polishing - Honed' || stg === 'Polishing - Mirror') activeStageKeys.add('Polishing - Honed');
-                        else activeStageKeys.add(stg);
+                        activeStageKeys.add(stg);
                       });
                     });
 
@@ -6493,7 +6492,7 @@ const ProjectDetails: React.FC = () => {
                         sx={{ p: 0, '&.Mui-checked': { color: '#16A34A' } }}
                       />
                       <Typography variant="body2" sx={{ fontWeight: 700, color: isSelected ? '#166534' : '#64748B', fontSize: '0.78rem' }}>
-                        {stage}
+                        {formatStageDisplayLabel(stage)}
                       </Typography>
                     </Box>
                   </Grid>
@@ -7120,7 +7119,7 @@ const ProjectDetails: React.FC = () => {
                               Spec: {sourceSlab?.size || 'Standard Spec'}
                             </Typography>
                             <Typography variant="caption" sx={{ display: 'block', color: '#059669', fontWeight: 700, mt: 0.25 }}>
-                              {((sourceSlab?.requiredStages && sourceSlab.requiredStages.length > 0) ? sourceSlab.requiredStages : (ts?.requiredStages || ['Production', 'Polishing', 'Packing', 'Dispatch'])).join(' → ')}
+                              {((sourceSlab?.requiredStages && sourceSlab.requiredStages.length > 0) ? sourceSlab.requiredStages : (ts?.requiredStages || ['Production', 'Polishing', 'Packing', 'Dispatch'])).map(formatStageDisplayLabel).join(' → ')}
                             </Typography>
                           </Card>
                         ))}
@@ -7166,7 +7165,7 @@ const ProjectDetails: React.FC = () => {
                               </TableCell>
                               <TableCell sx={{ py: 1 }}>
                                 <Typography variant="caption" sx={{ color: '#059669', fontWeight: 700 }}>
-                                  {((sourceSlab?.requiredStages && sourceSlab.requiredStages.length > 0) ? sourceSlab.requiredStages : (ts?.requiredStages || ['Production', 'Polishing', 'Packing', 'Dispatch'])).join(' → ')}
+                                  {((sourceSlab?.requiredStages && sourceSlab.requiredStages.length > 0) ? sourceSlab.requiredStages : (ts?.requiredStages || ['Production', 'Polishing', 'Packing', 'Dispatch'])).map(formatStageDisplayLabel).join(' → ')}
                                 </Typography>
                               </TableCell>
                             </TableRow>

@@ -20,6 +20,7 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import { formatStageDisplayLabel, getPolishingLabelForSlabs } from '../utils/stageLabels';
 
 const STAGES = [
   { name: 'Production', label: 'Production', icon: <PrecisionManufacturingIcon sx={{ fontSize: 24 }} />, color: '#059669', bg: '#ECFDF5' },
@@ -85,6 +86,7 @@ interface SlabApprovalCardProps {
   slab: any;
   slabPieces: any[];
   selectedStageFilter: string;
+  selectedStageLabel: string;
   isCollapsed: boolean;
   pieceSerialMap: Map<string, number>;
   isStageDoneFast: (pieceId: string, stageName: string) => boolean;
@@ -98,6 +100,7 @@ const SlabApprovalCard: React.FC<SlabApprovalCardProps> = React.memo(({
   slab,
   slabPieces,
   selectedStageFilter,
+  selectedStageLabel,
   isCollapsed,
   pieceSerialMap,
   isStageDoneFast,
@@ -167,13 +170,13 @@ const SlabApprovalCard: React.FC<SlabApprovalCardProps> = React.memo(({
               />
               {pendingInSlabForCurrentStage.length === 0 ? (
                 <Chip
-                  label={`✓ ${selectedStageFilter} Done`}
+                  label={`✓ ${selectedStageLabel} Done`}
                   size="small"
                   sx={{ fontWeight: 800, fontSize: '0.78rem', height: 26, bgcolor: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0' }}
                 />
               ) : (
                 <Chip
-                  label={`${pendingInSlabForCurrentStage.length} Pending ${selectedStageFilter}`}
+                  label={`${pendingInSlabForCurrentStage.length} Pending ${selectedStageLabel}`}
                   size="small"
                   sx={{ fontWeight: 800, fontSize: '0.78rem', height: 26, bgcolor: '#FEF3C7', color: '#B45309' }}
                 />
@@ -456,6 +459,17 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
     return projectSlabs.filter((slab: any) => getSlabCategory(slab).toLowerCase() === targetLower);
   }, [projectSlabs, selectedCategory, getSlabCategory]);
 
+  const finishDisplayLabel = useMemo(() => getPolishingLabelForSlabs(scopedProjectSlabs), [scopedProjectSlabs]);
+  const stagesForCards = useMemo(
+    () => STAGES.map((s) => (s.name === 'Polishing - Honed' ? { ...s, label: finishDisplayLabel } : s)),
+    [finishDisplayLabel]
+  );
+  const getStageUiLabel = useCallback(
+    (stageKey: string) => (stageKey === 'Polishing - Honed' ? finishDisplayLabel : formatStageDisplayLabel(stageKey)),
+    [finishDisplayLabel]
+  );
+  const selectedStageLabel = getStageUiLabel(selectedStageFilter);
+
   // Precompute Stage Done Map for O(1) Instant Lookups
   const stageDoneMap = useMemo(() => {
     const map = new Map<string, boolean>();
@@ -574,7 +588,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
   const toggleKey = useCallback((pieceId: string, stage: string) => {
     if (isStageDoneFast(pieceId, stage)) return;
     if (stage !== 'Production' && !isStageDoneFast(pieceId, 'Production')) {
-      setToast({ open: true, message: 'Please complete Production first before approving ' + stage.replace(' - Honed', ''), severity: 'error' });
+      setToast({ open: true, message: 'Please complete Production first before approving ' + getStageUiLabel(stage), severity: 'error' });
       return;
     }
     const key = pieceId + '__' + stage;
@@ -584,7 +598,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
       else next.add(key);
       return next;
     });
-  }, [isStageDoneFast]);
+  }, [isStageDoneFast, getStageUiLabel]);
 
   // Toggle piece for current active filter stage (or next pending stage)
   const togglePieceActiveStage = useCallback((piece: any, slab: any) => {
@@ -618,7 +632,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
 
     if (targetKeys.length === 0) {
       if (selectedStageFilter !== 'Production') {
-        setToast({ open: true, message: `Please complete Production first before approving ${selectedStageFilter.replace(' - Honed', '')}`, severity: 'error' });
+        setToast({ open: true, message: `Please complete Production first before approving ${selectedStageLabel}`, severity: 'error' });
       }
       return;
     }
@@ -763,11 +777,11 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
 
     if (eligibleKeys.length === 0) {
       if (skippedPrereq > 0) {
-        setToast({ open: true, message: `Range #${start}–#${end}: complete Production first before approving ${selectedStageFilter.replace(' - Honed', '')}!`, severity: 'error' });
+        setToast({ open: true, message: `Range #${start}–#${end}: complete Production first before approving ${selectedStageLabel}!`, severity: 'error' });
       } else if (skippedDone > 0) {
-        setToast({ open: true, message: `Range #${start}–#${end}: all ${skippedDone} piece(s) are already completed for ${selectedStageFilter.replace(' - Honed', '')}.`, severity: 'success' });
+        setToast({ open: true, message: `Range #${start}–#${end}: all ${skippedDone} piece(s) are already completed for ${selectedStageLabel}.`, severity: 'success' });
       } else if (skippedStageNotRequired > 0) {
-        setToast({ open: true, message: `Range #${start}–#${end} does not require ${selectedStageFilter.replace(' - Honed', '')}.`, severity: 'error' });
+        setToast({ open: true, message: `Range #${start}–#${end} does not require ${selectedStageLabel}.`, severity: 'error' });
       } else {
         setToast({ open: true, message: `No matching pieces found in range #${start}–#${end}.`, severity: 'error' });
       }
@@ -812,9 +826,9 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
 
     if (targetKeys.length === 0) {
       if (selectedStageFilter !== 'Production' && (scopedStagePendingMap.get(selectedStageFilter) || []).length > 0) {
-        setToast({ open: true, message: `Please complete Production first before approving ${selectedStageFilter.replace(' - Honed', '')}!`, severity: 'error' });
+        setToast({ open: true, message: `Please complete Production first before approving ${selectedStageLabel}!`, severity: 'error' });
       } else {
-        setToast({ open: true, message: `No pending pieces for ${selectedStageFilter}!`, severity: 'success' });
+        setToast({ open: true, message: `No pending pieces for ${selectedStageLabel}!`, severity: 'success' });
       }
       return;
     }
@@ -1206,7 +1220,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
           </Typography>
 
           <Grid container spacing={2}>
-            {STAGES.map(stg => {
+            {stagesForCards.map(stg => {
               const isSelected = selectedStageFilter === stg.name;
               const pendingCount = (scopedStagePendingMap.get(stg.name) || []).length;
 
@@ -1292,7 +1306,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
               <Box component="span" sx={{ bgcolor: '#059669', color: '#FFF', borderRadius: '50%', width: 26, height: 26, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem' }}>
                 2
               </Box>
-              Tap Pieces to Approve for {selectedStageFilter}
+              Tap Pieces to Approve for {selectedStageLabel}
               {selectedCategory !== 'All' ? ` (${selectedCategory})` : ''}:
             </Typography>
 
@@ -1413,8 +1427,8 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                   }}
                 >
                   {isCurrentStageAllSelected 
-                    ? `Deselect All ${selectedStageFilter}` 
-                    : `✓ Select All ${selectedStageFilter} (${currentStagePendingCount})`}
+                    ? `Deselect All ${selectedStageLabel}` 
+                    : `✓ Select All ${selectedStageLabel} (${currentStagePendingCount})`}
                 </Button>
               </Box>
             )}
@@ -1448,7 +1462,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                     {selectedKeys.size} Selected
                   </Typography>
                   <Typography variant="body2" sx={{ color: '#94A3B8', fontWeight: 600 }}>
-                    {uniquePieceCount} Piece{uniquePieceCount > 1 ? 's' : ''} in {selectedStageFilter}
+                    {uniquePieceCount} Piece{uniquePieceCount > 1 ? 's' : ''} in {selectedStageLabel}
                   </Typography>
                 </Box>
               </Box>
@@ -1535,7 +1549,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
             👆 Step 1 me se kisi ek Stage par tap karein
           </Typography>
           <Typography variant="body1" sx={{ color: '#64748B', maxWidth: 480, mx: 'auto', fontWeight: 500 }}>
-            Upar diye gaye <b>Production</b> ya <b>Polishing</b> card par click karke pieces load karein.
+            Upar diye gaye <b>Production</b> ya <b>{finishDisplayLabel}</b> card par click karke pieces load karein.
           </Typography>
         </Paper>
       ) : (() => {
@@ -1596,6 +1610,7 @@ const ManualApproval: React.FC<ManualApprovalProps> = ({ initialProjectId, initi
                 slab={slab}
                 slabPieces={slabPieces}
                 selectedStageFilter={selectedStageFilter}
+                selectedStageLabel={selectedStageLabel}
                 isCollapsed={collapsedSlabIds.has(slab.id)}
                 pieceSerialMap={pieceSerialMap}
                 isStageDoneFast={isStageDoneFast}

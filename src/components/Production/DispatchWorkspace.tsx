@@ -3,9 +3,12 @@ import {
   Box, Typography, Paper, Grid, Button, Chip, TextField,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Checkbox, IconButton, InputAdornment, Snackbar, Alert, Divider,
-  Dialog, DialogTitle, DialogContent, DialogActions, Tooltip, Card, Stack
+  Dialog, DialogTitle, DialogContent, DialogActions, Tooltip, Card, Stack, Collapse
 } from '@mui/material';
 import { useResponsive } from '../../utils/responsive';
+import { getPolishingLabelForSlabs } from '../../utils/stageLabels';
+import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
+import KeyboardArrowUpRoundedIcon from '@mui/icons-material/KeyboardArrowUpRounded';
 import DirectionsCarRoundedIcon from '@mui/icons-material/DirectionsCarRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
@@ -62,6 +65,174 @@ const getLocalTimeString = () => {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+interface DirectStonePiecePickerProps {
+  stone: any;
+  selectedPieceIdSet: Set<string>;
+  dispatchedPieceBatchMap: Map<string, { batchNumber: number; vehicleNumber: string }>;
+  rangeState: { from: string; to: string };
+  onRangeChange: (field: 'from' | 'to', value: string) => void;
+  onApplyRange: () => void;
+  onTogglePiece: (pieceId: string) => void;
+  onSelectAllReadyInStone: () => void;
+  onClearStoneSelection: () => void;
+}
+
+const DirectStonePiecePicker: React.FC<DirectStonePiecePickerProps> = ({
+  stone,
+  selectedPieceIdSet,
+  dispatchedPieceBatchMap,
+  rangeState,
+  onRangeChange,
+  onApplyRange,
+  onTogglePiece,
+  onSelectAllReadyInStone,
+  onClearStoneSelection
+}) => {
+  const pieces: any[] = stone.pieces || [];
+  const readyPieces = pieces.filter((p) => !dispatchedPieceBatchMap.has(p.id));
+  const selectedInStoneCount = readyPieces.filter((p) => selectedPieceIdSet.has(p.id)).length;
+
+  return (
+    <Box sx={{ p: { xs: 1.25, sm: 1.75 }, bgcolor: '#F8FAFC', borderTop: '1px solid #E2E8F0' }}>
+      {/* Range & Quick Select Bar */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
+        <Typography variant="caption" sx={{ fontWeight: 800, color: '#0F172A' }}>
+          Internal Pieces in {stone.boxName} ({selectedInStoneCount}/{readyPieces.length} Ready Selected
+          {pieces.length > readyPieces.length ? ` • ${pieces.length - readyPieces.length} Sent` : ''})
+        </Typography>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+          {readyPieces.length > 1 && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, bgcolor: '#FFFFFF', px: 1, py: 0.35, borderRadius: 2, border: '1px solid #CBD5E1' }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#475569' }}>#</Typography>
+              <TextField
+                size="small"
+                type="number"
+                placeholder="1"
+                value={rangeState.from}
+                onChange={(e) => onRangeChange('from', e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') onApplyRange();
+                }}
+                slotProps={{ htmlInput: { min: 1, max: pieces.length } }}
+                sx={{ width: 62, '& .MuiOutlinedInput-root': { height: 28, fontSize: '0.78rem', fontWeight: 700 } }}
+              />
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B' }}>to</Typography>
+              <TextField
+                size="small"
+                type="number"
+                placeholder={String(pieces.length)}
+                value={rangeState.to}
+                onChange={(e) => onRangeChange('to', e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') onApplyRange();
+                }}
+                slotProps={{ htmlInput: { min: 1, max: pieces.length } }}
+                sx={{ width: 62, '& .MuiOutlinedInput-root': { height: 28, fontSize: '0.78rem', fontWeight: 700 } }}
+              />
+              <Button
+                size="small"
+                variant="contained"
+                onClick={onApplyRange}
+                sx={{ minHeight: 28, px: 1.25, py: 0.25, fontSize: '0.74rem', fontWeight: 800, textTransform: 'none', bgcolor: '#0284C7', boxShadow: 'none' }}
+              >
+                Pick Range
+              </Button>
+            </Box>
+          )}
+
+          {readyPieces.length > 0 && (
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={selectedInStoneCount === readyPieces.length ? onClearStoneSelection : onSelectAllReadyInStone}
+              sx={{
+                minHeight: 28,
+                px: 1.25,
+                py: 0.25,
+                fontSize: '0.74rem',
+                fontWeight: 800,
+                textTransform: 'none',
+                borderColor: '#059669',
+                color: '#059669',
+                bgcolor: '#FFFFFF'
+              }}
+            >
+              {selectedInStoneCount === readyPieces.length ? 'Clear Stone' : `Select All Ready (${readyPieces.length})`}
+            </Button>
+          )}
+        </Box>
+      </Box>
+
+      {/* Individual Piece Grid */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, maxHeight: 320, overflowY: 'auto', pr: 0.25 }}>
+        {pieces.map((p: any, idx: number) => {
+          const sentInfo = dispatchedPieceBatchMap.get(p.id);
+          const isPieceSent = Boolean(sentInfo);
+          const isPieceSelected = !isPieceSent && selectedPieceIdSet.has(p.id);
+          const pieceArea = parsePieceArea(p.size || stone.boxSize).toFixed(2);
+          const serialNo = idx + 1;
+
+          return (
+            <Box
+              key={p.id || idx}
+              onClick={() => {
+                if (!isPieceSent) onTogglePiece(p.id);
+              }}
+              sx={{
+                p: 1,
+                borderRadius: 2,
+                border: '1.5px solid',
+                borderColor: isPieceSent ? '#E2E8F0' : isPieceSelected ? '#059669' : '#CBD5E1',
+                bgcolor: isPieceSent ? '#F1F5F9' : isPieceSelected ? '#ECFDF5' : '#FFFFFF',
+                opacity: isPieceSent ? 0.72 : 1,
+                cursor: isPieceSent ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 0.75,
+                transition: 'all 0.12s ease',
+                '&:hover': isPieceSent ? undefined : { borderColor: '#059669' }
+              }}
+            >
+              <Checkbox
+                size="small"
+                checked={isPieceSelected || isPieceSent}
+                disabled={isPieceSent}
+                sx={{ p: 0.25, color: '#94A3B8', '&.Mui-checked': { color: isPieceSent ? '#64748B' : '#059669' } }}
+              />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 0.5, flexWrap: 'wrap' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#0F172A', wordBreak: 'break-word' }}>
+                    #{serialNo} • {p.productName || `${stone.boxName}.${serialNo}`}
+                  </Typography>
+                  {isPieceSent ? (
+                    <Chip
+                      label={`Sent (${sentInfo?.vehicleNumber || `Batch #${sentInfo?.batchNumber}`})`}
+                      size="small"
+                      sx={{ height: 18, fontSize: '0.64rem', fontWeight: 800, bgcolor: '#DCFCE7', color: '#166534' }}
+                    />
+                  ) : (
+                    <Chip
+                      label={`${pieceArea} Sq.Ft`}
+                      size="small"
+                      sx={{ height: 18, fontSize: '0.65rem', fontWeight: 800, bgcolor: isPieceSelected ? '#D1FAE5' : '#EFF6FF', color: isPieceSelected ? '#065F46' : '#1D4ED8' }}
+                    />
+                  )}
+                </Box>
+                {p.size && (
+                  <Typography variant="caption" sx={{ display: 'block', color: '#64748B', fontSize: '0.7rem', fontWeight: 600, mt: 0.2 }}>
+                    {p.size}
+                  </Typography>
+                )}
+              </Box>
+            </Box>
+          );
+        })}
+      </Box>
+    </Box>
+  );
 };
 
 const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
@@ -124,6 +295,10 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
 
   const hasPolishingStage = useMemo(() => {
     return sourceSlabs.some((s: any) => Array.isArray(s.requiredStages) && s.requiredStages.some((st: string) => st.startsWith('Polishing')));
+  }, [sourceSlabs]);
+
+  const polishingDisplayLabel = useMemo(() => {
+    return getPolishingLabelForSlabs(sourceSlabs);
   }, [sourceSlabs]);
 
   // Derive packed boxes from production logs with stage Packing, OR Direct Main Stones when project has no Packing stage
@@ -215,7 +390,10 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
           });
 
           if (readyPieces.length === 0) return null;
-          const stoneArea = readyPieces.reduce((sum: number, p: any) => sum + parsePieceArea(p.size || s.size), 0);
+          const sortedReadyPieces = [...readyPieces].sort(
+            (a: any, b: any) => (Number(a.pieceNumber) || 0) - (Number(b.pieceNumber) || 0)
+          );
+          const stoneArea = sortedReadyPieces.reduce((sum: number, p: any) => sum + parsePieceArea(p.size || s.size), 0);
           const cleanSpec = (s.size || 'Standard').split('(')[0].trim();
 
           return {
@@ -224,9 +402,9 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
             boxNumber: idx + 1,
             boxName: s.name || `Stone ${idx + 1}`,
             boxSize: cleanSpec,
-            pieceIds: readyPieces.map((p: any) => p.id),
-            pieces: readyPieces,
-            pieceCount: readyPieces.length,
+            pieceIds: sortedReadyPieces.map((p: any) => p.id),
+            pieces: sortedReadyPieces,
+            pieceCount: sortedReadyPieces.length,
             area: stoneArea.toFixed(2),
             isDirectStone: true,
             packedOn: 'Ready for Direct Truck Load'
@@ -294,32 +472,78 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
     return validBatches.map((b: any, i: number) => ({ ...b, batchNumber: i + 1 }));
   }, [productionLogs, allPieces, slab]);
 
-  // Set of box names that are already dispatched across any batch
+  const dispatchedPieceBatchMap = useMemo(() => {
+    const map = new Map<string, { batchNumber: number; vehicleNumber: string }>();
+    dispatchBatches.forEach((batch: any) => {
+      (batch.pieceIds || []).forEach((pid: string) => {
+        if (!map.has(pid)) {
+          map.set(pid, {
+            batchNumber: batch.batchNumber,
+            vehicleNumber: batch.vehicleNumber || 'Vehicle'
+          });
+        }
+      });
+    });
+    return map;
+  }, [dispatchBatches]);
+
+  // Set of box/stone names that are FULLY dispatched across any batch
   const dispatchedBoxNames = useMemo(() => {
     const set = new Set<string>();
-    dispatchBatches.forEach((batch: any) => {
-      batch.boxCodes.forEach((code: string) => set.add(code));
-    });
-    // Also include any boxes where all pieceIds are covered by dispatch batches
-    const dispatchedPieceIdSet = new Set(dispatchBatches.flatMap((b: any) => b.pieceIds));
+    if (!isDirectDispatchMode) {
+      dispatchBatches.forEach((batch: any) => {
+        batch.boxCodes.forEach((code: string) => set.add(code));
+      });
+    }
     packedBoxes.forEach((b: any) => {
-      if (b.pieceIds.length > 0 && b.pieceIds.every((pid: string) => dispatchedPieceIdSet.has(pid))) {
+      if (b.pieceIds.length > 0 && b.pieceIds.every((pid: string) => dispatchedPieceBatchMap.has(pid))) {
         set.add(b.boxName);
       }
     });
     return set;
-  }, [dispatchBatches, packedBoxes]);
+  }, [dispatchBatches, packedBoxes, dispatchedPieceBatchMap, isDirectDispatchMode]);
 
-  // Selected boxes to dispatch for current vehicle
+  // Selected boxes (Packed Boxes mode) OR individual internal pieces (Direct Dispatch mode)
   const [selectedBoxNames, setSelectedBoxNames] = useState<string[]>([]);
+  const [selectedDirectPieceIds, setSelectedDirectPieceIds] = useState<string[]>([]);
+  const [expandedStoneIds, setExpandedStoneIds] = useState<Record<string, boolean>>({});
+  const [stoneRangeMap, setStoneRangeMap] = useState<Record<string, { from: string; to: string }>>({});
 
-  // Auto-select first undispatched box if available
+  const selectedDirectPieceIdSet = useMemo(() => new Set(selectedDirectPieceIds), [selectedDirectPieceIds]);
+
+  // Prune any direct piece IDs that became dispatched
+  React.useEffect(() => {
+    if (!isDirectDispatchMode) return;
+    setSelectedDirectPieceIds((prev) => prev.filter((id) => !dispatchedPieceBatchMap.has(id)));
+  }, [isDirectDispatchMode, dispatchedPieceBatchMap]);
+
+  // Auto-select first undispatched box ONLY in Packed mode (or single-piece direct stone); keep multi-piece stones openable for granular pick
   React.useEffect(() => {
     const undispatched = packedBoxes.filter((b: any) => !dispatchedBoxNames.has(b.boxName));
+    if (isDirectDispatchMode) {
+      if (undispatched.length === 1 && (undispatched[0].pieces?.length || 0) > 1) {
+        setExpandedStoneIds((prev) =>
+          Object.keys(prev).length === 0 ? { [undispatched[0].logId]: true } : prev
+        );
+      } else if (
+        undispatched.length > 0 &&
+        selectedDirectPieceIds.length === 0 &&
+        undispatched.every((b: any) => (b.pieces?.length || 0) <= 1)
+      ) {
+        const firstReadyIds = (undispatched[0].pieces || [])
+          .filter((p: any) => !dispatchedPieceBatchMap.has(p.id))
+          .map((p: any) => p.id);
+        if (firstReadyIds.length > 0) {
+          setSelectedDirectPieceIds(firstReadyIds);
+        }
+      }
+      return;
+    }
+
     if (undispatched.length > 0 && selectedBoxNames.length === 0) {
       setSelectedBoxNames([undispatched[0].boxName]);
     }
-  }, [packedBoxes, dispatchedBoxNames]);
+  }, [packedBoxes, dispatchedBoxNames, isDirectDispatchMode]);
 
   // Form State for Vehicle Details
   const [vehicleNumber, setVehicleNumber] = useState('');
@@ -349,18 +573,73 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
     }
   }, [dispatchBatches.length]);
 
-  // Calculations for selected boxes
+  // Shared helper returning piece-level readiness & selection metrics for a direct stone or packed box
+  const getStoneSelectionState = (b: any) => {
+    const pieces: any[] = b.pieces || [];
+    const readyPieces = b.isDirectStone
+      ? pieces.filter((p: any) => !dispatchedPieceBatchMap.has(p.id))
+      : pieces;
+    const readyPieceIds = readyPieces.map((p: any) => p.id);
+    const dispatchedCount = b.isDirectStone ? pieces.length - readyPieces.length : 0;
+    const selectedPiecesInStone = b.isDirectStone
+      ? readyPieces.filter((p: any) => selectedDirectPieceIdSet.has(p.id))
+      : (selectedBoxNames.includes(b.boxName) ? pieces : []);
+
+    const isDispatched = dispatchedBoxNames.has(b.boxName) || (b.isDirectStone && readyPieces.length === 0);
+    const isPartiallyDispatched = b.isDirectStone && dispatchedCount > 0 && readyPieces.length > 0;
+    const isChecked = b.isDirectStone
+      ? (!isDispatched && readyPieceIds.length > 0 && selectedPiecesInStone.length === readyPieceIds.length)
+      : selectedBoxNames.includes(b.boxName);
+    const isIndeterminate = b.isDirectStone && selectedPiecesInStone.length > 0 && selectedPiecesInStone.length < readyPieceIds.length;
+
+    const readyArea = readyPieces.reduce((sum: number, p: any) => sum + parsePieceArea(p.size || b.boxSize), 0);
+    const selectedAreaInStone = selectedPiecesInStone.reduce((sum: number, p: any) => sum + parsePieceArea(p.size || b.boxSize), 0);
+
+    return {
+      readyPieces,
+      readyPieceIds,
+      dispatchedCount,
+      selectedPiecesInStone,
+      isDispatched,
+      isPartiallyDispatched,
+      isChecked,
+      isIndeterminate,
+      readyArea,
+      selectedAreaInStone
+    };
+  };
+
+  // Calculations for selected boxes / pieces
   const selectedBoxes = useMemo(() => {
+    if (isDirectDispatchMode) {
+      return packedBoxes.filter((b: any) =>
+        (b.pieces || []).some((p: any) => !dispatchedPieceBatchMap.has(p.id) && selectedDirectPieceIdSet.has(p.id))
+      );
+    }
     return packedBoxes.filter((b: any) => selectedBoxNames.includes(b.boxName));
-  }, [packedBoxes, selectedBoxNames]);
+  }, [packedBoxes, selectedBoxNames, isDirectDispatchMode, selectedDirectPieceIdSet, dispatchedPieceBatchMap]);
 
   const selectedPiecesCount = useMemo(() => {
+    if (isDirectDispatchMode) {
+      return selectedDirectPieceIds.length;
+    }
     return selectedBoxes.reduce((acc: number, b: any) => acc + (b.pieceCount || 0), 0);
-  }, [selectedBoxes]);
+  }, [selectedBoxes, isDirectDispatchMode, selectedDirectPieceIds]);
 
   const selectedArea = useMemo(() => {
+    if (isDirectDispatchMode) {
+      let sum = 0;
+      packedBoxes.forEach((b: any) => {
+        (b.pieces || []).forEach((p: any) => {
+          if (!dispatchedPieceBatchMap.has(p.id) && selectedDirectPieceIdSet.has(p.id)) {
+            sum += parsePieceArea(p.size || b.boxSize);
+          }
+        });
+      });
+      return sum.toFixed(2);
+    }
     return selectedBoxes.reduce((acc: number, b: any) => acc + parseFloat(b.area || 0), 0).toFixed(2);
-  }, [selectedBoxes]);
+  }, [selectedBoxes, isDirectDispatchMode, packedBoxes, selectedDirectPieceIdSet, dispatchedPieceBatchMap]);
 
   const totalProjectArea = useMemo(() => {
     return allPieces.reduce((sum: number, p: any) => sum + parsePieceArea(p.size || slab?.size), 0).toFixed(2);
@@ -376,9 +655,26 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
     return packedBoxes.filter((b: any) => !dispatchedBoxNames.has(b.boxName));
   }, [packedBoxes, dispatchedBoxNames]);
 
-  const isAllUndispatchedSelected = undispatchedBoxes.length > 0 && selectedBoxNames.length === undispatchedBoxes.length;
+  const totalReadyDirectPieceIds = useMemo(() => {
+    if (!isDirectDispatchMode) return [] as string[];
+    return packedBoxes.flatMap((b: any) =>
+      (b.pieces || []).filter((p: any) => !dispatchedPieceBatchMap.has(p.id)).map((p: any) => p.id)
+    );
+  }, [isDirectDispatchMode, packedBoxes, dispatchedPieceBatchMap]);
+
+  const isAllUndispatchedSelected = isDirectDispatchMode
+    ? totalReadyDirectPieceIds.length > 0 && selectedDirectPieceIds.length === totalReadyDirectPieceIds.length
+    : undispatchedBoxes.length > 0 && selectedBoxNames.length === undispatchedBoxes.length;
+
+  const isSomeUndispatchedSelected = isDirectDispatchMode
+    ? selectedDirectPieceIds.length > 0 && selectedDirectPieceIds.length < totalReadyDirectPieceIds.length
+    : selectedBoxNames.length > 0 && selectedBoxNames.length < undispatchedBoxes.length;
 
   const handleToggleSelectAll = () => {
+    if (isDirectDispatchMode) {
+      setSelectedDirectPieceIds(isAllUndispatchedSelected ? [] : totalReadyDirectPieceIds);
+      return;
+    }
     if (isAllUndispatchedSelected) {
       setSelectedBoxNames([]);
     } else {
@@ -386,11 +682,91 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
     }
   };
 
+  // Toggle whole stone (Direct Mode outer checkbox) or whole box (Packing Mode)
   const handleToggleBox = (boxName: string) => {
+    if (isDirectDispatchMode) {
+      const stone = packedBoxes.find((b: any) => b.boxName === boxName);
+      if (!stone) return;
+      const readyIds = (stone.pieces || [])
+        .filter((p: any) => !dispatchedPieceBatchMap.has(p.id))
+        .map((p: any) => p.id);
+      if (readyIds.length === 0) return;
+
+      const allStoneSelected = readyIds.every((id: string) => selectedDirectPieceIdSet.has(id));
+      const readySet = new Set(readyIds);
+      setSelectedDirectPieceIds((prev) =>
+        allStoneSelected
+          ? prev.filter((id) => !readySet.has(id))
+          : Array.from(new Set([...prev, ...readyIds]))
+      );
+      return;
+    }
+
     if (dispatchedBoxNames.has(boxName)) return; // Already dispatched, cannot toggle
     setSelectedBoxNames(prev =>
       prev.includes(boxName) ? prev.filter(name => name !== boxName) : [...prev, boxName]
     );
+  };
+
+  const handleToggleDirectPiece = (pieceId: string) => {
+    if (dispatchedPieceBatchMap.has(pieceId)) return;
+    setSelectedDirectPieceIds((prev) =>
+      prev.includes(pieceId) ? prev.filter((id) => id !== pieceId) : [...prev, pieceId]
+    );
+  };
+
+  const handleToggleStoneExpand = (stoneLogId: string) => {
+    setExpandedStoneIds((prev) => ({ ...prev, [stoneLogId]: !prev[stoneLogId] }));
+  };
+
+  const handleStoneRangeChange = (stoneLogId: string, field: 'from' | 'to', value: string) => {
+    setStoneRangeMap((prev) => ({
+      ...prev,
+      [stoneLogId]: { ...(prev[stoneLogId] || { from: '', to: '' }), [field]: value }
+    }));
+  };
+
+  const handleApplyStoneRange = (stone: any) => {
+    const pieces: any[] = stone.pieces || [];
+    if (pieces.length === 0) return;
+    const range = stoneRangeMap[stone.logId] || { from: '', to: '' };
+    const rawFrom = parseInt(range.from, 10);
+    const rawTo = parseInt(range.to, 10);
+    if (isNaN(rawFrom) && isNaN(rawTo)) {
+      setToast({ open: true, message: 'Enter range numbers (e.g. 1 to 15)', severity: 'error' });
+      return;
+    }
+    const maxPos = pieces.length;
+    const bFrom = isNaN(rawFrom) ? 1 : Math.max(1, Math.min(maxPos, rawFrom));
+    const bTo = isNaN(rawTo) ? maxPos : Math.max(1, Math.min(maxPos, rawTo));
+    const start = Math.min(bFrom, bTo);
+    const end = Math.max(bFrom, bTo);
+
+    const eligibleIds: string[] = [];
+    for (let i = start - 1; i < end; i++) {
+      const p = pieces[i];
+      if (p && !dispatchedPieceBatchMap.has(p.id)) {
+        eligibleIds.push(p.id);
+      }
+    }
+    if (eligibleIds.length === 0) {
+      setToast({ open: true, message: `All pieces in #${start}–#${end} are already dispatched.`, severity: 'error' });
+      return;
+    }
+    setSelectedDirectPieceIds((prev) => Array.from(new Set([...prev, ...eligibleIds])));
+    setToast({ open: true, message: `Selected ${eligibleIds.length} piece(s) from #${start} to #${end}`, severity: 'success' });
+  };
+
+  const handleSelectAllReadyInStone = (stone: any) => {
+    const readyIds = (stone.pieces || [])
+      .filter((p: any) => !dispatchedPieceBatchMap.has(p.id))
+      .map((p: any) => p.id);
+    setSelectedDirectPieceIds((prev) => Array.from(new Set([...prev, ...readyIds])));
+  };
+
+  const handleClearStoneSelection = (stone: any) => {
+    const stonePieceSet = new Set((stone.pieces || []).map((p: any) => p.id));
+    setSelectedDirectPieceIds((prev) => prev.filter((id) => !stonePieceSet.has(id)));
   };
 
   const handleAddAnotherVehicle = () => {
@@ -398,6 +774,11 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
     setDriverName('');
     setLrNumber('');
     setRemarks('');
+    if (isDirectDispatchMode) {
+      setSelectedDirectPieceIds([]);
+      setToast({ open: true, message: 'Ready for next vehicle. Pick main stones or internal pieces to dispatch.', severity: 'success' });
+      return;
+    }
     setSelectedBoxNames(undispatchedBoxes.length > 0 ? [undispatchedBoxes[0].boxName] : []);
     setToast({ open: true, message: 'Ready to add next vehicle details. Select boxes to assign.', severity: 'success' });
   };
@@ -408,6 +789,44 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
       setToast({ open: true, message: 'Please enter a valid Vehicle Number', severity: 'error' });
       return;
     }
+
+    if (isDirectDispatchMode) {
+      if (selectedDirectPieceIds.length === 0) {
+        setToast({ open: true, message: 'Please select at least 1 main stone or internal piece to dispatch', severity: 'error' });
+        return;
+      }
+
+      const directBoxLabels = selectedBoxes.map((stone: any) => {
+        const allStonePieces = stone.pieces || [];
+        const pickedInStone = allStonePieces.filter((p: any) => selectedDirectPieceIdSet.has(p.id));
+        if (pickedInStone.length === allStonePieces.length) {
+          return stone.boxName;
+        }
+        return `${stone.boxName} (${pickedInStone.length}/${allStonePieces.length} Pcs)`;
+      });
+
+      try {
+        await dispatchBoxes({
+          projectId,
+          slabId: slab?.id,
+          boxCodes: directBoxLabels,
+          pieceIds: selectedDirectPieceIds,
+          vehicleNumber: vehicleNumber.trim(),
+          driverName: driverName.trim() || undefined,
+          dispatchDate: `${dispatchDate} ${dispatchTime}`,
+          lrNumber: lrNumber.trim() || undefined,
+          remarks: remarks.trim() || undefined
+        }).unwrap();
+
+        onRefresh();
+        setSelectedDirectPieceIds([]);
+        setToast({ open: true, message: `Vehicle ${vehicleNumber} dispatched with ${selectedDirectPieceIds.length} piece(s)!`, severity: 'success' });
+      } catch (err: any) {
+        setToast({ open: true, message: err?.data?.message || 'Error submitting dispatch', severity: 'error' });
+      }
+      return;
+    }
+
     if (selectedBoxes.length === 0) {
       setToast({ open: true, message: 'Please select at least 1 box to dispatch for this vehicle', severity: 'error' });
       return;
@@ -550,7 +969,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
             <>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <CheckCircleRoundedIcon sx={{ color: '#16A34A', fontSize: 20 }} />
-                <Typography variant="body2" sx={{ fontWeight: 800, color: '#166534', fontSize: '0.85rem' }}>Polishing</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 800, color: '#166534', fontSize: '0.85rem' }}>{polishingDisplayLabel}</Typography>
               </Box>
               <Box sx={{ width: { xs: 14, sm: 40 }, height: 2, bgcolor: '#86EFAC' }} />
             </>
@@ -613,13 +1032,15 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
                     <Checkbox
                       size="small"
                       checked={isAllUndispatchedSelected}
-                      indeterminate={selectedBoxNames.length > 0 && selectedBoxNames.length < undispatchedBoxes.length}
+                      indeterminate={isSomeUndispatchedSelected}
                       onChange={handleToggleSelectAll}
-                      disabled={undispatchedBoxes.length === 0}
-                      sx={{ p: 0.5, color: '#CBD5E1', '&.Mui-checked': { color: '#059669' } }}
+                      disabled={isDirectDispatchMode ? totalReadyDirectPieceIds.length === 0 : undispatchedBoxes.length === 0}
+                      sx={{ p: 0.5, color: '#CBD5E1', '&.Mui-checked': { color: '#059669' }, '&.MuiCheckbox-indeterminate': { color: '#059669' } }}
                     />
                     <Typography variant="caption" sx={{ fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>
-                      Select All Ready ({undispatchedBoxes.length})
+                      {isDirectDispatchMode
+                        ? `Select All Ready (${totalReadyDirectPieceIds.length} Pcs)`
+                        : `Select All Ready (${undispatchedBoxes.length})`}
                     </Typography>
                   </Box>
                 </Box>
@@ -633,60 +1054,108 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
                 ) : (
                   <Stack spacing={1.25}>
                     {packedBoxes.map((b: any) => {
-                      const isDispatched = dispatchedBoxNames.has(b.boxName);
-                      const isChecked = selectedBoxNames.includes(b.boxName);
+                      const st = getStoneSelectionState(b);
+                      const isExpanded = Boolean(expandedStoneIds[b.logId]);
+                      const displayPiecesText = b.isDirectStone && st.dispatchedCount > 0
+                        ? `${st.readyPieces.length} Ready / ${b.pieceCount} Total`
+                        : `${b.pieceCount} ${b.pieceCount === 1 ? 'Piece' : 'Pieces'}`;
+                      const displayAreaText = st.selectedPiecesInStone.length > 0 && st.selectedPiecesInStone.length < st.readyPieces.length
+                        ? `${st.selectedAreaInStone.toFixed(2)} Sel / ${st.readyArea.toFixed(2)}`
+                        : (b.isDirectStone ? st.readyArea.toFixed(2) : b.area);
+
                       return (
                         <Card
                           key={b.logId}
                           elevation={0}
-                          onClick={() => handleToggleBox(b.boxName)}
                           sx={{
-                            p: 1.5,
                             borderRadius: 2.5,
                             border: '1.5px solid',
-                            borderColor: isChecked ? '#059669' : '#E2E8F0',
-                            bgcolor: isChecked ? '#F0FDF4' : (isDispatched ? '#F8FAFC' : '#FFFFFF'),
-                            opacity: isDispatched ? 0.85 : 1,
-                            cursor: isDispatched ? 'default' : 'pointer'
+                            borderColor: (st.isChecked || st.isIndeterminate) ? '#059669' : '#E2E8F0',
+                            bgcolor: (st.isChecked || st.isIndeterminate) ? '#F0FDF4' : (st.isDispatched ? '#F8FAFC' : '#FFFFFF'),
+                            opacity: st.isDispatched ? 0.85 : 1,
+                            overflow: 'hidden'
                           }}
                         >
-                          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, flex: 1, minWidth: 0 }}>
-                              <Checkbox
-                                size="small"
-                                checked={isChecked}
-                                disabled={isDispatched}
-                                sx={{ p: 0.25, color: '#CBD5E1', '&.Mui-checked': { color: '#059669' } }}
-                              />
-                              <Box sx={{ flex: 1, minWidth: 0 }}>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                                  {b.isDirectStone ? (
-                                    <LayersRoundedIcon sx={{ color: isDispatched ? '#059669' : '#0284C7', fontSize: 18 }} />
-                                  ) : (
-                                    <Inventory2RoundedIcon sx={{ color: isDispatched ? '#059669' : '#0284C7', fontSize: 18 }} />
-                                  )}
-                                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', wordBreak: 'break-word' }}>
-                                    {b.boxName}
-                                  </Typography>
-                                </Box>
-                                <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mt: 0.75 }}>
-                                  <Chip label={b.boxSize || 'Standard'} size="small" sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 700, fontSize: '0.7rem', height: 20 }} />
-                                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#334155' }}>
-                                    {b.pieceCount} {b.pieceCount === 1 ? 'Piece' : 'Pieces'} • {b.area} Sq.Ft
-                                  </Typography>
+                          <Box
+                            onClick={() => handleToggleBox(b.boxName)}
+                            sx={{ p: 1.5, cursor: st.isDispatched ? 'default' : 'pointer' }}
+                          >
+                            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, flex: 1, minWidth: 0 }}>
+                                <Checkbox
+                                  size="small"
+                                  checked={st.isChecked}
+                                  indeterminate={st.isIndeterminate}
+                                  disabled={st.isDispatched}
+                                  sx={{ p: 0.25, color: '#CBD5E1', '&.Mui-checked': { color: '#059669' }, '&.MuiCheckbox-indeterminate': { color: '#059669' } }}
+                                />
+                                <Box sx={{ flex: 1, minWidth: 0 }}>
+                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                                    {b.isDirectStone ? (
+                                      <LayersRoundedIcon sx={{ color: st.isDispatched ? '#059669' : '#0284C7', fontSize: 18 }} />
+                                    ) : (
+                                      <Inventory2RoundedIcon sx={{ color: st.isDispatched ? '#059669' : '#0284C7', fontSize: 18 }} />
+                                    )}
+                                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', wordBreak: 'break-word' }}>
+                                      {b.boxName}
+                                    </Typography>
+                                  </Box>
+                                  <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mt: 0.75 }}>
+                                    <Chip label={b.boxSize || 'Standard'} size="small" sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 700, fontSize: '0.7rem', height: 20 }} />
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#334155' }}>
+                                      {displayPiecesText} • {displayAreaText} Sq.Ft
+                                    </Typography>
+                                  </Box>
                                 </Box>
                               </Box>
+                              {st.isDispatched ? (
+                                <Chip label="Dispatched" size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, fontSize: '0.7rem', flexShrink: 0 }} />
+                              ) : st.isPartiallyDispatched ? (
+                                <Chip label={`Partial (${st.dispatchedCount}/${b.pieceCount})`} size="small" sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 800, fontSize: '0.7rem', flexShrink: 0 }} />
+                              ) : (
+                                <Chip
+                                  label={b.isDirectStone ? 'Ready for Truck' : 'Packed'}
+                                  size="small"
+                                  sx={{ bgcolor: '#ECFDF5', color: '#059669', fontWeight: 800, fontSize: '0.7rem', flexShrink: 0 }}
+                                />
+                              )}
                             </Box>
-                            {isDispatched ? (
-                              <Chip label="Dispatched" size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, fontSize: '0.7rem', flexShrink: 0 }} />
-                            ) : (
-                              <Chip
-                                label={b.isDirectStone ? 'Ready for Truck' : 'Packed'}
-                                size="small"
-                                sx={{ bgcolor: '#ECFDF5', color: '#059669', fontWeight: 800, fontSize: '0.7rem', flexShrink: 0 }}
-                              />
+
+                            {b.isDirectStone && (b.pieces?.length || 0) > 0 && (
+                              <Box sx={{ mt: 1, pl: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.75 }}>
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  endIcon={isExpanded ? <KeyboardArrowUpRoundedIcon fontSize="small" /> : <KeyboardArrowDownRoundedIcon fontSize="small" />}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleToggleStoneExpand(b.logId);
+                                  }}
+                                  sx={{ textTransform: 'none', fontWeight: 800, fontSize: '0.74rem', borderRadius: 2, minHeight: 30, py: 0.25, borderColor: '#BAE6FD', color: '#0284C7', bgcolor: '#FFFFFF' }}
+                                >
+                                  {isExpanded
+                                    ? 'Hide Internal Pieces'
+                                    : `Pick Internal Pieces (${st.selectedPiecesInStone.length}/${st.readyPieces.length})`}
+                                </Button>
+                              </Box>
                             )}
                           </Box>
+
+                          {b.isDirectStone && (
+                            <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                              <DirectStonePiecePicker
+                                stone={b}
+                                selectedPieceIdSet={selectedDirectPieceIdSet}
+                                dispatchedPieceBatchMap={dispatchedPieceBatchMap}
+                                rangeState={stoneRangeMap[b.logId] || { from: '', to: '' }}
+                                onRangeChange={(field, val) => handleStoneRangeChange(b.logId, field, val)}
+                                onApplyRange={() => handleApplyStoneRange(b)}
+                                onTogglePiece={handleToggleDirectPiece}
+                                onSelectAllReadyInStone={() => handleSelectAllReadyInStone(b)}
+                                onClearStoneSelection={() => handleClearStoneSelection(b)}
+                              />
+                            </Collapse>
+                          )}
                         </Card>
                       );
                     })}
@@ -702,10 +1171,10 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
                       <Checkbox
                         size="small"
                         checked={isAllUndispatchedSelected}
-                        indeterminate={selectedBoxNames.length > 0 && selectedBoxNames.length < undispatchedBoxes.length}
+                        indeterminate={isSomeUndispatchedSelected}
                         onChange={handleToggleSelectAll}
-                        disabled={undispatchedBoxes.length === 0}
-                        sx={{ color: '#CBD5E1', '&.Mui-checked': { color: '#059669' } }}
+                        disabled={isDirectDispatchMode ? totalReadyDirectPieceIds.length === 0 : undispatchedBoxes.length === 0}
+                        sx={{ color: '#CBD5E1', '&.Mui-checked': { color: '#059669' }, '&.MuiCheckbox-indeterminate': { color: '#059669' } }}
                       />
                     </TableCell>
                     <TableCell sx={{ fontWeight: 800, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', py: 1.5 }}>
@@ -736,69 +1205,125 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
                     </TableRow>
                   ) : (
                     packedBoxes.map((b: any) => {
-                      const isDispatched = dispatchedBoxNames.has(b.boxName);
-                      const isChecked = selectedBoxNames.includes(b.boxName);
+                      const st = getStoneSelectionState(b);
+                      const isExpanded = Boolean(expandedStoneIds[b.logId]);
+
                       return (
-                        <TableRow
-                          key={b.logId}
-                          hover={!isDispatched}
-                          onClick={() => handleToggleBox(b.boxName)}
-                          sx={{
-                            cursor: isDispatched ? 'default' : 'pointer',
-                            bgcolor: isChecked ? '#F0FDF4' : (isDispatched ? '#F8FAFC' : '#FFFFFF'),
-                            opacity: isDispatched ? 0.85 : 1,
-                            transition: 'background-color 0.15s ease'
-                          }}
-                        >
-                          <TableCell padding="checkbox" sx={{ pl: 2, py: 1.5 }}>
-                            <Checkbox
-                              size="small"
-                              checked={isChecked}
-                              disabled={isDispatched}
-                              sx={{ color: '#CBD5E1', '&.Mui-checked': { color: '#059669' } }}
-                            />
-                          </TableCell>
-                          <TableCell sx={{ py: 1.5 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              {b.isDirectStone ? (
-                                <LayersRoundedIcon sx={{ color: isDispatched ? '#059669' : '#0284C7', fontSize: 18 }} />
-                              ) : (
-                                <Inventory2RoundedIcon sx={{ color: isDispatched ? '#059669' : '#0284C7', fontSize: 18 }} />
-                              )}
-                              <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.85rem' }}>
-                                {b.boxName}
-                              </Typography>
-                            </Box>
-                          </TableCell>
-                          <TableCell sx={{ py: 1.5 }}>
-                            <Chip 
-                              label={b.boxSize || 'Standard'} 
-                              size="small" 
-                              sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 700, fontSize: '0.72rem' }} 
-                            />
-                          </TableCell>
-                          <TableCell sx={{ py: 1.5 }}>
-                            <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155', fontSize: '0.82rem' }}>
-                              {b.pieceCount} {b.pieceCount === 1 ? 'Piece' : 'Pieces'}
-                            </Typography>
-                          </TableCell>
-                          <TableCell sx={{ py: 1.5 }}>
-                            <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.82rem' }}>
-                              {b.area}
-                            </Typography>
-                          </TableCell>
-                          <TableCell sx={{ py: 1.5 }}>
-                            {isDispatched ? (
-                              <Chip label="Dispatched" size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, fontSize: '0.7rem' }} />
-                            ) : (
-                              <Chip
-                                label={b.isDirectStone ? 'Ready for Truck' : 'Packed'}
+                        <React.Fragment key={b.logId}>
+                          <TableRow
+                            hover={!st.isDispatched}
+                            onClick={() => handleToggleBox(b.boxName)}
+                            sx={{
+                              cursor: st.isDispatched ? 'default' : 'pointer',
+                              bgcolor: (st.isChecked || st.isIndeterminate) ? '#F0FDF4' : (st.isDispatched ? '#F8FAFC' : '#FFFFFF'),
+                              opacity: st.isDispatched ? 0.85 : 1,
+                              transition: 'background-color 0.15s ease'
+                            }}
+                          >
+                            <TableCell padding="checkbox" sx={{ pl: 2, py: 1.5 }}>
+                              <Checkbox
                                 size="small"
-                                sx={{ bgcolor: '#ECFDF5', color: '#059669', fontWeight: 800, fontSize: '0.7rem' }}
+                                checked={st.isChecked}
+                                indeterminate={st.isIndeterminate}
+                                disabled={st.isDispatched}
+                                sx={{ color: '#CBD5E1', '&.Mui-checked': { color: '#059669' }, '&.MuiCheckbox-indeterminate': { color: '#059669' } }}
                               />
-                            )}
-                          </TableCell>
-                        </TableRow>
+                            </TableCell>
+                            <TableCell sx={{ py: 1.5 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                {b.isDirectStone ? (
+                                  <LayersRoundedIcon sx={{ color: st.isDispatched ? '#059669' : '#0284C7', fontSize: 18 }} />
+                                ) : (
+                                  <Inventory2RoundedIcon sx={{ color: st.isDispatched ? '#059669' : '#0284C7', fontSize: 18 }} />
+                                )}
+                                <Box>
+                                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.85rem' }}>
+                                    {b.boxName}
+                                  </Typography>
+                                  {b.isDirectStone && (b.pieces?.length || 0) > 0 && (
+                                    <Button
+                                      size="small"
+                                      variant="text"
+                                      endIcon={isExpanded ? <KeyboardArrowUpRoundedIcon sx={{ fontSize: 16 }} /> : <KeyboardArrowDownRoundedIcon sx={{ fontSize: 16 }} />}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleToggleStoneExpand(b.logId);
+                                      }}
+                                      sx={{ p: 0, mt: 0.25, minWidth: 0, fontWeight: 800, fontSize: '0.72rem', textTransform: 'none', color: '#0284C7' }}
+                                    >
+                                      {isExpanded
+                                        ? 'Hide Pieces'
+                                        : `Pick Internal Pieces (${st.selectedPiecesInStone.length}/${st.readyPieces.length})`}
+                                    </Button>
+                                  )}
+                                </Box>
+                              </Box>
+                            </TableCell>
+                            <TableCell sx={{ py: 1.5 }}>
+                              <Chip 
+                                label={b.boxSize || 'Standard'} 
+                                size="small" 
+                                sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 700, fontSize: '0.72rem' }} 
+                              />
+                            </TableCell>
+                            <TableCell sx={{ py: 1.5 }}>
+                              <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155', fontSize: '0.82rem' }}>
+                                {b.isDirectStone && st.dispatchedCount > 0
+                                  ? `${st.readyPieces.length} Ready / ${b.pieceCount} Pcs`
+                                  : `${b.pieceCount} ${b.pieceCount === 1 ? 'Piece' : 'Pieces'}`}
+                              </Typography>
+                              {st.selectedPiecesInStone.length > 0 && st.selectedPiecesInStone.length < st.readyPieces.length && (
+                                <Typography variant="caption" sx={{ display: 'block', color: '#059669', fontWeight: 800 }}>
+                                  {st.selectedPiecesInStone.length} Selected
+                                </Typography>
+                              )}
+                            </TableCell>
+                            <TableCell sx={{ py: 1.5 }}>
+                              <Typography variant="body2" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.82rem' }}>
+                                {st.selectedPiecesInStone.length > 0 && st.selectedPiecesInStone.length < st.readyPieces.length
+                                  ? st.selectedAreaInStone.toFixed(2)
+                                  : (b.isDirectStone ? st.readyArea.toFixed(2) : b.area)}
+                              </Typography>
+                              {st.selectedPiecesInStone.length > 0 && st.selectedPiecesInStone.length < st.readyPieces.length && (
+                                <Typography variant="caption" sx={{ display: 'block', color: '#64748B', fontWeight: 600 }}>
+                                  of {st.readyArea.toFixed(2)}
+                                </Typography>
+                              )}
+                            </TableCell>
+                            <TableCell sx={{ py: 1.5 }}>
+                              {st.isDispatched ? (
+                                <Chip label="Dispatched" size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, fontSize: '0.7rem' }} />
+                              ) : st.isPartiallyDispatched ? (
+                                <Chip label={`Partial (${st.dispatchedCount}/${b.pieceCount} Sent)`} size="small" sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 800, fontSize: '0.7rem' }} />
+                              ) : (
+                                <Chip
+                                  label={b.isDirectStone ? 'Ready for Truck' : 'Packed'}
+                                  size="small"
+                                  sx={{ bgcolor: '#ECFDF5', color: '#059669', fontWeight: 800, fontSize: '0.7rem' }}
+                                />
+                              )}
+                            </TableCell>
+                          </TableRow>
+                          {b.isDirectStone && (
+                            <TableRow>
+                              <TableCell colSpan={6} sx={{ p: 0, borderBottom: isExpanded ? '1px solid #CBD5E1' : 'none' }}>
+                                <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                                  <DirectStonePiecePicker
+                                    stone={b}
+                                    selectedPieceIdSet={selectedDirectPieceIdSet}
+                                    dispatchedPieceBatchMap={dispatchedPieceBatchMap}
+                                    rangeState={stoneRangeMap[b.logId] || { from: '', to: '' }}
+                                    onRangeChange={(field, val) => handleStoneRangeChange(b.logId, field, val)}
+                                    onApplyRange={() => handleApplyStoneRange(b)}
+                                    onTogglePiece={handleToggleDirectPiece}
+                                    onSelectAllReadyInStone={() => handleSelectAllReadyInStone(b)}
+                                    onClearStoneSelection={() => handleClearStoneSelection(b)}
+                                  />
+                                </Collapse>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </React.Fragment>
                       );
                     })
                   )}
@@ -975,7 +1500,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
           <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0F172A' }}>
             {isDirectDispatchMode ? 'Direct Stone Dispatch' : 'Dispatch Boxes'}{' '}
             <Typography component="span" variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
-              ({isDirectDispatchMode ? 'Select main stones to load directly into this vehicle' : 'Select packed boxes for this vehicle'})
+              ({isDirectDispatchMode ? 'Pick whole stones OR expand to select internal pieces' : 'Select packed boxes for this vehicle'})
             </Typography>
           </Typography>
         </Box>
@@ -991,7 +1516,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
 
           <Button
             variant="contained"
-            disabled={isDispatching || selectedBoxes.length === 0}
+            disabled={isDispatching || (isDirectDispatchMode ? selectedPiecesCount === 0 : selectedBoxes.length === 0)}
             onClick={handleCompleteDispatch}
             startIcon={<AddRoundedIcon />}
             sx={{
@@ -1188,7 +1713,15 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
           </Typography>
           <Divider orientation="vertical" flexItem sx={{ mx: 0.5, borderColor: '#CBD5E1' }} />
           <Typography variant="caption" sx={{ fontWeight: 700, color: '#475569', fontSize: '0.8rem' }}>
-            {totalDispatchedBoxesCount > 0 ? totalDispatchedBoxesCount : totalBoxesCount} Boxes • {dispatchBatches.reduce((acc, b) => acc + b.pieceCount, 0) || allPieces.length} Pieces • {dispatchBatches.reduce((acc, b) => acc + parseFloat(b.area || 0), 0).toFixed(2) || totalProjectArea} Sq.Ft
+            {(() => {
+              const unitCount = totalDispatchedBoxesCount > 0 ? totalDispatchedBoxesCount : totalBoxesCount;
+              const unitLabel = isDirectDispatchMode ? (unitCount === 1 ? 'Stone' : 'Stones') : (unitCount === 1 ? 'Box' : 'Boxes');
+              const dispatchedPiecesTotal = dispatchBatches.reduce((acc, b) => acc + b.pieceCount, 0);
+              const dispatchedAreaTotal = dispatchBatches.reduce((acc, b) => acc + parseFloat(b.area || 0), 0);
+              const piecesDisplay = dispatchedPiecesTotal > 0 ? `${dispatchedPiecesTotal}/${allPieces.length}` : `${allPieces.length}`;
+              const areaDisplay = dispatchedAreaTotal > 0 ? dispatchedAreaTotal.toFixed(2) : totalProjectArea;
+              return `${unitCount} ${unitLabel} • ${piecesDisplay} Pieces • ${areaDisplay} Sq.Ft`;
+            })()}
           </Typography>
         </Box>
 
@@ -1211,7 +1744,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
 
           <Button
             variant="contained"
-            disabled={isDispatching || selectedBoxes.length === 0}
+            disabled={isDispatching || (isDirectDispatchMode ? selectedPiecesCount === 0 : selectedBoxes.length === 0)}
             startIcon={<LocalShippingRoundedIcon />}
             onClick={handleCompleteDispatch}
             sx={{
@@ -1283,13 +1816,30 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
 
           <Box sx={{ p: 1.75, borderRadius: 2.5, bgcolor: '#F0FDF4', border: '1px solid #BBF7D0' }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#166534', mb: 1 }}>
-              Boxes in this Vehicle ({(viewSlipBatch?.boxCodes || []).length}):
+              {isDirectDispatchMode ? 'Stones' : 'Boxes'} in this Vehicle ({(viewSlipBatch?.boxCodes || []).length}):
             </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {(viewSlipBatch?.boxCodes || []).map((bCode: string) => (
                 <Chip key={bCode} label={bCode} sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, border: '1px solid #86EFAC' }} />
               ))}
             </Box>
+            {Array.isArray(viewSlipBatch?.pieces) && viewSlipBatch.pieces.length > 0 && (
+              <Box sx={{ mt: 1.5, pt: 1.25, borderTop: '1px dashed #86EFAC' }}>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#166534', display: 'block', mb: 0.75 }}>
+                  Loaded Pieces ({viewSlipBatch.pieces.length}) — {viewSlipBatch.area} Sq.Ft:
+                </Typography>
+                <Box sx={{ maxHeight: 160, overflowY: 'auto', display: 'flex', flexWrap: 'wrap', gap: 0.6 }}>
+                  {viewSlipBatch.pieces.map((p: any, idx: number) => (
+                    <Chip
+                      key={p.id || idx}
+                      size="small"
+                      label={`#${p.pieceNumber || idx + 1} ${p.productName || 'Piece'} (${parsePieceArea(p.size || slab?.size).toFixed(2)} Sq.Ft)`}
+                      sx={{ bgcolor: '#FFFFFF', color: '#0F172A', fontWeight: 700, fontSize: '0.7rem', border: '1px solid #BBF7D0' }}
+                    />
+                  ))}
+                </Box>
+              </Box>
+            )}
           </Box>
         </DialogContent>
         <DialogActions sx={{ p: 2, flexWrap: 'wrap', gap: 1 }}>

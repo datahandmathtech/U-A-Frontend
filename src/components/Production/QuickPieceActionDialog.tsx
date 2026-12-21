@@ -43,6 +43,7 @@ import {
   useLazyGetQuickPieceDetailsQuery
 } from '../../store/apiSlice';
 import { useResponsive } from '../../utils/responsive';
+import { formatStageDisplayLabel } from '../../utils/stageLabels';
 
 interface QuickPieceActionDialogProps {
   open: boolean;
@@ -226,7 +227,11 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
     if (req.includes('Bridge Cutting')) {
       list.push('Bridge Cutting');
     }
-    list.push('Polishing');
+    if (req.includes('Polishing - Honed')) list.push('Polishing - Honed');
+    if (req.includes('Polishing - Mirror')) list.push('Polishing - Mirror');
+    if (!req.includes('Polishing - Honed') && !req.includes('Polishing - Mirror')) {
+      list.push('Polishing');
+    }
     return list;
   }, [slab]);
 
@@ -826,7 +831,7 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
                     populateFieldsForPieceAndStage(currentPiece, newStg);
                   }
                 }}
-                renderValue={(val: string) => val.startsWith('Polishing') ? 'Polishing' : val}
+                renderValue={(val: string) => formatStageDisplayLabel(val)}
                 sx={{ borderRadius: 2, bgcolor: '#F8FAFC' }}
                 MenuProps={dropdownMenuProps}
               >
@@ -840,7 +845,7 @@ export const QuickPieceActionDialog: React.FC<QuickPieceActionDialogProps> = ({
                     : stg === 'Bridge Cutting'
                     ? isProdDone
                     : (isProdDone && isBridgeDone);
-                  const displayLabel = stg.startsWith('Polishing') ? 'Polishing' : stg;
+                  const displayLabel = formatStageDisplayLabel(stg);
                   return (
                     <MenuItem key={stg} value={stg} disabled={!canSelect}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', width: '100%', gap: 1 }}>
