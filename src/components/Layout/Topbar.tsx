@@ -95,7 +95,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
 
   const { data: chatAlertsData } = useGetAdminChatAlertsQuery(undefined, {
     skip: !user || user?.role === 'worker',
-    pollingInterval: 10000
+    pollingInterval: 30000,
+    skipPollingIfUnfocused: true
   });
   const unreadAlerts = chatAlertsData?.alerts || [];
   const totalUnreadChats = chatAlertsData?.totalUnread || 0;

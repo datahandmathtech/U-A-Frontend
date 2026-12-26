@@ -24,7 +24,6 @@ import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import FileDownloadRoundedIcon from '@mui/icons-material/FileDownloadRounded';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import * as XLSX from 'xlsx';
 import { useNavigate } from 'react-router-dom';
 import { usePackBoxesMutation, useDeleteProductionLogMutation } from '../../store/apiSlice';
 
@@ -289,9 +288,9 @@ const PackingWorkspace: React.FC<PackingWorkspaceProps> = ({
   };
 
   // Export complete 1..N pieces list to Excel (Change 5)
-  const handleExportAllPiecesExcel = () => {
+  const handleExportAllPiecesExcel = async () => {
     try {
-      const XlsxLib: any = XLSX;
+      const XlsxLib: any = await import('xlsx');
       const rows = allProjectPieces.map((p: any) => {
         const isPacked = packedPieceIdMap.has(p.id);
         const boxName = packedPieceIdMap.get(p.id) || '-';

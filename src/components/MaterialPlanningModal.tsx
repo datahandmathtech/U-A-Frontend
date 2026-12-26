@@ -15,7 +15,6 @@ import AddIcon from '@mui/icons-material/Add';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded';
 import FileDownloadRoundedIcon from '@mui/icons-material/FileDownloadRounded';
-import * as XLSX from 'xlsx';
 import { 
   useGetProjectsQuery, 
   useGetProjectMaterialsQuery, 
@@ -698,7 +697,8 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                     size="small"
                     variant="outlined"
                     startIcon={<FileDownloadRoundedIcon />}
-                    onClick={() => {
+                    onClick={async () => {
+                      const XLSX = await import('xlsx');
                       const sampleRows = [
                         { 'Source': 'Unnati', 'Material Name': 'Table Top', 'Block No': '1', 'Unit': 'Inches', 'Length': 200, 'Width': 20, 'Thickness (MM)': 10 },
                         { 'Source': 'Unnati', 'Material Name': 'Table Top', 'Block No': '2', 'Unit': 'Inches', 'Length': 180, 'Width': 24, 'Thickness (MM)': 10 },
@@ -749,6 +749,7 @@ export const MaterialPlanningModal: React.FC<{ open: boolean; onClose: () => voi
                         if (!file || !selectedProjectId) return;
                         try {
                           setIsReservingClientMaterial(true);
+                          const XLSX = await import('xlsx');
                           const buf = await file.arrayBuffer();
                           const wb = XLSX.read(buf, { type: 'array' });
                           const firstSheetName = wb.SheetNames[0];

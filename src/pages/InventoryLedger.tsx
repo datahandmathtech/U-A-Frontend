@@ -7,7 +7,6 @@ import DownloadIcon from '@mui/icons-material/Download';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import { useGetInventoryQuery, useGetInventoryLogsQuery, useGetProjectsQuery } from '../store/apiSlice';
 import { MaterialPlanningModal } from '../components/MaterialPlanningModal';
-import * as XLSX from 'xlsx';
 import { useResponsive } from '../utils/responsive';
 
 const InventoryLedger = () => {
@@ -105,7 +104,8 @@ const InventoryLedger = () => {
     };
   }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    const XLSX = await import('xlsx');
     const wb = XLSX.utils.book_new();
 
     // 1. Create Summary Sheet

@@ -51,12 +51,11 @@ import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import SearchIcon from '@mui/icons-material/Search';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import FlashOnRoundedIcon from '@mui/icons-material/FlashOnRounded';
-import ManualApproval from './ManualApproval';
+const ManualApproval = React.lazy(() => import('./ManualApproval'));
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
-import * as XLSX from 'xlsx';
 import { 
   useGetProjectByIdQuery, useUpdateProjectMutation, useCreateQuotationMutation, 
   useCreateInvoiceMutation, useUploadFilesMutation, useGetDrawingsQuery, 
@@ -77,7 +76,9 @@ import RemoveCircleOutlineRoundedIcon from '@mui/icons-material/RemoveCircleOutl
 import QuickPieceActionDialog from '../components/Production/QuickPieceActionDialog';
 import RevertPieceDialog from '../components/Production/RevertPieceDialog';
 import ProductChatDrawer from '../components/Production/ProductChatDrawer';
-import { MaterialPlanningModal } from '../components/MaterialPlanningModal';
+const MaterialPlanningModal = React.lazy(() =>
+  import('../components/MaterialPlanningModal').then((m) => ({ default: m.MaterialPlanningModal }))
+);
 import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
 import { generateReceiptPDF, generateWorkOrderPDF, generateQuotationPDF } from '../utils/pdfGenerator';
 import { exportProjectProductionExcel } from '../utils/productionExcelExport';
@@ -952,9 +953,13 @@ const ProjectDetails: React.FC = () => {
   const { data: project, isLoading, refetch } = useGetProjectByIdQuery(id as string);
   const { data: drawings, refetch: refetchDrawings } = useGetDrawingsQuery(id as string);
   const [updateProject] = useUpdateProjectMutation();
+  const [slabDialogOpen, setSlabDialogOpen] = useState(false);
+  const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false);
   const [createQuotation] = useCreateQuotationMutation();
   const [updateQuotation] = useUpdateQuotationMutation();
-  const { data: quotationTerms = [], refetch: refetchTerms } = useGetQuotationTermsQuery();
+  const { data: quotationTerms = [], refetch: refetchTerms } = useGetQuotationTermsQuery(undefined, {
+    skip: !isTermsDialogOpen
+  });
   const [addQuotationTerm] = useAddQuotationTermMutation();
   const [createInvoice, { isLoading: isCreatingInvoice }] = useCreateInvoiceMutation();
   const [uploadFiles] = useUploadFilesMutation();
@@ -966,7 +971,9 @@ const ProjectDetails: React.FC = () => {
   const { data: productionLogs, refetch: refetchProduction } = useGetProjectProductionLogsQuery(id as string, { skip: !id });
   const [createProductionLog] = useCreateProductionLogMutation();
   const [updateProductionLog] = useUpdateProductionLogMutation();
-  const { data: inventoryItems } = useGetInventoryQuery();
+  const { data: inventoryItems } = useGetInventoryQuery(undefined, {
+    skip: !slabDialogOpen
+  });
   const [createInventoryItem] = useCreateInventoryMutation();
   const { data: allMachineLogs, isLoading: machineLogsLoading } = useGetMachineLogsQuery();
   const { data: machines = [] } = useGetMachinesQuery();
@@ -1272,7 +1279,6 @@ const ProjectDetails: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0]);
   const [cameraPurpose, setCameraPurpose] = useState<'drawing' | 'clientPhoto'>('drawing');
-  const [slabDialogOpen, setSlabDialogOpen] = useState(false);
   const [editSlabDialogOpen, setEditSlabDialogOpen] = useState(false);
   const [blockedEditSlab, setBlockedEditSlab] = useState<any | null>(null);
 
@@ -1556,7 +1562,6 @@ const ProjectDetails: React.FC = () => {
   const [reserveQty, setReserveQty] = useState('');
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [isCostDialogOpen, setIsCostDialogOpen] = useState(false);
-  const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false);
   const [customCostName, setCustomCostName] = useState('');
   
   type Product = {
@@ -7492,29 +7497,35 @@ const ProjectDetails: React.FC = () => {
           }
         }}
       >
-        <ManualApproval
-          initialProjectId={id}
-          initialCategory={slabCategoryFilter}
-          isDialog
-          onClose={() => {
-            setManualApprovalOpen(false);
-            refetchSlabs();
-            refetchProduction();
-          }}
-        />
+        {manualApprovalOpen && (
+          <React.Suspense fallback={<Box sx={{ p: 4, display: 'flex', justifyContent: 'center' }}><CircularProgress /></Box>}>
+            <ManualApproval
+              initialProjectId={id}
+              initialCategory={slabCategoryFilter}
+              isDialog
+              onClose={() => {
+                setManualApprovalOpen(false);
+                refetchSlabs();
+                refetchProduction();
+              }}
+            />
+          </React.Suspense>
+        )}
       </Dialog>
 
       {/* Project Material Planning Modal (Change 10: Right next to Master Maker) */}
       {materialPlanningOpen && (
-        <MaterialPlanningModal
-          open={materialPlanningOpen}
-          onClose={() => {
-            setMaterialPlanningOpen(false);
-            refetchMaterials();
-            refetchSlabs();
-          }}
-          initialProjectId={id}
-        />
+        <React.Suspense fallback={null}>
+          <MaterialPlanningModal
+            open={materialPlanningOpen}
+            onClose={() => {
+              setMaterialPlanningOpen(false);
+              refetchMaterials();
+              refetchSlabs();
+            }}
+            initialProjectId={id}
+          />
+        </React.Suspense>
       )}
 
       {/* Product Chat Drawer */}

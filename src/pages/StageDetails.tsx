@@ -33,7 +33,6 @@ import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import CameraAltIcon from '@mui/icons-material/CameraAlt';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import * as XLSX from 'xlsx';
 import PackingWorkspace from '../components/Production/PackingWorkspace';
 import DispatchWorkspace from '../components/Production/DispatchWorkspace';
 import { 

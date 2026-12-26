@@ -3,8 +3,6 @@ import { Box, Typography, Button, Paper, Table, TableBody, TableCell, TableConta
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { useGetProjectsQuery, useSavePackingItemsMutation, useGetPackingItemsQuery } from '../store/apiSlice';
 import { getBase64ImageFromUrl } from '../utils/pdfGenerator';
 
@@ -75,6 +73,10 @@ const Dispatch: React.FC = () => {
       console.error('Failed to save packing items:', err);
     }
 
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable')
+    ]);
     const doc = new jsPDF();
     
     // Header Logo & Text

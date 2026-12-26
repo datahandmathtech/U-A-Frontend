@@ -1,5 +1,3 @@
-import * as XLSX from 'xlsx';
-
 export interface ProductionExportParams {
   project: any;
   slabs: any[];
@@ -25,7 +23,7 @@ const parsePieceArea = (sizeStr?: any): number => {
   return 2.08;
 };
 
-export const exportProjectProductionExcel = ({
+export const exportProjectProductionExcel = async ({
   project,
   slabs = [],
   machines = [],
@@ -235,7 +233,7 @@ export const exportProjectProductionExcel = ({
   // ==========================================
   // WORKBOOK COMPILATION (Clean 4 Sheets)
   // ==========================================
-  const XlsxLib: any = XLSX;
+  const XlsxLib: any = await import('xlsx');
   const workbook = XlsxLib.utils.book_new();
 
   // 1. Pieces Produced

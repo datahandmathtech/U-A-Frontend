@@ -51,7 +51,6 @@ import CloseIcon from '@mui/icons-material/Close';
 import PersonIcon from '@mui/icons-material/Person';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import { calculateOrderProgress } from '../utils/progressCalculator';
-import * as XLSX from 'xlsx';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import { ProductChatDrawer } from '../components/Production/ProductChatDrawer';
@@ -214,9 +213,7 @@ export const parseSafeDate = (dInput: any): Date | null => {
 const Projects: React.FC = () => {
   const { isMobile, isCompact } = useResponsive();
   const navigate = useNavigate();
-  const { data: projects, isLoading, isError, refetch } = useGetProjectsQuery(undefined, {
-    refetchOnMountOrArgChange: true
-  });
+  const { data: projects, isLoading, isError, refetch } = useGetProjectsQuery();
   const [createProject] = useCreateProjectMutation();
   const [updateProject] = useUpdateProjectMutation();
   const [deleteProject] = useDeleteProjectMutation();
@@ -763,11 +760,12 @@ const Projects: React.FC = () => {
   }, [currentTabOrders, searchQuery]);
 
   // Export Completed Orders to Excel
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (completedWorkOrders.length === 0) {
       alert('No completed work orders to export.');
       return;
     }
+    const XLSX = await import('xlsx');
 
     const dataToExport = completedWorkOrders.map((p: any, idx: number) => {
       const prog = calculateOrderProgress(p);

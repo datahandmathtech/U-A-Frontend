@@ -28,7 +28,8 @@ const ProductChatAlerts: React.FC<ProductChatAlertsProps> = ({
   const navigate = useNavigate();
 
   const { data: alertsData } = useGetAdminChatAlertsQuery(undefined, {
-    pollingInterval: 10000
+    pollingInterval: 30000,
+    skipPollingIfUnfocused: true
   });
 
   const rawAlerts = alertsData?.alerts || [];

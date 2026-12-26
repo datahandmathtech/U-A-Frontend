@@ -1,5 +1,10 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+const loadPdfDeps = async () => {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable')
+  ]);
+  return { jsPDF, autoTable };
+};
 
 // Helper to convert image URL to base64
 export const getBase64ImageFromUrl = async (imageUrl: string) => {
@@ -37,6 +42,7 @@ export const getBase64ImageFromUrl = async (imageUrl: string) => {
 };
 
 export const generateReceiptPDF = async (project: any, advanceAmount: number) => {
+  const { jsPDF, autoTable } = await loadPdfDeps();
   const doc = new jsPDF();
   
   const logoBase64 = await getBase64ImageFromUrl('/logo.png');
@@ -96,6 +102,7 @@ export const generateReceiptPDF = async (project: any, advanceAmount: number) =>
 };
 
 export const generateWorkOrderPDF = async (project: any, advanceAmount: number) => {
+  const { jsPDF, autoTable } = await loadPdfDeps();
   const doc = new jsPDF();
   
   const logoBase64 = await getBase64ImageFromUrl('/logo.png');
@@ -139,6 +146,7 @@ export const generateWorkOrderPDF = async (project: any, advanceAmount: number) 
 };
 
 export const generateQuotationPDF = async (project: any, products: any[], quoteDetails: any, globalCosts?: any, terms?: string[], gstPercent: number = 0) => {
+  const { jsPDF, autoTable } = await loadPdfDeps();
   const doc = new jsPDF();
   
   // Pre-fetch images for the table

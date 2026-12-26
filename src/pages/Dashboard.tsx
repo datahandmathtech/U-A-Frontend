@@ -208,7 +208,8 @@ const Dashboard: React.FC = () => {
   );
   const { data: projects = [], isLoading: isProjectsLoading, refetch: refetchProjects } = useGetProjectsQuery();
   const { data: chatRoomsData, isLoading: isChatRoomsLoading, refetch: refetchChatRooms } = useGetChatRoomsSummaryQuery(undefined, {
-    pollingInterval: 10000
+    pollingInterval: 30000,
+    skipPollingIfUnfocused: true
   });
   const navigate = useNavigate();
 
