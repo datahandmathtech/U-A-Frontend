@@ -4679,7 +4679,17 @@ const ProjectDetails: React.FC = () => {
                             if (!(l.approvalStatus === 'approved' || l.approvalStatus === 'completed')) return false;
                             return isLogMatchingCurrentSlabs(l);
                           });
-                          const packedBoxesCount = new Set(packingLogsList.map((l: any) => (l.boxCode || '').split('|')[0].trim()).filter(Boolean)).size;
+                          const seenPackKeys = new Set<string>();
+                          let packedBoxesCount = 0;
+                          for (const l of packingLogsList) {
+                            const pIdsKey = Array.isArray(l.pieceIds) && l.pieceIds.length > 0 ? l.pieceIds.slice().map(String).sort().join(',') : '';
+                            const code = String(l.boxCode || '').trim();
+                            const key = pIdsKey ? `${code}_${pIdsKey}` : String(l.id || `${code}_${l.createdAt}`);
+                            if (!seenPackKeys.has(key)) {
+                              seenPackKeys.add(key);
+                              packedBoxesCount += 1;
+                            }
+                          }
                           const packedPieceIds = new Set(
                             packingLogsList
                               .flatMap((l: any) => Array.isArray(l.pieceIds) ? l.pieceIds.map(String) : [])

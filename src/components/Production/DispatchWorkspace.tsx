@@ -487,24 +487,19 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
     return map;
   }, [dispatchBatches]);
 
-  // Set of box/stone names that are FULLY dispatched across any batch
-  const dispatchedBoxNames = useMemo(() => {
+  // Set of specific packed box logIds / direct stone logIds whose pieces are ALL dispatched
+  const dispatchedBoxIds = useMemo(() => {
     const set = new Set<string>();
-    if (!isDirectDispatchMode) {
-      dispatchBatches.forEach((batch: any) => {
-        batch.boxCodes.forEach((code: string) => set.add(code));
-      });
-    }
     packedBoxes.forEach((b: any) => {
       if (b.pieceIds.length > 0 && b.pieceIds.every((pid: string) => dispatchedPieceBatchMap.has(pid))) {
-        set.add(b.boxName);
+        set.add(b.logId);
       }
     });
     return set;
-  }, [dispatchBatches, packedBoxes, dispatchedPieceBatchMap, isDirectDispatchMode]);
+  }, [packedBoxes, dispatchedPieceBatchMap]);
 
-  // Selected boxes (Packed Boxes mode) OR individual internal pieces (Direct Dispatch mode)
-  const [selectedBoxNames, setSelectedBoxNames] = useState<string[]>([]);
+  // Selected boxes by unique logId (Packed Boxes mode) OR individual internal pieces (Direct Dispatch mode)
+  const [selectedBoxIds, setSelectedBoxIds] = useState<string[]>([]);
   const [selectedDirectPieceIds, setSelectedDirectPieceIds] = useState<string[]>([]);
   const [expandedStoneIds, setExpandedStoneIds] = useState<Record<string, boolean>>({});
   const [stoneRangeMap, setStoneRangeMap] = useState<Record<string, { from: string; to: string }>>({});
@@ -519,7 +514,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
 
   // Auto-select first undispatched box ONLY in Packed mode (or single-piece direct stone); keep multi-piece stones openable for granular pick
   React.useEffect(() => {
-    const undispatched = packedBoxes.filter((b: any) => !dispatchedBoxNames.has(b.boxName));
+    const undispatched = packedBoxes.filter((b: any) => !dispatchedBoxIds.has(b.logId));
     if (isDirectDispatchMode) {
       if (undispatched.length === 1 && (undispatched[0].pieces?.length || 0) > 1) {
         setExpandedStoneIds((prev) =>
@@ -540,10 +535,13 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
       return;
     }
 
-    if (undispatched.length > 0 && selectedBoxNames.length === 0) {
-      setSelectedBoxNames([undispatched[0].boxName]);
-    }
-  }, [packedBoxes, dispatchedBoxNames, isDirectDispatchMode]);
+    const undispatchedIdSet = new Set(undispatched.map((b: any) => b.logId));
+    setSelectedBoxIds((prev) => {
+      const stillValid = prev.filter((id) => undispatchedIdSet.has(id));
+      if (stillValid.length > 0) return stillValid;
+      return undispatched.length > 0 ? [undispatched[0].logId] : [];
+    });
+  }, [packedBoxes, dispatchedBoxIds, isDirectDispatchMode]);
 
   // Form State for Vehicle Details
   const [vehicleNumber, setVehicleNumber] = useState('');
@@ -583,13 +581,13 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
     const dispatchedCount = b.isDirectStone ? pieces.length - readyPieces.length : 0;
     const selectedPiecesInStone = b.isDirectStone
       ? readyPieces.filter((p: any) => selectedDirectPieceIdSet.has(p.id))
-      : (selectedBoxNames.includes(b.boxName) ? pieces : []);
+      : (selectedBoxIds.includes(b.logId) ? pieces : []);
 
-    const isDispatched = dispatchedBoxNames.has(b.boxName) || (b.isDirectStone && readyPieces.length === 0);
+    const isDispatched = dispatchedBoxIds.has(b.logId) || (b.isDirectStone && readyPieces.length === 0);
     const isPartiallyDispatched = b.isDirectStone && dispatchedCount > 0 && readyPieces.length > 0;
     const isChecked = b.isDirectStone
       ? (!isDispatched && readyPieceIds.length > 0 && selectedPiecesInStone.length === readyPieceIds.length)
-      : selectedBoxNames.includes(b.boxName);
+      : (!isDispatched && selectedBoxIds.includes(b.logId));
     const isIndeterminate = b.isDirectStone && selectedPiecesInStone.length > 0 && selectedPiecesInStone.length < readyPieceIds.length;
 
     const readyArea = readyPieces.reduce((sum: number, p: any) => sum + parsePieceArea(p.size || b.boxSize), 0);
@@ -616,8 +614,8 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
         (b.pieces || []).some((p: any) => !dispatchedPieceBatchMap.has(p.id) && selectedDirectPieceIdSet.has(p.id))
       );
     }
-    return packedBoxes.filter((b: any) => selectedBoxNames.includes(b.boxName));
-  }, [packedBoxes, selectedBoxNames, isDirectDispatchMode, selectedDirectPieceIdSet, dispatchedPieceBatchMap]);
+    return packedBoxes.filter((b: any) => !dispatchedBoxIds.has(b.logId) && selectedBoxIds.includes(b.logId));
+  }, [packedBoxes, selectedBoxIds, dispatchedBoxIds, isDirectDispatchMode, selectedDirectPieceIdSet, dispatchedPieceBatchMap]);
 
   const selectedPiecesCount = useMemo(() => {
     if (isDirectDispatchMode) {
@@ -647,13 +645,13 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
 
   // Summary Metrics
   const totalBoxesCount = packedBoxes.length;
-  const totalDispatchedBoxesCount = packedBoxes.filter((b: any) => dispatchedBoxNames.has(b.boxName)).length;
+  const totalDispatchedBoxesCount = packedBoxes.filter((b: any) => dispatchedBoxIds.has(b.logId)).length;
   const isFullyDispatched = totalBoxesCount > 0 && totalDispatchedBoxesCount >= totalBoxesCount;
   const isPartiallyDispatched = totalDispatchedBoxesCount > 0 && totalDispatchedBoxesCount < totalBoxesCount;
 
   const undispatchedBoxes = useMemo(() => {
-    return packedBoxes.filter((b: any) => !dispatchedBoxNames.has(b.boxName));
-  }, [packedBoxes, dispatchedBoxNames]);
+    return packedBoxes.filter((b: any) => !dispatchedBoxIds.has(b.logId));
+  }, [packedBoxes, dispatchedBoxIds]);
 
   const totalReadyDirectPieceIds = useMemo(() => {
     if (!isDirectDispatchMode) return [] as string[];
@@ -664,11 +662,11 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
 
   const isAllUndispatchedSelected = isDirectDispatchMode
     ? totalReadyDirectPieceIds.length > 0 && selectedDirectPieceIds.length === totalReadyDirectPieceIds.length
-    : undispatchedBoxes.length > 0 && selectedBoxNames.length === undispatchedBoxes.length;
+    : undispatchedBoxes.length > 0 && selectedBoxes.length === undispatchedBoxes.length;
 
   const isSomeUndispatchedSelected = isDirectDispatchMode
     ? selectedDirectPieceIds.length > 0 && selectedDirectPieceIds.length < totalReadyDirectPieceIds.length
-    : selectedBoxNames.length > 0 && selectedBoxNames.length < undispatchedBoxes.length;
+    : selectedBoxes.length > 0 && selectedBoxes.length < undispatchedBoxes.length;
 
   const handleToggleSelectAll = () => {
     if (isDirectDispatchMode) {
@@ -676,16 +674,16 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
       return;
     }
     if (isAllUndispatchedSelected) {
-      setSelectedBoxNames([]);
+      setSelectedBoxIds([]);
     } else {
-      setSelectedBoxNames(undispatchedBoxes.map((b: any) => b.boxName));
+      setSelectedBoxIds(undispatchedBoxes.map((b: any) => b.logId));
     }
   };
 
-  // Toggle whole stone (Direct Mode outer checkbox) or whole box (Packing Mode)
-  const handleToggleBox = (boxName: string) => {
+  // Toggle whole stone (Direct Mode outer checkbox) or whole box (Packing Mode) by unique logId
+  const handleToggleBox = (logId: string) => {
     if (isDirectDispatchMode) {
-      const stone = packedBoxes.find((b: any) => b.boxName === boxName);
+      const stone = packedBoxes.find((b: any) => b.logId === logId);
       if (!stone) return;
       const readyIds = (stone.pieces || [])
         .filter((p: any) => !dispatchedPieceBatchMap.has(p.id))
@@ -702,9 +700,9 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
       return;
     }
 
-    if (dispatchedBoxNames.has(boxName)) return; // Already dispatched, cannot toggle
-    setSelectedBoxNames(prev =>
-      prev.includes(boxName) ? prev.filter(name => name !== boxName) : [...prev, boxName]
+    if (dispatchedBoxIds.has(logId)) return; // Already dispatched, cannot toggle
+    setSelectedBoxIds(prev =>
+      prev.includes(logId) ? prev.filter(id => id !== logId) : [...prev, logId]
     );
   };
 
@@ -779,7 +777,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
       setToast({ open: true, message: 'Ready for next vehicle. Pick main stones or internal pieces to dispatch.', severity: 'success' });
       return;
     }
-    setSelectedBoxNames(undispatchedBoxes.length > 0 ? [undispatchedBoxes[0].boxName] : []);
+    setSelectedBoxIds(undispatchedBoxes.length > 0 ? [undispatchedBoxes[0].logId] : []);
     setToast({ open: true, message: 'Ready to add next vehicle details. Select boxes to assign.', severity: 'success' });
   };
 
@@ -838,7 +836,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
       await dispatchBoxes({
         projectId,
         slabId: slab?.id,
-        boxCodes: selectedBoxNames,
+        boxCodes: selectedBoxes.map((b: any) => b.boxName),
         pieceIds: allPieceIds,
         vehicleNumber: vehicleNumber.trim(),
         driverName: driverName.trim() || undefined,
@@ -848,7 +846,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
       }).unwrap();
 
       onRefresh();
-      setSelectedBoxNames([]);
+      setSelectedBoxIds([]);
       setToast({ open: true, message: `Vehicle ${vehicleNumber} dispatched with ${selectedBoxes.length} box(es)!`, severity: 'success' });
     } catch (err: any) {
       setToast({ open: true, message: err?.data?.message || 'Error submitting dispatch', severity: 'error' });
@@ -1077,7 +1075,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
                           }}
                         >
                           <Box
-                            onClick={() => handleToggleBox(b.boxName)}
+                            onClick={() => handleToggleBox(b.logId)}
                             sx={{ p: 1.5, cursor: st.isDispatched ? 'default' : 'pointer' }}
                           >
                             <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
@@ -1212,7 +1210,7 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
                         <React.Fragment key={b.logId}>
                           <TableRow
                             hover={!st.isDispatched}
-                            onClick={() => handleToggleBox(b.boxName)}
+                            onClick={() => handleToggleBox(b.logId)}
                             sx={{
                               cursor: st.isDispatched ? 'default' : 'pointer',
                               bgcolor: (st.isChecked || st.isIndeterminate) ? '#F0FDF4' : (st.isDispatched ? '#F8FAFC' : '#FFFFFF'),
@@ -1596,8 +1594,8 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
                     </Box>
                   </Box>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
-                    {batch.boxCodes.map((code: string) => (
-                      <Chip key={code} label={code} size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, fontSize: '0.72rem' }} />
+                    {batch.boxCodes.map((code: string, cIdx: number) => (
+                      <Chip key={`${code}_${cIdx}`} label={code} size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, fontSize: '0.72rem' }} />
                     ))}
                   </Box>
                 </Card>
@@ -1650,8 +1648,8 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
                     </TableCell>
                     <TableCell sx={{ py: 1.5 }}>
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                        {batch.boxCodes.map((code: string) => (
-                          <Chip key={code} label={code} size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, fontSize: '0.72rem' }} />
+                        {batch.boxCodes.map((code: string, cIdx: number) => (
+                          <Chip key={`${code}_${cIdx}`} label={code} size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, fontSize: '0.72rem' }} />
                         ))}
                       </Box>
                     </TableCell>
@@ -1819,8 +1817,8 @@ const DispatchWorkspace: React.FC<DispatchWorkspaceProps> = ({
               {isDirectDispatchMode ? 'Stones' : 'Boxes'} in this Vehicle ({(viewSlipBatch?.boxCodes || []).length}):
             </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-              {(viewSlipBatch?.boxCodes || []).map((bCode: string) => (
-                <Chip key={bCode} label={bCode} sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, border: '1px solid #86EFAC' }} />
+              {(viewSlipBatch?.boxCodes || []).map((bCode: string, cIdx: number) => (
+                <Chip key={`${bCode}_${cIdx}`} label={bCode} sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800, border: '1px solid #86EFAC' }} />
               ))}
             </Box>
             {Array.isArray(viewSlipBatch?.pieces) && viewSlipBatch.pieces.length > 0 && (

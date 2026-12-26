@@ -148,6 +148,9 @@ export const exportProjectProductionExcel = async ({
   const dispatchedBoxNames = new Set(
     dispatchLogs.flatMap((l: any) => (l.boxCode || '').split(',').map((s: string) => s.trim()).filter(Boolean))
   );
+  const dispatchedPieceIdSet = new Set<string>(
+    dispatchLogs.flatMap((l: any) => (Array.isArray(l.pieceIds) ? l.pieceIds.map(String) : []))
+  );
 
   let boxCounter = 1;
   const boxRows = dedupedBoxLogs.map((l: any) => {
@@ -162,7 +165,9 @@ export const exportProjectProductionExcel = async ({
     const pieceCount = l.quantityProduced || pIds.length || boxPieces.length || 0;
     const piecesList = boxPieces.map((p: any) => `#${p.pieceNumber}`).join(', ') || `${pieceCount} Pcs`;
 
-    const isBoxDispatched = dispatchedBoxNames.has(bName) || dispatchLogs.some((dl: any) => Array.isArray(dl.pieceIds) && pIds.some((pid: string) => dl.pieceIds.includes(pid)));
+    const isBoxDispatched = pIds.length > 0
+      ? pIds.every((pid: string) => dispatchedPieceIdSet.has(String(pid)))
+      : dispatchedBoxNames.has(bName);
 
     return {
       'S.No': boxCounter++,

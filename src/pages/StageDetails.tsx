@@ -1305,7 +1305,12 @@ const StageDetails = () => {
     const allDispatchLogs = productionLogs?.filter((l: any) => (l.stage === 'Dispatch' || l.stage === 'Dispatch Work') && l.approvalStatus === 'approved') || [];
     
     const dispatchedPackedLogs = packedLogs.filter((pLog: any) => 
-       allDispatchLogs.some((d: any) => d.boxCode && pLog.boxCode && d.boxCode.includes(pLog.boxCode))
+       allDispatchLogs.some((d: any) => {
+         if (Array.isArray(pLog.pieceIds) && pLog.pieceIds.length > 0 && Array.isArray(d.pieceIds) && d.pieceIds.length > 0) {
+           return pLog.pieceIds.some((id: string) => d.pieceIds.includes(id));
+         }
+         return d.boxCode && pLog.boxCode && d.boxCode.includes(pLog.boxCode);
+       })
     );
     const packedDispatchedQty = dispatchedPackedLogs.reduce((sum: number, l: any) => sum + (l.quantityProduced || 0), 0);
 
@@ -2024,10 +2029,12 @@ const StageDetails = () => {
             const matchedDispatchIds = new Set<string>();
             const packedDisplay = packedLogs.map((pLog: any) => {
               const dLog = dispatchLogs.find((d: any) => {
+                if (Array.isArray(pLog.pieceIds) && pLog.pieceIds.length > 0 && Array.isArray(d.pieceIds) && d.pieceIds.length > 0) {
+                  return pLog.pieceIds.some((id: string) => d.pieceIds.includes(id));
+                }
                 if (d.boxCode && pLog.boxCode && d.boxCode.includes(pLog.boxCode)) return true;
                 if (!d.boxCode && !pLog.boxCode) {
                   if (d.productId && pLog.productId && d.productId === pLog.productId) return true;
-                  if (d.pieceIds && pLog.pieceIds && d.pieceIds.length > 0 && d.pieceIds.some((id: string) => pLog.pieceIds.includes(id))) return true;
                 }
                 return false;
               });
