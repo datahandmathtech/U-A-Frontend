@@ -39,6 +39,7 @@ import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUnch
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import EventRoundedIcon from '@mui/icons-material/EventRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LayersRoundedIcon from '@mui/icons-material/LayersRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
@@ -51,6 +52,7 @@ import {
   useGetAdminChatAlertsQuery
 } from '../../store/apiSlice';
 import { ProductChatDrawer } from '../Production/ProductChatDrawer';
+import AboutSoftwareDialog from '../AboutSoftwareDialog';
 import { useResponsive } from '../../utils/responsive';
 import {
   disablePushNotificationsOnLogout,
@@ -83,6 +85,7 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
   const [activeNotifChat, setActiveNotifChat] = React.useState<any | null>(null);
   const [crmOpen, setCrmOpen] = React.useState(false);
   const [projectOpen, setProjectOpen] = React.useState(false);
+  const [aboutOpen, setAboutOpen] = React.useState(false);
   const [notifPerm, setNotifPerm] = React.useState<NotificationPermission | 'unsupported'>(() =>
     getNotificationPermissionState()
   );
@@ -1007,6 +1010,33 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
               </>
             )}
 
+            {/* About Software Action */}
+            <MenuItem
+              onClick={() => {
+                handleMenuClose();
+                setAboutOpen(true);
+              }}
+              sx={{
+                mx: 1,
+                my: 0.5,
+                minHeight: 44,
+                whiteSpace: 'normal',
+                borderRadius: 2,
+                color: '#25364A',
+                fontWeight: 600,
+                fontSize: '0.85rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+                '&:hover': { bgcolor: '#F7F1E6', color: '#A17C3D' }
+              }}
+            >
+              <InfoOutlinedIcon sx={{ fontSize: 18, color: '#AD873E' }} />
+              About Software
+            </MenuItem>
+
+            <Divider sx={{ my: 0.5, mx: 1, borderColor: '#F0EDE7' }} />
+
             {/* Logout Action */}
             <MenuItem
               onClick={handleLogout}
@@ -1129,6 +1159,8 @@ const Topbar: React.FC<TopbarProps> = ({ handleDrawerToggle, drawerWidth }) => {
             {pushToast.message}
           </Alert>
         </Snackbar>
+
+        <AboutSoftwareDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       </Toolbar>
     </AppBar>
   );
