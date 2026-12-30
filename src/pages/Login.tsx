@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import workshopHeroUrl from '../assets/login-workshop-hero.webp?inline';
 import {
   Box,
   Typography,
@@ -363,8 +364,10 @@ const Login: React.FC = () => {
         >
           <Box
             component="img"
-            src="/login-workshop-hero.jpg"
+            src={workshopHeroUrl}
             alt="Unnati Arts CNC stone carving workshop"
+            decoding="sync"
+            loading="eager"
             sx={{
               position: 'absolute',
               inset: 0,

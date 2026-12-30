@@ -29,33 +29,52 @@ export default defineConfig({
   },
   build: {
     chunkSizeWarningLimit: 800,
-    rollupOptions: {
+    modulePreload: {
+      resolveDependencies(_filename, deps) {
+        return deps.filter((dep) => !dep.includes('vendor-pdf') && !dep.includes('vendor-xlsx'));
+      },
+    },
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('@mui') || id.includes('@emotion')) {
-              return 'vendor-mui';
-            }
-            if (
-              id.includes('react') ||
-              id.includes('react-dom') ||
-              id.includes('react-router') ||
-              id.includes('@reduxjs') ||
-              id.includes('react-redux')
-            ) {
-              return 'vendor-react';
-            }
-            if (id.includes('jspdf') || id.includes('html2canvas') || id.includes('jspdf-autotable')) {
-              return 'vendor-pdf';
-            }
-            if (id.includes('xlsx')) {
-              return 'vendor-xlsx';
-            }
-            if (id.includes('lucide-react')) {
-              return 'vendor-icons';
-            }
-            return 'vendor-common';
-          }
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vite-preload',
+              test: /preload-helper/,
+              priority: 100,
+              minSize: 0,
+            },
+            {
+              name: 'vendor-mui',
+              test: /[\\/]node_modules[\\/](@mui|@emotion)[\\/]/,
+              priority: 50,
+            },
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|@reduxjs|react-redux|scheduler)[\\/]/,
+              priority: 40,
+            },
+            {
+              name: 'vendor-pdf',
+              test: /[\\/]node_modules[\\/](jspdf|html2canvas|jspdf-autotable)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-xlsx',
+              test: /[\\/]node_modules[\\/]xlsx[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-icons',
+              test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-common',
+              test: /[\\/]node_modules[\\/]/,
+              priority: 10,
+            },
+          ],
         },
       },
     },

@@ -29,8 +29,18 @@ const HR = lazy(() => import('./pages/HR'));
 const CashBook = lazy(() => import('./pages/CashBook'));
 const Maintenance = lazy(() => import('./pages/Maintenance'));
 const NotFound = lazy(() => import('./pages/NotFound'));
-const Login = lazy(() => import('./pages/Login'));
+const loadLogin = () => import('./pages/Login');
+const Login = lazy(loadLogin);
 const WorkerDashboard = lazy(() => import('./pages/WorkerDashboard'));
+
+// Pre-warm the Login chunk (with its inline hero WebP) during app boot for unauthenticated / /login visitors
+if (
+  typeof window !== 'undefined' &&
+  (window.location.pathname === '/login' ||
+    (!sessionStorage.getItem('token') && !localStorage.getItem('token')))
+) {
+  void loadLogin();
+}
 
 const router = createBrowserRouter([
   {
