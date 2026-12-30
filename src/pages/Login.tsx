@@ -26,7 +26,6 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 
 const desktopInputSx = {
   '& .MuiOutlinedInput-root': {
@@ -335,6 +334,60 @@ const Login: React.FC = () => {
     );
   };
 
+  const renderBrandingFooter = (variant: 'desktop' | 'mobile') => {
+    const isDesktop = variant === 'desktop';
+
+    return (
+      <Box
+        sx={{
+          width: '100%',
+          pt: isDesktop ? 'clamp(10px, 1.6vh, 20px)' : 2,
+          mt: isDesktop ? 0 : 2.5,
+          borderTop: isDesktop ? 'none' : '1px solid #F1F5F9',
+          textAlign: 'center',
+          color: '#6C7480',
+          flexShrink: 0
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            gap: '8px',
+            mb: '6px'
+          }}
+        >
+          <Typography component="span" sx={{ fontSize: '12.5px', color: '#526070', fontWeight: 500 }}>
+            Powered by
+          </Typography>
+          <LogKaroBrandMark variant="pill" />
+        </Box>
+        <Typography
+          sx={{
+            fontSize: isDesktop ? '11px' : { xs: '10.5px', sm: '11px' },
+            color: '#526070',
+            lineHeight: 1.45,
+            fontWeight: 500
+          }}
+        >
+          An Operations Management Platform by Handmath Technologies
+        </Typography>
+        <Typography
+          sx={{
+            fontSize: isDesktop ? '10px' : { xs: '9.5px', sm: '10px' },
+            color: '#6C7480',
+            lineHeight: 1.45,
+            mt: '2px'
+          }}
+        >
+          © 2026 Handmath Technologies India Private Limited. All rights reserved.
+        </Typography>
+      </Box>
+    );
+  };
+
   return (
     <>
       {/* PC & Laptop Split-Screen Workstation Login (md / >= 900px only) */}
@@ -488,36 +541,7 @@ const Login: React.FC = () => {
           </Box>
 
           {/* Bottom LogKaro & Copyright Footer */}
-          <Box
-            sx={{
-              width: '100%',
-              pt: 'clamp(10px, 1.6vh, 20px)',
-              textAlign: 'center',
-              color: '#6C7480',
-              flexShrink: 0
-            }}
-          >
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                mb: '6px'
-              }}
-            >
-              <Typography component="span" sx={{ fontSize: '12.5px', color: '#526070', fontWeight: 500 }}>
-                Powered by
-              </Typography>
-              <LogKaroBrandMark variant="pill" />
-            </Box>
-            <Typography sx={{ fontSize: '11px', color: '#526070', lineHeight: 1.45, fontWeight: 500 }}>
-              An Operations Management Platform by Handmath Technologies
-            </Typography>
-            <Typography sx={{ fontSize: '10px', color: '#6C7480', lineHeight: 1.45, mt: '2px' }}>
-              © 2026 Handmath Technologies India Private Limited. All rights reserved.
-            </Typography>
-          </Box>
+          {renderBrandingFooter('desktop')}
         </Box>
       </Box>
 
@@ -593,22 +617,7 @@ const Login: React.FC = () => {
 
           {renderLoginFields('mobile')}
 
-          <Box
-            sx={{
-              mt: 3,
-              pt: 2,
-              borderTop: '1px solid #F1F5F9',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 0.8
-            }}
-          >
-            <ShieldOutlinedIcon sx={{ fontSize: 14, color: '#94A3B8' }} />
-            <Typography sx={{ color: '#94A3B8', fontSize: '0.82rem', fontWeight: 500 }}>
-              256-Bit Encrypted Secure Session
-            </Typography>
-          </Box>
+          {renderBrandingFooter('mobile')}
         </Paper>
       </Box>
     </>
