@@ -37,13 +37,13 @@ export const LogKaroBrandMark: React.FC<LogKaroBrandMarkProps> = ({
         whiteSpace: 'nowrap',
         ...(isPill
           ? {
-              bgcolor: '#172335',
+              bgcolor: '#0A1322',
               color: '#FFFFFF',
-              border: '1.5px solid #C39C57',
+              border: '1.5px solid #F5B928',
               borderRadius: '8px',
               px: '10px',
               py: '4px',
-              boxShadow: '0 2px 8px rgba(23, 35, 53, 0.14)'
+              boxShadow: '0 2px 8px rgba(10, 19, 34, 0.22)'
             }
           : {
               color: '#172335'
@@ -58,13 +58,13 @@ export const LogKaroBrandMark: React.FC<LogKaroBrandMarkProps> = ({
           borderRadius: '50%',
           width: isPill ? 22 : 30,
           height: isPill ? 22 : 30,
-          border: '1.4px solid #D2A74E',
+          border: isPill ? '1.4px solid #F5B928' : '1.4px solid #D2A74E',
           bgcolor: '#FFFFFF',
-          color: '#141D29',
+          color: isPill ? '#0A1322' : '#141D29',
           fontSize: isPill ? '8px' : '11px',
           fontWeight: 800,
           letterSpacing: '-0.8px',
-          boxShadow: '0 0 0 2px #F8ECD4 inset',
+          boxShadow: isPill ? '0 0 0 2px #FEF3C7 inset' : '0 0 0 2px #F8ECD4 inset',
           flexShrink: 0
         }}
       >
@@ -73,7 +73,7 @@ export const LogKaroBrandMark: React.FC<LogKaroBrandMarkProps> = ({
           sx={{
             display: 'grid',
             placeItems: 'center',
-            border: '1px solid #283445',
+            border: isPill ? '1px solid #0A1322' : '1px solid #283445',
             borderRadius: '50%',
             width: isPill ? 15 : 20,
             height: isPill ? 15 : 20,
@@ -86,7 +86,7 @@ export const LogKaroBrandMark: React.FC<LogKaroBrandMarkProps> = ({
       </Box>
       <Box component="span">
         Log
-        <Box component="span" sx={{ color: isPill ? '#D2A74E' : '#AD873E' }}>
+        <Box component="span" sx={{ color: isPill ? '#F5B928' : '#AD873E' }}>
           Karo
         </Box>
         {showTrademark && (
